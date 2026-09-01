@@ -32,22 +32,6 @@ function Model() {
   const { scene, animations } = useGLTF('/dancer.glb')
   const { actions, names } = useAnimations(animations, group)
 
-  // Apply the recolored purple pants texture cleanly to the material
-  useEffect(() => {
-    if (!scene) return
-    const textureLoader = new THREE.TextureLoader()
-    textureLoader.load('/dancer_texture_purple.png', (tex) => {
-      tex.flipY = false
-      tex.colorSpace = THREE.SRGBColorSpace
-      scene.traverse((obj) => {
-        if (obj.isMesh && obj.material) {
-          obj.material.map = tex
-          obj.material.needsUpdate = true
-        }
-      })
-    })
-  }, [scene])
-
   // Play mixamo dance animation loop
   useEffect(() => {
     const animName = names[0]
