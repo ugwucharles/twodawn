@@ -991,48 +991,64 @@ function Home() {
             </div>
 
             {/* ========================================================================= */}
-            {/* BILLBOARD 1: PROMOTER INFRASTRUCTURE (TICKETING + SECURITY + CATERING)     */}
+            {/* BILLBOARD 1: PROMOTER & CREATOR COMMERCE (TICKETS + PRODUCTS + SERVICES)  */}
             {/* ========================================================================= */}
             <div className="bg-black text-white rounded-3xl p-8 sm:p-12 lg:p-14 border border-zinc-800 shadow-2xl relative overflow-hidden">
               <div className="absolute top-0 right-0 w-96 h-96 bg-[#7c3aed]/10 rounded-full blur-3xl pointer-events-none" />
 
               <div className="relative z-10">
                 <div className="font-mono-ra text-xs font-bold uppercase tracking-widest text-[#a855f7] mb-3 flex items-center gap-2">
-                  <span>// FULL-STACK PROMOTER &amp; EVENT INFRASTRUCTURE</span>
+                  <span>// FULL-STACK COMMERCE &amp; PROMOTER INFRASTRUCTURE</span>
                 </div>
 
                 <h2 className="font-ra text-3xl sm:text-4xl lg:text-6xl font-bold uppercase tracking-tight leading-[1.02] mb-6 max-w-4xl text-white">
-                  Are you a promoter looking to sell tickets, book security, and secure food services?
+                  Are you a promoter, creator, or brand looking to sell tickets, books, paintings, or merchandise?
                 </h2>
 
                 <p className="text-base sm:text-lg text-zinc-400 max-w-3xl leading-relaxed mb-8 font-normal">
-                  We provide end-to-end event execution across Nigeria. Beyond selling out your venue, 2DAWN connects you with verified bouncers &amp; security teams, curated food &amp; cocktail vendors, sound engineering, and high-speed door scanners.
+                  We provide end-to-end commerce and event execution across Nigeria. Beyond selling out venues, 2DAWN empowers creators, authors, artists, and organizers to sell tickets, physical books, original paintings, exclusive merch drops, and book verified bouncers, food vendors, and sound engineers.
                 </p>
 
-                {/* 4 Feature Pillars */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-10">
-                  <div className="bg-[#111] border border-zinc-800/80 rounded-2xl p-5">
-                    <div className="font-mono-ra text-lg font-bold text-[#a855f7] mb-2">01 / TICKETS</div>
-                    <h4 className="font-ra text-lg font-bold uppercase text-white mb-1.5">Direct Ticket Sales</h4>
-                    <p className="text-xs text-zinc-400 leading-relaxed">Instant payouts, offline QR scanners, and tiered VIP table bookings.</p>
+                {/* 5 Feature Pillars */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 mb-10">
+                  <div className="bg-[#111] border border-zinc-800/80 rounded-2xl p-5 flex flex-col justify-between">
+                    <div>
+                      <div className="font-mono-ra text-lg font-bold text-[#a855f7] mb-2">01 / TICKETS</div>
+                      <h4 className="font-ra text-lg font-bold uppercase text-white mb-1.5">Direct Ticket Sales</h4>
+                      <p className="text-xs text-zinc-400 leading-relaxed">Instant payouts, offline QR door scanners, and tiered VIP table bookings.</p>
+                    </div>
                   </div>
 
-                  <div className="bg-[#111] border border-zinc-800/80 rounded-2xl p-5">
-                    <div className="font-mono-ra text-lg font-bold text-[#a855f7] mb-2">02 / SECURITY</div>
-                    <h4 className="font-ra text-lg font-bold uppercase text-white mb-1.5">Verified Bouncers</h4>
-                    <p className="text-xs text-zinc-400 leading-relaxed">Trained security personnel, crowd control units, and VIP protection details.</p>
+                  <div className="bg-[#111] border border-zinc-800/80 rounded-2xl p-5 flex flex-col justify-between">
+                    <div>
+                      <div className="font-mono-ra text-lg font-bold text-[#a855f7] mb-2">02 / PRODUCTS</div>
+                      <h4 className="font-ra text-lg font-bold uppercase text-white mb-1.5">Books, Art &amp; Merch</h4>
+                      <p className="text-xs text-zinc-400 leading-relaxed">Sell physical books, original paintings, brand merch, and creator goods.</p>
+                    </div>
                   </div>
 
-                  <div className="bg-[#111] border border-zinc-800/80 rounded-2xl p-5">
-                    <div className="font-mono-ra text-lg font-bold text-[#a855f7] mb-2">03 / CATERING</div>
-                    <h4 className="font-ra text-lg font-bold uppercase text-white mb-1.5">Food &amp; Bar Vendors</h4>
-                    <p className="text-xs text-zinc-400 leading-relaxed">Access to vetted cocktail mixologists, food trucks, and nightlife vendors.</p>
+                  <div className="bg-[#111] border border-zinc-800/80 rounded-2xl p-5 flex flex-col justify-between">
+                    <div>
+                      <div className="font-mono-ra text-lg font-bold text-[#a855f7] mb-2">03 / SECURITY</div>
+                      <h4 className="font-ra text-lg font-bold uppercase text-white mb-1.5">Verified Bouncers</h4>
+                      <p className="text-xs text-zinc-400 leading-relaxed">Trained security personnel, crowd control units, and VIP protection details.</p>
+                    </div>
                   </div>
 
-                  <div className="bg-[#111] border border-zinc-800/80 rounded-2xl p-5">
-                    <div className="font-mono-ra text-lg font-bold text-[#a855f7] mb-2">04 / LOGISTICS</div>
-                    <h4 className="font-ra text-lg font-bold uppercase text-white mb-1.5">Stage &amp; Production</h4>
-                    <p className="text-xs text-zinc-400 leading-relaxed">Lighting rigs, festival sound systems, and venue coordination support.</p>
+                  <div className="bg-[#111] border border-zinc-800/80 rounded-2xl p-5 flex flex-col justify-between">
+                    <div>
+                      <div className="font-mono-ra text-lg font-bold text-[#a855f7] mb-2">04 / CATERING</div>
+                      <h4 className="font-ra text-lg font-bold uppercase text-white mb-1.5">Food &amp; Bar Vendors</h4>
+                      <p className="text-xs text-zinc-400 leading-relaxed">Access to vetted cocktail mixologists, pop-up stalls, and nightlife vendors.</p>
+                    </div>
+                  </div>
+
+                  <div className="bg-[#111] border border-zinc-800/80 rounded-2xl p-5 flex flex-col justify-between">
+                    <div>
+                      <div className="font-mono-ra text-lg font-bold text-[#a855f7] mb-2">05 / LOGISTICS</div>
+                      <h4 className="font-ra text-lg font-bold uppercase text-white mb-1.5">Stage &amp; Production</h4>
+                      <p className="text-xs text-zinc-400 leading-relaxed">Lighting rigs, festival sound systems, and venue coordination support.</p>
+                    </div>
                   </div>
                 </div>
 
@@ -1042,13 +1058,13 @@ function Home() {
                     to="/organizer/login"
                     className="font-mono-ra inline-flex items-center gap-2 bg-[#7c3aed] hover:bg-[#6d28d9] text-white px-8 py-4 rounded-full text-sm sm:text-base font-bold uppercase tracking-wider transition-all shadow-lg shadow-purple-900/40"
                   >
-                    Partner As A Promoter →
+                    Partner As A Seller &amp; Promoter →
                   </Link>
                   <a
                     href="mailto:partner@2dawn.co"
                     className="font-mono-ra inline-flex items-center gap-2 border border-zinc-700 hover:border-white text-zinc-300 hover:text-white px-6 py-4 rounded-full text-sm font-bold uppercase tracking-wider transition-colors"
                   >
-                    Request Event Services Desk
+                    Request Services Desk
                   </a>
                 </div>
               </div>
