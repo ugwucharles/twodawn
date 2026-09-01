@@ -270,21 +270,10 @@ function Home() {
                   Sell Tickets
                 </a>
               </div>
-
-              {/* Bold Resale Callout Hint */}
-              <div className="mt-6 flex items-center justify-center lg:justify-start">
-                <div className="inline-flex items-center gap-2.5 px-4 py-2 bg-white/90 backdrop-blur-md border border-gray-300/80 rounded-full font-mono-ra text-xs sm:text-sm font-bold text-gray-800 shadow-sm">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
-                  <span>Got a ticket you can't use?</span>
-                  <a href="/organizer/login" className="text-[#7c3aed] hover:text-[#6d28d9] underline font-extrabold transition-colors">
-                    Resell safely here →
-                  </a>
-                </div>
-              </div>
             </div>
 
             {/* Right: 3D Dancing Girl with overflow into black section */}
-            <div className="flex-1 w-full max-w-lg -mt-6 lg:-mt-12 -mb-28 lg:-mb-44 relative z-30 pointer-events-none">
+            <div className="flex-1 w-full max-w-lg -mt-4 sm:-mt-6 lg:-mt-12 -mb-20 sm:-mb-28 lg:-mb-44 relative z-30 pointer-events-none overflow-visible">
               <DancingGirl />
             </div>
           </div>

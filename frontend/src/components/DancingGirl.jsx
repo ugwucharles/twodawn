@@ -1,7 +1,31 @@
 import { Suspense, useEffect, useRef } from 'react'
-import { Canvas, useFrame } from '@react-three/fiber'
+import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { useGLTF, useAnimations } from '@react-three/drei'
 import * as THREE from 'three'
+
+function ResponsiveCamera() {
+  const { camera, size } = useThree()
+
+  useEffect(() => {
+    const isMobile = size.width < 640
+    const isTablet = size.width >= 640 && size.width < 1024
+
+    if (isMobile) {
+      // Back up camera slightly and widen FOV on mobile so wide hand/leg moves never clip
+      camera.fov = 48
+      camera.position.set(0, 0.05, 3.25)
+    } else if (isTablet) {
+      camera.fov = 44
+      camera.position.set(0, 0.1, 3.0)
+    } else {
+      camera.fov = 42
+      camera.position.set(0, 0.15, 2.85)
+    }
+    camera.updateProjectionMatrix()
+  }, [camera, size.width, size.height])
+
+  return null
+}
 
 function Model() {
   const group = useRef()
@@ -43,7 +67,7 @@ function Model() {
   })
 
   return (
-    <group ref={group} dispose={null} position={[0, -0.85, 0]} scale={1.08}>
+    <group ref={group} dispose={null} position={[0, -0.88, 0]} scale={1.02}>
       <primitive object={scene} />
     </group>
   )
@@ -51,8 +75,8 @@ function Model() {
 
 function GroundShadow() {
   return (
-    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.87, 0]}>
-      <planeGeometry args={[2.0, 2.0]} />
+    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.90, 0]}>
+      <planeGeometry args={[2.2, 2.2]} />
       <meshBasicMaterial
         transparent
         opacity={0.3}
@@ -103,7 +127,7 @@ function LoadingFallback() {
 
 export default function DancingGirl() {
   return (
-    <div style={{ width: '100%', height: '680px', position: 'relative', overflow: 'visible' }}>
+    <div className="w-full h-[520px] sm:h-[600px] lg:h-[680px] relative overflow-visible pointer-events-none">
       {/* Subtle purple glow */}
       <div
         style={{
@@ -116,10 +140,11 @@ export default function DancingGirl() {
         }}
       />
       <Canvas
-        camera={{ position: [0, 0.15, 2.75], fov: 44 }}
-        gl={{ alpha: true, antialias: true }}
-        style={{ background: 'transparent', position: 'relative', zIndex: 1, overflow: 'visible' }}
+        camera={{ position: [0, 0.1, 3.1], fov: 46 }}
+        gl={{ alpha: true, antialias: true, powerPreference: 'high-performance' }}
+        style={{ background: 'transparent', position: 'relative', zIndex: 1, overflow: 'visible', pointerEvents: 'none' }}
       >
+        <ResponsiveCamera />
         <Lights />
         <Suspense fallback={<LoadingFallback />}>
           <Model />
