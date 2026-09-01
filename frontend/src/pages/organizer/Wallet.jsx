@@ -195,8 +195,8 @@ function OrganizerWallet() {
                   required
                 >
                   <option value="">-- Choose Bank --</option>
-                  {banks.map((b) => (
-                    <option key={b.code} value={b.code}>
+                  {banks.map((b, i) => (
+                    <option key={`${b.code}-${i}`} value={b.code}>
                       {b.name}
                     </option>
                   ))}

@@ -7,6 +7,14 @@ export default {
   theme: {
     extend: {
       fontFamily: {
+        'ra': ['Oswald', '"Alternate Gothic Pro"', 'sans-serif'],
+        'oswald': ['Oswald', 'sans-serif'],
+        'syne': ['Syne', 'sans-serif'],
+        'mono-ra': ['"Roboto Mono"', 'monospace'],
+        'briston': ['Oswald', 'Briston', 'sans-serif'],
+        'jakarta': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'inter': ['Inter', 'sans-serif'],
+        'heading': ['Oswald', '"Plus Jakarta Sans"', 'sans-serif'],
         'taskor': ['Taskor', 'sans-serif'],
         'montserrat': ['Montserrat', 'sans-serif'],
       },

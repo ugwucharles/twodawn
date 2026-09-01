@@ -4,6 +4,7 @@ import axios from 'axios'
 import AuthLogo from '../components/AuthLogo'
 import GoogleSignInButton from '../components/GoogleSignInButton'
 import AuthFeedbackBanner from '../components/AuthFeedbackOverlay'
+import SteppedContourBackground from '../components/SteppedContourBackground'
 
 function Login() {
   const [email, setEmail] = useState('')
@@ -30,8 +31,19 @@ function Login() {
   }
 
   return (
-    <div className="min-h-screen bg-white flex items-center justify-center p-4" style={{ fontFamily: 'Montserrat, sans-serif' }}>
-      <div className="w-full max-w-md">
+    <div className="min-h-screen bg-[#f8f9fc] relative flex items-center justify-center p-4 overflow-hidden" style={{ fontFamily: 'Montserrat, sans-serif' }}>
+      {/* Hero Animated Stepped Contour Lines */}
+      <SteppedContourBackground />
+
+      {/* Subtle Vignette & Particle Overlay */}
+      <div className="absolute inset-0 bg-gradient-to-b from-black/[0.03] via-black/[0.06] to-black/[0.10] pointer-events-none z-[1]" />
+      <div className="stars-white-container absolute inset-0 overflow-hidden pointer-events-none z-0 opacity-35">
+        <div id="stars"></div>
+        <div id="stars2"></div>
+        <div id="stars3"></div>
+      </div>
+
+      <div className="w-full max-w-md relative z-10 my-8">
         <AuthLogo />
 
         <div className="bg-white rounded-2xl shadow-xl border border-gray-100 p-8 md:p-10">
@@ -52,7 +64,7 @@ function Login() {
 
           <form onSubmit={handleSubmit} className="space-y-5">
             <div className="mb-6">
-              <GoogleSignInButton onError={setError} onFeedback={setFeedback} disabled={loading} />
+              <GoogleSignInButton mode="signin" onError={setError} onFeedback={setFeedback} disabled={loading} />
             </div>
 
             <div className="relative mb-6">

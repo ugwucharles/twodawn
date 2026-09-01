@@ -3,13 +3,14 @@ import { GoogleLogin } from '@react-oauth/google'
 import api from '../services/api'
 import { useNavigate } from 'react-router-dom'
 
-function GoogleSignInButton({ onError, onFeedback, disabled }) {
+function GoogleSignInButton({ mode = 'signin', onError, onFeedback, disabled }) {
   const navigate = useNavigate()
 
   const handleSuccess = async (credentialResponse) => {
     try {
       const response = await api.post('/organizer/google-auth', {
         credential: credentialResponse.credential,
+        mode,
       })
 
       if (response.data.token) {
@@ -18,14 +19,14 @@ function GoogleSignInButton({ onError, onFeedback, disabled }) {
 
       const redirect = response.data.redirect || '/organizer/dashboard'
       const isNewUser = Boolean(response.data.needsOnboarding)
-      const message = isNewUser ? 'Sign up successful!' : 'Sign in successful!'
+      const message = response.data.message || (isNewUser ? 'Sign up successful!' : 'Sign in successful!')
       onFeedback?.({ success: true, message })
 
       setTimeout(() => {
         navigate(redirect)
-      }, 2000)
+      }, 1500)
     } catch (err) {
-      const errorMessage = err.response?.data?.message || 'Google sign-in failed'
+      const errorMessage = err.response?.data?.message || 'Google authentication failed'
       const errorData = {
         message: err.message,
         response: err.response?.data,
@@ -38,7 +39,7 @@ function GoogleSignInButton({ onError, onFeedback, disabled }) {
 
       setTimeout(() => {
         onFeedback?.(null)
-      }, 2000)
+      }, 4500)
     }
   }
 

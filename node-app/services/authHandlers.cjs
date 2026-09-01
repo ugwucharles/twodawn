@@ -367,18 +367,34 @@ async function organizerGoogleLoginResult(req) {
           error: 'missing_email',
           message: 'Google account does not have a valid email address.',
         },
-      };
-    }
+    const mode = String(req.body?.mode || 'signin').toLowerCase();
 
     // Find or create organizer user
     let user = await findAuthUserByEmail(email);
+    let isNewUser = false;
+
     if (!user) {
+      if (mode === 'signin') {
+        return {
+          ok: false,
+          status: 404,
+          body: {
+            ok: false,
+            error: 'account_not_found',
+            message: 'No account found with this Google email. You must sign up with Google first before signing in.',
+          },
+        };
+      }
+
+      // Mode is 'signup': create a new organizer account
+      isNewUser = true;
       const config = readAuthConfig();
       // Generate a random secure password for social login fallback
       const randomPassword = crypto.randomBytes(32).toString('hex');
       const passwordHash = await bcrypt.hash(randomPassword, config.bcryptRounds);
+      const picture = payload.picture ? String(payload.picture).trim() : null;
       
-      user = await createOrganizerUser({ name, email, passwordHash });
+      user = await createOrganizerUser({ name, email, passwordHash, profilePicture: picture, avatarUrl: picture });
       if (!user) {
         return {
           ok: false,
@@ -395,6 +411,15 @@ async function organizerGoogleLoginResult(req) {
       if (payload.email_verified === 'true' || payload.email_verified === true) {
         user = await markAuthUserEmailVerified(user.id);
       }
+    } else if (user && payload.picture && !user.profile_picture) {
+      // If user exists but has no profile picture, backfill from Google
+      const { query } = require('../db/client.cjs');
+      await query('UPDATE users SET profile_picture = ?, avatar_url = ?, updated_at = datetime(\'now\') WHERE id = ?', [
+        payload.picture,
+        payload.picture,
+        user.id
+      ]);
+      user = await findAuthUserById(user.id);
     }
 
     if (!user) {
@@ -418,6 +443,7 @@ async function organizerGoogleLoginResult(req) {
       status: 200,
       body: {
         ok: true,
+        message: isNewUser ? 'Account created with Google successfully!' : 'Signed in with Google successfully!',
         user: sessionUser,
         redirect,
         needsOnboarding,

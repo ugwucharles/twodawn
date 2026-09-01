@@ -164,6 +164,10 @@ function createPublicAuthRouter() {
     });
   }
 
+  router.get('/health', (req, res) => sendAuthResult(req, res, authHealthResult()));
+  router.get('/session', (req, res) => sendAuthResult(req, res, sessionResult(req)));
+  router.get('/auth/session', (req, res) => sendAuthResult(req, res, sessionResult(req)));
+
   router.get('/login', (_req, res) => res.redirect(302, '/organizer/login'));
   router.post('/login', (_req, res) => res.redirect(302, '/organizer/login'));
 

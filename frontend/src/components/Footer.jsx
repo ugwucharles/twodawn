@@ -9,7 +9,7 @@ function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-10 mb-10">
           
           {/* Logo & Description */}
-          <div className="flex flex-col items-center md:items-start text-center md:text-left">
+          <div className="flex flex-col items-start text-left">
             <Link to="/" className="flex items-center mb-4">
               <img src="/logo-white2.svg" alt="2DAWN" className="h-8 w-auto opacity-80 hover:opacity-100 transition-opacity" />
             </Link>
@@ -18,10 +18,10 @@ function Footer() {
             </p>
           </div>
 
-          {/* Navigation & Social */}
-          <div className="flex flex-col items-center md:items-start text-center md:text-left">
+          {/* Navigation & Social — right aligned */}
+          <div className="flex flex-col items-start md:items-end text-left md:text-right">
             <h3 className="text-sm font-bold text-white mb-3 uppercase tracking-wider">Quick Links</h3>
-            <nav className="flex flex-col gap-2 text-sm font-semibold text-zinc-400 mb-4">
+            <nav className="flex flex-col gap-2 text-sm font-semibold text-zinc-400 mb-4 items-start md:items-end">
               <Link to="/" className="hover:text-[#7c3aed] transition-colors duration-200">
                 Home
               </Link>
@@ -37,7 +37,7 @@ function Footer() {
             </nav>
             
             {/* Social Media */}
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-4 justify-start md:justify-end">
               <a
                 href="https://instagram.com/2dawn.tix"
                 target="_blank"

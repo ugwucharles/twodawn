@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { User, MessageCircle, AtSign, CheckCircle, AlertCircle, Lock, Camera, Upload, Mail } from 'lucide-react';
 import api from '../../services/api';
+import useAuthStore from '../../store/authStore';
 
 function OrganizerSettings() {
   const [formData, setFormData] = useState({
@@ -78,6 +79,11 @@ function OrganizerSettings() {
       });
 
       setFormData(prev => ({ ...prev, profile_picture: response.data.profile_picture }));
+      const currentUser = useAuthStore.getState().user || {};
+      useAuthStore.getState().setUser({
+        ...currentUser,
+        profile_picture: response.data.profile_picture,
+      });
       setSuccessMessage('Profile picture updated successfully!');
       setTimeout(() => setSuccessMessage(''), 4000);
     } catch (err) {
@@ -104,6 +110,13 @@ function OrganizerSettings() {
         whatsapp_number: s.whatsapp_number || '',
         twitter_handle: s.twitter_handle || '',
         profile_picture: s.profile_picture || '',
+      });
+      const currentUser = useAuthStore.getState().user || {};
+      useAuthStore.getState().setUser({
+        ...currentUser,
+        name: s.name || currentUser.name,
+        username: s.username || currentUser.username,
+        profile_picture: s.profile_picture || currentUser.profile_picture,
       });
       setTimeout(() => setSuccessMessage(''), 4000);
     } catch (err) {

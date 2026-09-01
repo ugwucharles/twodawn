@@ -1,6 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
 import useAuthStore from '../../store/authStore';
+import api from '../../services/api';
+import SteppedContourBackground from '../../components/SteppedContourBackground';
 import { 
   LayoutGrid, 
   Calendar, 
@@ -15,9 +17,73 @@ import {
 
 export default function OrganizerLayout() {
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
+  const authUser = useAuthStore((state) => state.user);
+  const setAuthUser = useAuthStore((state) => state.setUser);
+  const [sessionUser, setSessionUser] = useState(authUser);
   const location = useLocation();
   const navigate = useNavigate();
   const logout = useAuthStore((state) => state.logout);
+
+  // Fetch real user profile and settings data on mount
+  useEffect(() => {
+    let isMounted = true;
+
+    const loadUserProfile = async () => {
+      try {
+        const settingsRes = await api.get('/organizer/settings');
+        if (settingsRes.data?.settings && isMounted) {
+          const s = settingsRes.data.settings;
+          const userObj = {
+            username: s.username,
+            name: s.name,
+            email: s.email,
+            profile_picture: s.profile_picture,
+          };
+          setSessionUser(userObj);
+          setAuthUser(userObj);
+          return;
+        }
+      } catch (err) {
+        // Fallback to session endpoint
+      }
+
+      try {
+        const res = await api.get('/session');
+        if (res.data?.authenticated && res.data?.user && isMounted) {
+          setSessionUser(res.data.user);
+          setAuthUser(res.data.user);
+        }
+      } catch (err) {
+        // Silently fail, user will see fallback
+      }
+    };
+
+    loadUserProfile();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [setAuthUser]);
+
+  // Helper to ensure full URL for avatars stored relatively or on CDN
+  const resolveImageUrl = (url) => {
+    if (!url) return null;
+    if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:')) {
+      return url;
+    }
+    const baseUrl = import.meta.env.VITE_API_URL || import.meta.env.VITE_BACKEND_URL || '';
+    return `${baseUrl.replace(/\/$/, '')}/${url.replace(/^\//, '')}`;
+  };
+
+  // Derive display strings from current user data
+  const currentUser = sessionUser || authUser;
+  const displayHandle = currentUser?.username ? `@${currentUser.username}` : '';
+  const displayName = currentUser?.name || currentUser?.username || 'Organizer';
+  const avatarName = encodeURIComponent(displayName);
+  const fallbackAvatar = `https://ui-avatars.com/api/?name=${avatarName}&background=EDE9FE&color=7C3AED&bold=true`;
+  const avatarSrc = resolveImageUrl(currentUser?.profile_picture) 
+    || resolveImageUrl(currentUser?.avatar_url) 
+    || fallbackAvatar;
 
   const isActive = (path) => {
     return location.pathname === path || location.pathname.startsWith(path + '/');
@@ -42,9 +108,15 @@ export default function OrganizerLayout() {
   };
 
   return (
-    <div className="flex h-screen overflow-hidden bg-white">
+    <div className="flex h-screen overflow-hidden bg-[#f8f9fc] relative">
+      {/* Hero Animated Contour Lines behind everything */}
+      <div className="absolute inset-0 pointer-events-none z-0">
+        <SteppedContourBackground />
+        <div className="absolute inset-0 bg-gradient-to-b from-black/[0.02] via-black/[0.04] to-black/[0.08]" />
+      </div>
+
       {/* Main Content Container */}
-      <div className="flex-1 flex flex-col min-w-0 bg-white overflow-hidden">
+      <div className="flex-1 flex flex-col min-w-0 overflow-hidden relative z-10">
         {/* Top Header */}
         <header className="h-20 bg-black flex items-center justify-between px-4 lg:px-12 shrink-0">
           <div className="flex items-center gap-3">
@@ -61,13 +133,20 @@ export default function OrganizerLayout() {
                 className="flex items-center gap-3 bg-white pl-1 pr-4 py-1 rounded-2xl shadow-sm border border-gray-100 hover:shadow-md transition-all"
               >
                 <img
-                  src={`https://ui-avatars.com/api/?name=Organizer&background=EBF4FF&color=4299E1`}
-                  alt="Organizer"
-                  className="w-8 h-8 rounded-xl object-cover"
+                  key={avatarSrc}
+                  src={avatarSrc}
+                  alt={displayName}
+                  className="w-8 h-8 rounded-xl object-cover bg-purple-50"
+                  onError={(e) => {
+                    e.currentTarget.onerror = null;
+                    e.currentTarget.src = fallbackAvatar;
+                  }}
                 />
-                <div className="hidden sm:block">
-                  <p className="text-xs font-black text-gray-900 leading-tight">Organizer</p>
-                  <p className="text-[9px] font-bold text-gray-400 uppercase tracking-tighter">Organizer</p>
+                <div className="hidden sm:block text-left">
+                  <p className="text-xs font-black text-gray-900 leading-tight">{displayName}</p>
+                  {displayHandle && (
+                    <p className="text-[9px] font-bold text-purple-500 uppercase tracking-tighter">{displayHandle}</p>
+                  )}
                 </div>
                 <ChevronDown className="w-4 h-4 text-black ml-1 transition-transform" />
               </button>

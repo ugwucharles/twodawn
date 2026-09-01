@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../services/api'
+import AuthLogo from '../components/AuthLogo'
+import SteppedContourBackground from '../components/SteppedContourBackground'
 
 function Onboarding() {
   const [username, setUsername] = useState('')
@@ -52,12 +54,21 @@ function Onboarding() {
   }
 
   return (
-    <div className="min-h-screen bg-zinc-50 flex items-center justify-center p-4 py-12" style={{ fontFamily: 'Montserrat, sans-serif' }}>
-      <div className="w-full max-w-lg">
-        {/* Logo */}
-        <div className="flex justify-center mb-8">
-          <img src="/logo-white2.svg" alt="2DAWN" className="h-8 w-auto" />
-        </div>
+    <div className="min-h-screen bg-[#f8f9fc] relative flex items-center justify-center p-4 py-12 overflow-hidden" style={{ fontFamily: 'Montserrat, sans-serif' }}>
+      {/* Hero Animated Stepped Contour Lines */}
+      <SteppedContourBackground />
+
+      {/* Subtle Vignette & Particle Overlay */}
+      <div className="absolute inset-0 bg-gradient-to-b from-black/[0.03] via-black/[0.06] to-black/[0.10] pointer-events-none z-[1]" />
+      <div className="stars-white-container absolute inset-0 overflow-hidden pointer-events-none z-0 opacity-35">
+        <div id="stars"></div>
+        <div id="stars2"></div>
+        <div id="stars3"></div>
+      </div>
+
+      <div className="w-full max-w-lg relative z-10 my-4">
+        {/* Logo with Black 2 */}
+        <AuthLogo />
 
         {/* Card */}
         <div className="bg-white rounded-2xl shadow-xl border border-gray-100 p-8 md:p-10">

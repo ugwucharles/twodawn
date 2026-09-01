@@ -9,7 +9,9 @@ import {
   Wallet, 
   Settings, 
   LogOut,
-  ChevronDown
+  ChevronDown,
+  X,
+  Menu
 } from 'lucide-react'
 
 function Header() {
@@ -26,6 +28,23 @@ function Header() {
     navigate('/')
   }
 
+  const handlePricingClick = (e) => {
+    e.preventDefault()
+    setIsOpen(false)
+    if (window.location.pathname === '/') {
+      const el = document.getElementById('pricing')
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      }
+    } else {
+      navigate('/')
+      setTimeout(() => {
+        const el = document.getElementById('pricing')
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      }, 150)
+    }
+  }
+
   const navItems = [
     { path: '/organizer/dashboard', label: 'Dashboard', icon: LayoutGrid },
     { path: '/organizer/events', label: 'Events', icon: Calendar },
@@ -39,209 +58,219 @@ function Header() {
   ]
 
   return (
-    <header className="bg-black border-b border-zinc-800 sticky top-0 z-[100] h-[72px] w-full flex items-center">
+    <>
+      {/* Overlay for mobile menu */}
       {(isOpen || profileDropdownOpen) && (
-        <div 
-          className="fixed inset-0 bg-black/40 backdrop-blur-sm z-40 cursor-default" 
-          onClick={() => {
-            setIsOpen(false)
-            setProfileDropdownOpen(false)
-          }}
+        <div
+          className="fixed inset-0 bg-black/40 backdrop-blur-sm z-40"
+          onClick={() => { setIsOpen(false); setProfileDropdownOpen(false) }}
         />
       )}
-      <div className="w-full px-4 md:px-6 lg:px-10 h-full flex items-center justify-between gap-4 relative z-50">
-        
-        {/* Left: Logo */}
-        <div className="flex items-center shrink-0">
-          <Link to="/" className="flex items-center">
-            <img src="/logo-white2.svg" alt="2DAWN" className="h-10 w-auto" />
+
+      {/* ===================== DESKTOP HEADER ===================== */}
+      <header className="fixed top-4 left-0 right-0 z-[100] hidden lg:flex items-center justify-center px-6">
+        <div className="flex items-stretch h-[52px] gap-1.5 w-full max-w-4xl">
+
+          {/* Logo pill — rounded left */}
+          <Link
+            to="/"
+            className="px-5 flex items-center bg-[#1a1a1a] border border-[#2d2d2d] rounded-l-full rounded-r-xl hover:bg-[#222] transition-colors shrink-0"
+          >
+            <img src="/logo-white2.svg" alt="2DAWN" className="h-7 w-auto" />
           </Link>
-        </div>
 
-        {/* Center: Desktop Navigation */}
-        <nav className="hidden lg:flex items-center justify-center text-[15px] font-light tracking-wide text-zinc-300">
-          <Link to="/events" className="px-3.5 py-2 hover:text-[#7c3aed] transition-colors font-light">Discover events</Link>
-          <Link to="/find-tickets" className="px-3.5 py-2 hover:text-[#7c3aed] transition-colors font-light">Find my tickets</Link>
-          <Link to="/#pricing" className="px-3.5 py-2 hover:text-[#7c3aed] transition-colors font-light">Pricing</Link>
-          {!isAuthenticated && (
-            <Link to="/organizer/login" className="px-3.5 py-2 hover:text-[#7c3aed] transition-colors font-light">Create event</Link>
-          )}
-        </nav>
-
-        {/* Right: Desktop Actions */}
-        <div className="hidden lg:flex items-center gap-4 shrink-0">
-          {!isAuthenticated && (
-            <Link 
-              to="/organizer/login" 
-              className="px-5 py-2.5 bg-[#7c3aed] hover:bg-[#6d28d9] text-white text-sm font-medium rounded-lg transition-colors"
-            >
-              Sign in
-            </Link>
-          )}
-
-          {isAuthenticated && (
-            <div className="relative">
-              <button 
-                type="button" 
-                className="p-2 text-zinc-300 hover:text-white rounded-full transition-colors" 
-                aria-label="Open menu" 
-                onClick={() => setProfileDropdownOpen(!profileDropdownOpen)}
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
-                </svg>
-              </button>
-
-              {/* Dropdown Menu */}
-              {profileDropdownOpen && (
-                <div className="absolute right-0 mt-2 w-48 bg-white rounded-2xl shadow-xl border border-gray-100 py-2 z-50 text-gray-900">
-                  {navItems.map((item) => (
-                    <Link
-                      key={item.path}
-                      to={item.path}
-                      className="block px-4 py-3 text-sm font-bold text-gray-700 hover:bg-gray-50 hover:text-gray-900 transition-colors"
-                      onClick={() => setProfileDropdownOpen(false)}
-                    >
-                      <div className="flex items-center gap-3">
-                        <item.icon className="w-4 h-4 text-gray-400" />
-                        {item.label}
-                      </div>
-                    </Link>
-                  ))}
-                  <div className="border-t border-gray-100 my-2"></div>
-                  {otherItems.map((item) => (
-                    <Link
-                      key={item.path}
-                      to={item.path}
-                      className="block px-4 py-3 text-sm font-bold text-gray-700 hover:bg-gray-50 hover:text-gray-900 transition-colors"
-                      onClick={() => setProfileDropdownOpen(false)}
-                    >
-                      <div className="flex items-center gap-3">
-                        <item.icon className="w-4 h-4 text-gray-400" />
-                        {item.label}
-                      </div>
-                    </Link>
-                  ))}
-                  <div className="border-t border-gray-100 my-2"></div>
-                  <button
-                    onClick={handleLogout}
-                    className="w-full text-left px-4 py-3 text-sm font-bold text-red-600 hover:bg-red-50 transition-colors"
-                  >
-                    <div className="flex items-center gap-3">
-                      <LogOut className="w-4 h-4 text-red-400" />
-                      Logout
-                    </div>
-                  </button>
-                </div>
-              )}
+          {/* Nav links — dark pill center with 2 on left, 2 on right */}
+          <nav className="flex items-stretch justify-center bg-[#1a1a1a] border border-[#2d2d2d] rounded-xl text-white text-sm font-light flex-1 px-2">
+            <div className="flex items-stretch justify-center flex-1">
+              <Link to="/events" className="px-4 flex items-center text-white hover:text-white/80 transition-colors whitespace-nowrap">
+                Discover events
+              </Link>
+              <Link to="/find-tickets" className="px-4 flex items-center text-white hover:text-white/80 transition-colors whitespace-nowrap">
+                Find my tickets
+              </Link>
             </div>
-          )}
-        </div>
+            <div className="w-px bg-[#2d2d2d] my-2.5 self-stretch" />
+            <div className="flex items-stretch justify-center flex-1">
+              <a
+                href="#pricing"
+                onClick={handlePricingClick}
+                className="px-4 flex items-center text-white hover:text-white/80 transition-colors whitespace-nowrap cursor-pointer"
+              >
+                Pricing
+              </a>
+              <Link to="/organizer/login" className="px-4 flex items-center text-white hover:text-white/80 transition-colors whitespace-nowrap">
+                Create event
+              </Link>
+            </div>
+          </nav>
 
-        {/* Mobile Nav Controls */}
-        <div className="flex lg:hidden items-center gap-2">
-          <div className="relative">
-            <button 
-              type="button" 
-              className="p-2 text-zinc-300 hover:text-white rounded-full transition-colors" 
-              aria-label="Open menu" 
-              onClick={() => setIsOpen(!isOpen)}
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
-              </svg>
-            </button>
+          {/* Right action — rounded right */}
+          <div className="flex items-stretch gap-1.5 shrink-0">
+            {!isAuthenticated && (
+              <Link
+                to="/organizer/login"
+                className="px-6 flex items-center bg-[#7c3aed] hover:bg-[#6d28d9] text-white font-semibold text-sm rounded-xl rounded-r-full transition-colors whitespace-nowrap"
+              >
+                Sign in
+              </Link>
+            )}
 
-            {/* Dropdown Menu */}
-            {isOpen && (
-              <div className="absolute right-0 mt-2 w-56 bg-white rounded-2xl shadow-xl border border-gray-100 py-2 z-[130] text-gray-900">
-                <Link
-                  to="/events"
-                  className="block px-4 py-3 text-sm font-light tracking-wide text-gray-700 hover:bg-gray-50 hover:text-gray-900 transition-colors"
-                  onClick={() => setIsOpen(false)}
+            {isAuthenticated && (
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setProfileDropdownOpen(!profileDropdownOpen)}
+                  className="h-full px-5 flex items-center gap-2 bg-white hover:bg-gray-100 text-[#1a1a1a] font-semibold text-sm rounded-xl rounded-r-full border border-[#e4e4e4] transition-colors"
                 >
-                  Discover events
-                </Link>
-                <Link
-                  to="/find-tickets"
-                  className="block px-4 py-3 text-sm font-light tracking-wide text-gray-700 hover:bg-gray-50 hover:text-gray-900 transition-colors"
-                  onClick={() => setIsOpen(false)}
-                >
-                  Find my tickets
-                </Link>
-                <Link
-                  to="/#pricing"
-                  className="block px-4 py-3 text-sm font-light tracking-wide text-gray-700 hover:bg-gray-50 hover:text-gray-900 transition-colors"
-                  onClick={() => setIsOpen(false)}
-                >
-                  Pricing
-                </Link>
+                  <span>Account</span>
+                  <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${profileDropdownOpen ? 'rotate-180' : ''}`} />
+                </button>
 
-                {!isAuthenticated ? (
-                  <>
-                    <Link
-                      to="/organizer/login"
-                      className="block px-4 py-3 text-sm font-light tracking-wide text-gray-700 hover:bg-gray-50 hover:text-gray-900 transition-colors border-t border-gray-100 mt-1 pt-3"
-                      onClick={() => setIsOpen(false)}
-                    >
-                      Create event
-                    </Link>
-                    <Link
-                      to="/organizer/login"
-                      className="block px-4 py-3 text-sm font-medium text-[#7c3aed] hover:bg-purple-50 transition-colors"
-                      onClick={() => setIsOpen(false)}
-                    >
-                      Sign in
-                    </Link>
-                  </>
-                ) : (
-                  <>
-                    <div className="border-t border-gray-100 my-2"></div>
+                {profileDropdownOpen && (
+                  <div className="absolute right-0 top-[calc(100%+8px)] w-52 bg-[#1a1b1c] border border-[#2a2a2a] rounded-2xl p-1 z-50 shadow-2xl">
                     {navItems.map((item) => (
                       <Link
                         key={item.path}
                         to={item.path}
-                        className="block px-4 py-3 text-sm font-bold text-gray-700 hover:bg-gray-50 hover:text-gray-900 transition-colors"
-                        onClick={() => setIsOpen(false)}
+                        onClick={() => setProfileDropdownOpen(false)}
+                        className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-[#b0b0b0] hover:text-white hover:bg-white/5 transition-colors"
                       >
-                        <div className="flex items-center gap-3">
-                          <item.icon className="w-4 h-4 text-gray-400" />
-                          {item.label}
-                        </div>
+                        <item.icon className="w-4 h-4 shrink-0" />
+                        {item.label}
                       </Link>
                     ))}
-                    <div className="border-t border-gray-100 my-2"></div>
+                    <div className="border-t border-[#2a2a2a] my-1" />
                     {otherItems.map((item) => (
                       <Link
                         key={item.path}
                         to={item.path}
-                        className="block px-4 py-3 text-sm font-bold text-gray-700 hover:bg-gray-50 hover:text-gray-900 transition-colors"
-                        onClick={() => setIsOpen(false)}
+                        onClick={() => setProfileDropdownOpen(false)}
+                        className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-[#b0b0b0] hover:text-white hover:bg-white/5 transition-colors"
                       >
-                        <div className="flex items-center gap-3">
-                          <item.icon className="w-4 h-4 text-gray-400" />
-                          {item.label}
-                        </div>
+                        <item.icon className="w-4 h-4 shrink-0" />
+                        {item.label}
                       </Link>
                     ))}
-                    <div className="border-t border-gray-100 my-2"></div>
+                    <div className="border-t border-[#2a2a2a] my-1" />
                     <button
                       onClick={handleLogout}
-                      className="w-full text-left px-4 py-3 text-sm font-bold text-red-600 hover:bg-red-50 transition-colors"
+                      className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-red-400 hover:text-red-300 hover:bg-red-500/10 transition-colors"
                     >
-                      <div className="flex items-center gap-3">
-                        <LogOut className="w-4 h-4 text-red-400" />
-                        Logout
-                      </div>
+                      <LogOut className="w-4 h-4 shrink-0" />
+                      Logout
                     </button>
-                  </>
+                  </div>
                 )}
               </div>
             )}
           </div>
+
         </div>
-      </div>
-    </header>
+      </header>
+
+      {/* ===================== MOBILE HEADER ===================== */}
+      <header className="fixed top-3 left-0 right-0 z-[100] flex lg:hidden items-center justify-between px-4">
+
+        {/* Logo */}
+        <Link to="/" className="flex items-center px-4 py-2.5 bg-[#1a1a1a] border border-[#2d2d2d] rounded-full">
+          <img src="/logo-white2.svg" alt="2DAWN" className="h-6 w-auto" />
+        </Link>
+
+        {/* Right: Menu */}
+        <div className="flex items-center">
+          <button
+            type="button"
+            onClick={() => setIsOpen(!isOpen)}
+            className="flex items-center gap-2 px-4 py-2.5 bg-[#1a1a1a] border border-[#2d2d2d] text-white text-sm font-semibold rounded-full hover:bg-[#222] transition-colors"
+          >
+            {isOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+            <span>Menu</span>
+          </button>
+        </div>
+
+        {/* Mobile dropdown panel */}
+        {isOpen && (
+          <div className="absolute top-[calc(100%+8px)] left-4 right-4 bg-[#111] border border-[#2a2a2a] rounded-2xl overflow-hidden shadow-2xl z-50">
+            <div className="p-1">
+              <p className="px-3 py-2 text-xs font-bold text-[#555] uppercase tracking-widest">Navigation</p>
+              <Link to="/" onClick={() => setIsOpen(false)} className="block px-3 py-3 text-base text-white hover:bg-white/5 rounded-xl transition-colors">
+                Home
+              </Link>
+              <Link to="/events" onClick={() => setIsOpen(false)} className="block px-3 py-3 text-base text-white hover:bg-white/5 rounded-xl transition-colors">
+                Discover events
+              </Link>
+              <Link to="/find-tickets" onClick={() => setIsOpen(false)} className="block px-3 py-3 text-base text-white hover:bg-white/5 rounded-xl transition-colors">
+                Find my tickets
+              </Link>
+              <div className="border-t border-[#2a2a2a] my-1" />
+              <a
+                href="#pricing"
+                onClick={handlePricingClick}
+                className="block px-3 py-3 text-base text-white hover:bg-white/5 rounded-xl transition-colors cursor-pointer"
+              >
+                Pricing
+              </a>
+
+              {!isAuthenticated ? (
+                <>
+                  <div className="border-t border-[#2a2a2a] my-1" />
+                  <Link to="/organizer/login" onClick={() => setIsOpen(false)} className="block px-3 py-3 text-base text-white hover:bg-white/5 rounded-xl transition-colors">
+                    Create event
+                  </Link>
+                  <Link
+                    to="/organizer/login"
+                    onClick={() => setIsOpen(false)}
+                    className="block mx-1 mt-1 mb-1 px-3 py-3 text-base font-semibold text-center text-[#1a1a1a] bg-white hover:bg-gray-100 rounded-xl transition-colors"
+                  >
+                    Sign in
+                  </Link>
+                </>
+              ) : (
+                <>
+                  <div className="border-t border-[#2a2a2a] my-1" />
+                  <p className="px-3 py-2 text-xs font-bold text-[#555] uppercase tracking-widest">Account</p>
+                  {navItems.map((item) => (
+                    <Link
+                      key={item.path}
+                      to={item.path}
+                      onClick={() => setIsOpen(false)}
+                      className="flex items-center gap-3 px-3 py-3 text-sm text-[#b0b0b0] hover:text-white hover:bg-white/5 rounded-xl transition-colors"
+                    >
+                      <item.icon className="w-4 h-4 shrink-0" />
+                      {item.label}
+                    </Link>
+                  ))}
+                  <div className="border-t border-[#2a2a2a] my-1" />
+                  {otherItems.map((item) => (
+                    <Link
+                      key={item.path}
+                      to={item.path}
+                      onClick={() => setIsOpen(false)}
+                      className="flex items-center gap-3 px-3 py-3 text-sm text-[#b0b0b0] hover:text-white hover:bg-white/5 rounded-xl transition-colors"
+                    >
+                      <item.icon className="w-4 h-4 shrink-0" />
+                      {item.label}
+                    </Link>
+                  ))}
+                  <div className="border-t border-[#2a2a2a] my-1" />
+                  <button
+                    onClick={handleLogout}
+                    className="w-full flex items-center gap-3 px-3 py-3 text-sm text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded-xl transition-colors"
+                  >
+                    <LogOut className="w-4 h-4 shrink-0" />
+                    Logout
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+        )}
+
+      </header>
+
+      {/* Spacer so page content doesn't hide under fixed header */}
+      <div className="h-20" />
+    </>
   )
 }
 
