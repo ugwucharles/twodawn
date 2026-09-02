@@ -4,7 +4,7 @@ import { QRCodeSVG } from 'qrcode.react'
 import api from '../services/api'
 import Header from '../components/Header'
 import Footer from '../components/Footer'
-import SteppedContourBackground from '../components/SteppedContourBackground'
+import { getDeviceToken, getStoredTicketReferences } from '../utils/deviceToken'
 import { 
   Ticket, 
   Calendar, 
@@ -16,38 +16,65 @@ import {
   Check, 
   ExternalLink,
   ShieldCheck,
-  User,
-  Clock
+  User
 } from 'lucide-react'
 
 function FindTickets() {
   const [tickets, setTickets] = useState([])
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(null)
   const [copiedCode, setCopiedCode] = useState(null)
   
-  // Search Form State
+  // Search form state
   const [searchQuery, setSearchQuery] = useState('')
   const [searching, setSearching] = useState(false)
   const [searchError, setSearchError] = useState('')
   const [hasSearched, setHasSearched] = useState(false)
 
-  // Fetch tickets for current client IP on initial mount
   useEffect(() => {
-    fetchTicketsByIp()
+    fetchMyTickets()
   }, [])
 
-  const fetchTicketsByIp = async () => {
+  /**
+   * Two-layer ticket detection:
+   * 1. Primary — fetch tickets by references stored in this device's localStorage (most secure)
+   * 2. Secondary — fetch by IP, but only keep results that also match this device's token
+   *    (protects against two people on the same Wi-Fi seeing each other's tickets)
+   */
+  const fetchMyTickets = async () => {
     setLoading(true)
-    setError(null)
+    const deviceToken = getDeviceToken()
+    const storedRefs = getStoredTicketReferences()
+
     try {
-      const res = await api.get('/tickets/my-tickets')
-      if (res.data?.ok) {
-        setTickets(res.data.tickets || [])
+      // Layer 1: device-stored references (highest confidence — only this browser knows these)
+      let deviceTickets = []
+      if (storedRefs.length > 0) {
+        const res = await api.post('/tickets/search-refs', {
+          references: storedRefs,
+          device_token: deviceToken,
+        })
+        if (res.data?.ok) deviceTickets = res.data.tickets || []
       }
+
+      // Layer 2: IP-based — send device_token so backend can filter cross-device collisions
+      const ipRes = await api.get('/tickets/my-tickets', {
+        headers: { 'x-device-token': deviceToken },
+      })
+      const ipTickets = ipRes.data?.ok ? (ipRes.data.tickets || []) : []
+
+      // Merge, deduplicate by paystack_reference
+      const seen = new Set()
+      const merged = [...deviceTickets, ...ipTickets].filter(t => {
+        const key = t.paystack_reference
+        if (seen.has(key)) return false
+        seen.add(key)
+        return true
+      })
+
+      setTickets(merged)
     } catch (err) {
-      console.error('Failed to load tickets by IP:', err)
-      setError('Unable to automatically check tickets for your current connection.')
+      console.error('Failed to load tickets:', err)
+      setTickets([])
     } finally {
       setLoading(false)
     }
@@ -186,7 +213,7 @@ function FindTickets() {
                   setSearchQuery('')
                   setHasSearched(false)
                   setSearchError('')
-                  fetchTicketsByIp()
+                  fetchMyTickets()
                 }}
                 className="border border-zinc-700 hover:border-zinc-500 text-zinc-300 font-bold px-5 py-3.5 rounded-2xl text-sm transition"
               >
@@ -204,33 +231,27 @@ function FindTickets() {
 
         {/* Tickets Grid / List */}
         <div>
-          <div className="flex items-center justify-between mb-6 pb-3 border-b border-zinc-800">
+          <div className="flex items-center mb-6 pb-3 border-b border-zinc-800">
             <h2 className="text-xl font-black text-white uppercase tracking-tight flex items-center gap-2.5">
               <span>Your Active Passes</span>
               <span className="text-xs px-2.5 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30">
                 {tickets.length} Found
               </span>
             </h2>
-            <button 
-              onClick={fetchTicketsByIp} 
-              disabled={loading}
-              className="text-xs font-mono font-bold text-purple-400 hover:text-purple-300 underline"
-            >
-              Refresh IP Detection
-            </button>
           </div>
 
           {loading ? (
             <div className="py-20 text-center">
               <div className="w-8 h-8 border-3 border-purple-500/20 border-t-purple-500 rounded-full animate-spin mx-auto mb-4" />
-              <p className="text-sm font-medium text-zinc-400">Scanning network for purchased passes...</p>
+              <p className="text-sm font-medium text-zinc-400">Checking this device for purchased passes...</p>
             </div>
           ) : tickets.length === 0 ? (
             <div className="bg-zinc-900/40 border border-zinc-800 rounded-3xl p-12 text-center my-6">
               <Ticket className="w-12 h-12 text-zinc-600 mx-auto mb-4" />
-              <h3 className="text-lg font-bold text-white mb-1">No Recent Tickets Found For This IP</h3>
+              <h3 className="text-lg font-bold text-white mb-1">No Active Tickets Found on This Device</h3>
               <p className="text-sm text-zinc-400 max-w-md mx-auto mb-6">
-                We couldn't detect any active tickets purchased on this network within the last 7 days. If you used mobile data or another Wi-Fi, try searching with your email above.
+                We couldn't find any active tickets for this device or network within the last 7 days. If you bought on a different device or network, use the email search above.
+
               </p>
               <Link
                 to="/events"

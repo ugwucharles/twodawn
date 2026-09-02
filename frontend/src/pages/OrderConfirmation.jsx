@@ -4,6 +4,7 @@ import { getOrder } from '../services/checkout'
 import Header from '../components/Header'
 import Footer from '../components/Footer'
 import { QRCodeSVG } from 'qrcode.react'
+import { saveTicketReference } from '../utils/deviceToken'
 
 function OrderConfirmation() {
   const { reference } = useParams()
@@ -21,6 +22,10 @@ function OrderConfirmation() {
       const response = await getOrder(reference)
       setOrder(response.order)
       setLoading(false)
+      // Persist this reference on the buyer's device so Find My Tickets can find it
+      if (response.order?.status === 'paid' && response.order?.paystack_reference) {
+        saveTicketReference(response.order.paystack_reference)
+      }
     } catch (err) {
       setError('Failed to load order')
       setLoading(false)

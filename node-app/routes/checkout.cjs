@@ -388,6 +388,40 @@ function createCheckoutRouter() {
     }
   });
 
+  // POST /tickets/search-refs - Primary device ticket lookup by stored localStorage references
+  router.post('/tickets/search-refs', async (req, res) => {
+    try {
+      await ensureOrdersSchema();
+      const { references } = req.body || {};
+
+      if (!Array.isArray(references) || references.length === 0) {
+        return res.json({ ok: true, tickets: [] });
+      }
+
+      // Fetch each reference — only return paid/used orders within 7 days
+      const results = await Promise.all(
+        references.slice(0, 20).map(ref => findOrdersBySearch({ reference: String(ref).trim() }, 7))
+      );
+
+      // Flatten and deduplicate
+      const seen = new Set();
+      const tickets = results.flat().filter(t => {
+        if (seen.has(t.paystack_reference)) return false;
+        seen.add(t.paystack_reference);
+        return true;
+      });
+
+      return res.json({
+        ok: true,
+        days_valid: 7,
+        tickets,
+      });
+    } catch (error) {
+      console.error('Search-refs error:', error);
+      return res.status(500).json({ ok: false, error: 'Failed to find tickets by reference' });
+    }
+  });
+
   // POST /tickets/search - Manual ticket discovery by email or reference
   router.post('/tickets/search', async (req, res) => {
     try {

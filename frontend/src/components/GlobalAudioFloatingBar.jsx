@@ -50,18 +50,13 @@ export default function GlobalAudioFloatingBar() {
         </div>
 
         {/* Track Info */}
-        <div className="flex flex-col text-left">
-          <div className="flex items-center gap-1.5 leading-none">
-            <span 
-              className="w-1.5 h-1.5 rounded-full shrink-0" 
-              style={{ backgroundColor: currentTrack?.accent || '#a855f7' }}
-            />
-            <span className="font-bold text-white text-xs tracking-tight">
-              {currentTrack?.artist || 'Afrobeat'}
-            </span>
-          </div>
-          <span className="text-[10px] text-zinc-400 font-mono leading-tight truncate max-w-[120px] sm:max-w-[160px] mt-0.5">
-            {isPlaying ? currentTrack?.title : 'Paused'}
+        <div className="flex items-center gap-1.5 leading-none">
+          <span 
+            className="w-1.5 h-1.5 rounded-full shrink-0" 
+            style={{ backgroundColor: currentTrack?.accent || '#a855f7' }}
+          />
+          <span className="font-semibold text-white text-xs truncate max-w-[140px]">
+            {isPlaying ? '2DAWN Afrobeats Mix' : 'Paused'}
           </span>
         </div>
 

@@ -41,20 +41,15 @@ export default function PartyAudioPlayer() {
         />
       </div>
 
-      {/* Label & Song Title */}
+      {/* Label */}
       <div className="flex items-center gap-2 text-gray-200">
         <span 
-          className="w-2 h-2 rounded-full shrink-0 animate-ping"
-          style={{ backgroundColor: currentTrack.accent || '#a855f7' }}
+          className="w-2 h-2 rounded-full shrink-0"
+          style={{ backgroundColor: currentTrack?.accent || '#a855f7' }}
         />
-        <div className="flex flex-col text-left">
-          <span className="font-bold tracking-tight text-white leading-none">
-            {currentTrack.artist}
-          </span>
-          <span className="text-[10px] text-purple-300 font-mono leading-tight truncate max-w-[130px] sm:max-w-[170px]">
-            {isPlaying ? currentTrack.title : 'Paused'}
-          </span>
-        </div>
+        <span className="font-semibold tracking-tight text-white text-xs">
+          {isPlaying ? '2DAWN Afrobeats Mix' : 'Paused'}
+        </span>
       </div>
 
       {/* Action Controls */}
