@@ -1,10 +1,10 @@
 import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 
 export const AFROBEAT_PLAYLIST = [
-  { id: 'davido',   label: 'Davido - Unavailable',       videoId: 'OSBan_sH_b8', accent: '#ec4899' },
-  { id: 'wizkid',   label: 'Wizkid - Essence ft. Tems',  videoId: 'jipQY2Nl-Kk', accent: '#a855f7' },
-  { id: 'burnaboy', label: 'Burna Boy - Last Last',       videoId: 'RPYtN8c-N40', accent: '#3b82f6' },
-  { id: 'asake',    label: 'Asake - Lonely At The Top',   videoId: 'bbVZo4Yw7pI', accent: '#eab308' },
+  { id: 'tap_am',    label: 'Famous Pluto - Tap Am',          videoId: 'kYJvM9eZlWc', accent: '#f97316' },
+  { id: 'chanel',    label: 'Blaqbonez - Chanel',             videoId: 'gT8YyG7iY9o', accent: '#ec4899' },
+  { id: 'wave',      label: 'Asake - Wave ft. Central Cee',   videoId: 'QHb0PwCQPxg', accent: '#3b82f6' },
+  { id: 'gratitude', label: 'Asake - Gratitude',              videoId: 'z22zRnTlgMg', accent: '#a855f7' },
 ];
 
 const AudioContext = createContext(null);
@@ -14,6 +14,10 @@ let ytApiLoading = false;
 const ytReadyCallbacks = [];
 
 function loadYouTubeAPI() {
+  if (window.YT && window.YT.Player) {
+    ytApiReady = true;
+    return;
+  }
   if (ytApiReady || ytApiLoading) return;
   ytApiLoading = true;
   window.onYouTubeIframeAPIReady = () => {
@@ -27,11 +31,19 @@ function loadYouTubeAPI() {
 }
 
 function onYTReady(cb) {
-  if (ytApiReady) { cb(); } else { ytReadyCallbacks.push(cb); loadYouTubeAPI(); }
+  if (window.YT && window.YT.Player) {
+    cb();
+  } else if (ytApiReady) {
+    cb();
+  } else {
+    ytReadyCallbacks.push(cb);
+    loadYouTubeAPI();
+  }
 }
 
 export function AudioProvider({ children }) {
   const [isPlaying, setIsPlaying] = useState(false);
+  const [isBuffering, setIsBuffering] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [currentTrackIndex, setCurrentTrackIndex] = useState(0);
   const [playerReady, setPlayerReady] = useState(false);
@@ -51,7 +63,7 @@ export function AudioProvider({ children }) {
       playerRef.current = new window.YT.Player('_yt_audio_player', {
         videoId: AFROBEAT_PLAYLIST[0].videoId,
         playerVars: { 
-          autoplay: 0, 
+          autoplay: 1, 
           controls: 0, 
           disablekb: 1, 
           fs: 0, 
@@ -59,20 +71,29 @@ export function AudioProvider({ children }) {
           modestbranding: 1, 
           rel: 0,
           enablejsapi: 1,
+          playsinline: 1,
           origin: window.location.origin 
         },
         events: {
           onReady: () => {
             setPlayerReady(true);
-            playerRef.current.setVolume(70);
+            try {
+              playerRef.current.setVolume(75);
+              playerRef.current.playVideo();
+            } catch {}
           },
           onStateChange: (event) => {
             if (!window.YT) return;
-            if (event.data === window.YT.PlayerState.PLAYING) {
+            if (event.data === window.YT.PlayerState.BUFFERING) {
+              setIsBuffering(true);
+            } else if (event.data === window.YT.PlayerState.PLAYING) {
+              setIsBuffering(false);
               setIsPlaying(true);
             } else if (event.data === window.YT.PlayerState.PAUSED) {
+              setIsBuffering(false);
               setIsPlaying(false);
             } else if (event.data === window.YT.PlayerState.ENDED) {
+              setIsBuffering(false);
               const next = (currentIndexRef.current + 1) % AFROBEAT_PLAYLIST.length;
               currentIndexRef.current = next;
               setCurrentTrackIndex(next);
@@ -83,7 +104,20 @@ export function AudioProvider({ children }) {
       });
     });
 
+    // Instant unlock gesture on first tap/click anywhere
+    const handleGesture = () => {
+      if (playerRef.current && typeof playerRef.current.playVideo === 'function') {
+        playerRef.current.playVideo();
+      }
+      window.removeEventListener('click', handleGesture);
+      window.removeEventListener('touchstart', handleGesture);
+    };
+    window.addEventListener('click', handleGesture, { once: true });
+    window.addEventListener('touchstart', handleGesture, { once: true });
+
     return () => {
+      window.removeEventListener('click', handleGesture);
+      window.removeEventListener('touchstart', handleGesture);
       try { if (playerRef.current) playerRef.current.destroy(); } catch {}
       try { document.body.removeChild(div); } catch {}
     };
@@ -121,7 +155,7 @@ export function AudioProvider({ children }) {
   const selectTrack = (index) => goToTrack(index);
 
   return (
-    <AudioContext.Provider value={{ isPlaying, isMuted, currentTrack, currentTrackIndex, playlist: AFROBEAT_PLAYLIST, playerReady, togglePlay, toggleMute, nextTrack, prevTrack, selectTrack }}>
+    <AudioContext.Provider value={{ isPlaying, isBuffering, isMuted, currentTrack, currentTrackIndex, playlist: AFROBEAT_PLAYLIST, playerReady, togglePlay, toggleMute, nextTrack, prevTrack, selectTrack }}>
       {children}
     </AudioContext.Provider>
   );

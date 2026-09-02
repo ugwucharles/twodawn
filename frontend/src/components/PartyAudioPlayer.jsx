@@ -4,6 +4,7 @@ import { Volume2, VolumeX, Play, Pause, Music, SkipForward, SkipBack } from 'luc
 export default function PartyAudioPlayer() {
   const {
     isPlaying,
+    isBuffering,
     isMuted,
     currentTrack,
     togglePlay,
@@ -44,11 +45,11 @@ export default function PartyAudioPlayer() {
       {/* Label */}
       <div className="flex items-center gap-2 text-gray-200">
         <span 
-          className="w-2 h-2 rounded-full shrink-0"
+          className={`w-2 h-2 rounded-full shrink-0 ${isBuffering ? 'animate-ping' : ''}`}
           style={{ backgroundColor: currentTrack?.accent || '#a855f7' }}
         />
         <span className="font-semibold tracking-tight text-white text-xs truncate max-w-[170px] sm:max-w-[220px]">
-          {isPlaying ? (currentTrack?.label || 'Playing') : 'Paused'}
+          {isBuffering ? 'Buffering audio...' : isPlaying ? (currentTrack?.label || 'Playing') : 'Paused'}
         </span>
       </div>
 

@@ -7,6 +7,7 @@ export default function GlobalAudioFloatingBar() {
   const location = useLocation();
   const {
     isPlaying,
+    isBuffering,
     isMuted,
     currentTrack,
     togglePlay,
@@ -52,11 +53,11 @@ export default function GlobalAudioFloatingBar() {
         {/* Track Info */}
         <div className="flex items-center gap-1.5 leading-none">
           <span 
-            className="w-1.5 h-1.5 rounded-full shrink-0" 
+            className={`w-1.5 h-1.5 rounded-full shrink-0 ${isBuffering ? 'animate-ping' : ''}`} 
             style={{ backgroundColor: currentTrack?.accent || '#a855f7' }}
           />
           <span className="font-semibold text-white text-xs truncate max-w-[140px] sm:max-w-[180px]">
-            {isPlaying ? (currentTrack?.label || 'Playing') : 'Paused'}
+            {isBuffering ? 'Buffering...' : isPlaying ? (currentTrack?.label || 'Playing') : 'Paused'}
           </span>
         </div>
 
