@@ -43,13 +43,10 @@ export default function PartyAudioPlayer() {
       </div>
 
       {/* Label */}
-      <div className="flex items-center gap-2 text-gray-200">
-        <span 
-          className={`w-2 h-2 rounded-full shrink-0 ${isBuffering ? 'animate-ping' : ''}`}
-          style={{ backgroundColor: currentTrack?.accent || '#a855f7' }}
-        />
-        <span className="font-semibold tracking-tight text-white text-xs truncate max-w-[170px] sm:max-w-[220px]">
-          {isBuffering ? 'Buffering audio...' : isPlaying ? (currentTrack?.label || 'Playing') : 'Paused'}
+      <div className="flex items-center gap-1.5 text-gray-200">
+        <Music className="w-3.5 h-3.5 text-purple-400 shrink-0" />
+        <span className="font-semibold tracking-wide text-white text-xs">
+          {isPlaying ? 'Afrobeat Vibes' : 'Music Paused'}
         </span>
       </div>
 

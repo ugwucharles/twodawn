@@ -52,12 +52,9 @@ export default function GlobalAudioFloatingBar() {
 
         {/* Track Info */}
         <div className="flex items-center gap-1.5 leading-none">
-          <span 
-            className={`w-1.5 h-1.5 rounded-full shrink-0 ${isBuffering ? 'animate-ping' : ''}`} 
-            style={{ backgroundColor: currentTrack?.accent || '#a855f7' }}
-          />
-          <span className="font-semibold text-white text-xs truncate max-w-[140px] sm:max-w-[180px]">
-            {isBuffering ? 'Buffering...' : isPlaying ? (currentTrack?.label || 'Playing') : 'Paused'}
+          <Music className="w-3 h-3 text-purple-400 shrink-0" />
+          <span className="font-semibold text-white text-xs">
+            {isPlaying ? 'Afrobeat Vibes' : 'Music Paused'}
           </span>
         </div>
 
