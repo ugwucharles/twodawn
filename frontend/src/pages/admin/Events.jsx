@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import api from '../../services/api';
-import { Calendar, Plus, Edit2, Trash2, Globe, EyeOff, Search } from 'lucide-react';
+import { Calendar, Plus, Edit2, Trash2, Globe, EyeOff, Search, MapPin, Users, Ticket, X } from 'lucide-react';
 
 function AdminEvents() {
   const [events, setEvents] = useState([]);
@@ -48,7 +48,7 @@ function AdminEvents() {
   };
 
   const handleDeleteEvent = async (eventId) => {
-    if (!window.confirm('Are you sure you want to delete this event?')) return;
+    if (!window.confirm('Are you sure you want to delete this event? This will remove all associated ticket tiers.')) return;
     try {
       const res = await api.delete(`/ucc/events/${eventId}`);
       if (res.data.ok) {
@@ -77,10 +77,10 @@ function AdminEvents() {
     setFormData({
       title: event.title || '',
       venue: event.venue || '',
-      starts_at: event.starts_at ? event.starts_at.slice(0, 16) : '',
-      price: event.price || 0,
+      starts_at: event.starts_at ? new Date(event.starts_at).toISOString().slice(0, 16) : '',
+      price: (event.price || 0) / 100,
       capacity: event.capacity || 100,
-      is_published: event.is_published || 0,
+      is_published: event.is_published ? 1 : 0,
     });
     setModalOpen(true);
   };
@@ -88,16 +88,19 @@ function AdminEvents() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
+      const payload = {
+        ...formData,
+        price: Math.round(Number(formData.price) * 100),
+      };
+
       if (editingEvent) {
-        // Edit Mode
-        const res = await api.patch(`/ucc/events/${editingEvent.id}`, formData);
+        const res = await api.patch(`/ucc/events/${editingEvent.id}`, payload);
         if (res.data.ok) {
           fetchEvents();
           setModalOpen(false);
         }
       } else {
-        // Create Mode
-        const res = await api.post('/ucc/events', formData);
+        const res = await api.post('/ucc/events', payload);
         if (res.data.ok) {
           fetchEvents();
           setModalOpen(false);
@@ -116,84 +119,117 @@ function AdminEvents() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-purple-500"></div>
+      <div className="flex flex-col items-center justify-center h-80 space-y-4">
+        <div className="w-8 h-8 border-3 border-purple-500/20 border-t-purple-500 rounded-full animate-spin"></div>
+        <p className="font-mono text-xs text-zinc-500 tracking-widest uppercase">Connecting to Stage Inventory...</p>
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-zinc-800/80">
         <div>
-          <h1 className="text-3xl font-bold text-white">Events Management</h1>
-          <p className="text-gray-400 mt-1">Manage and publish all platform events</p>
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-950/50 border border-purple-500/30 text-purple-300 text-[10px] font-mono font-bold tracking-widest uppercase mb-2">
+            <Calendar className="w-3 h-3 text-purple-400" />
+            <span>// STAGE &amp; TICKET CATALOG</span>
+          </div>
+          <h1 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
+            Events Management
+          </h1>
+          <p className="text-zinc-400 text-xs sm:text-sm mt-1">
+            Publish, edit dates, and control live status of platform events
+          </p>
         </div>
+
         <button
           onClick={openCreateModal}
-          className="flex items-center space-x-2 px-4 py-2.5 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-medium transition-colors"
+          className="px-5 py-3 bg-[#7c3aed] hover:bg-[#6d28d9] text-white rounded-2xl font-bold uppercase tracking-wider text-xs transition-all shadow-lg shadow-purple-900/40 flex items-center justify-center gap-2 shrink-0"
         >
-          <Plus className="w-5 h-5" />
-          <span>Add Event</span>
+          <Plus className="w-4 h-4" />
+          <span>Add New Event</span>
         </button>
       </div>
 
-      {/* Search Filter */}
+      {/* Search Filter Bar */}
       <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
+        <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
         <input
           type="text"
-          placeholder="Search events by title or venue..."
+          placeholder="Search events by headline or venue..."
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
-          className="w-full pl-10 pr-4 py-2.5 bg-gray-900 border border-gray-800 rounded-lg text-sm text-white placeholder-gray-500 focus:outline-none focus:border-purple-500"
+          className="w-full pl-11 pr-4 py-3.5 bg-zinc-950/80 backdrop-blur-xl border border-zinc-800 rounded-2xl text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-purple-500 font-medium"
         />
       </div>
 
-      {/* Events List */}
-      <div className="bg-gray-900 border border-gray-800 rounded-xl p-6">
+      {/* Events Card Matrix */}
+      <div className="bg-zinc-950/80 backdrop-blur-xl border border-zinc-800/90 rounded-3xl p-6 sm:p-8 shadow-2xl">
+        <div className="flex items-center justify-between mb-6 pb-3 border-b border-zinc-800/80">
+          <h2 className="text-base font-bold text-white font-mono uppercase tracking-wider">
+            All Listed Stages ({filteredEvents.length})
+          </h2>
+        </div>
+
         <div className="space-y-4">
           {filteredEvents.length > 0 ? (
             filteredEvents.map((event, index) => (
-              <div key={index} className="flex flex-col md:flex-row md:items-center justify-between p-4 bg-gray-800/30 border border-gray-800/50 rounded-lg gap-4 hover:border-gray-700 transition-colors">
-                <div>
-                  <p className="text-sm font-semibold text-white">{event.title}</p>
-                  <p className="text-xs text-gray-500 mt-1">
-                    {new Date(event.starts_at).toLocaleDateString()} • {event.venue || 'TBD'}
-                  </p>
-                  <div className="flex space-x-4 mt-2">
-                    <span className="text-xs text-gray-400">Capacity: {event.capacity || 100}</span>
-                    <span className="text-xs text-gray-400">Price: ₦{((event.price || 0) / 100).toLocaleString()}</span>
+              <div 
+                key={index} 
+                className="flex flex-col md:flex-row md:items-center justify-between p-5 bg-black/60 border border-zinc-800/90 rounded-2xl gap-4 hover:border-purple-500/40 transition-all group"
+              >
+                <div className="flex items-start gap-4">
+                  <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-purple-800 to-indigo-700 flex items-center justify-center font-bold text-white text-base shadow-md shadow-purple-950/50 shrink-0">
+                    <Calendar className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h3 className="text-base font-bold text-white group-hover:text-purple-300 transition-colors">
+                      {event.title}
+                    </h3>
+                    <p className="text-xs text-zinc-400 font-mono mt-1 flex items-center gap-2">
+                      <span className="text-purple-400">
+                        {event.starts_at ? new Date(event.starts_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'TBD'}
+                      </span>
+                      <span>•</span>
+                      <span>📍 {event.venue || 'No venue specified'}</span>
+                    </p>
+                    <div className="flex items-center gap-3 mt-3">
+                      <span className="text-xs font-mono text-zinc-300 bg-zinc-900/80 px-2.5 py-1 rounded-xl border border-zinc-800">
+                        Door: <strong className="text-white">₦{((event.price || 0) / 100).toLocaleString()}</strong>
+                      </span>
+                      <span className="text-xs font-mono text-zinc-300 bg-zinc-900/80 px-2.5 py-1 rounded-xl border border-zinc-800">
+                        Capacity: <strong className="text-zinc-300">{event.capacity || 100}</strong>
+                      </span>
+                    </div>
                   </div>
                 </div>
-                <div className="flex items-center space-x-4">
-                  {/* Toggle publish button */}
+
+                <div className="flex items-center gap-2.5 self-end md:self-center">
                   <button
                     onClick={() => handleTogglePublish(event)}
-                    title={event.is_published ? 'Unpublish Event' : 'Publish Event'}
-                    className={`flex items-center space-x-2 px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors ${
+                    className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-xs font-mono font-bold uppercase tracking-wider transition-all ${
                       event.is_published
-                        ? 'bg-green-500/10 text-green-400 border-green-500/20 hover:bg-green-500/20'
-                        : 'bg-yellow-500/10 text-yellow-400 border-yellow-500/20 hover:bg-yellow-500/20'
+                        ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/20'
+                        : 'bg-amber-500/10 text-amber-400 border-amber-500/30 hover:bg-amber-500/20'
                     }`}
                   >
                     {event.is_published ? <Globe className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
                     <span>{event.is_published ? 'Published' : 'Draft'}</span>
                   </button>
                   
-                  {/* Edit button */}
                   <button
                     onClick={() => openEditModal(event)}
-                    className="p-2 text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg transition-colors border border-gray-800"
+                    className="p-2.5 text-zinc-400 hover:text-white hover:bg-zinc-800/80 rounded-xl transition-colors border border-zinc-800"
+                    title="Edit stage"
                   >
                     <Edit2 className="w-4 h-4" />
                   </button>
 
-                  {/* Delete button */}
                   <button
                     onClick={() => handleDeleteEvent(event.id)}
-                    className="p-2 text-gray-400 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-colors border border-gray-800"
+                    className="p-2.5 text-zinc-400 hover:text-rose-400 hover:bg-rose-500/10 rounded-xl transition-colors border border-zinc-800 hover:border-rose-500/30"
+                    title="Delete stage"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -201,9 +237,9 @@ function AdminEvents() {
               </div>
             ))
           ) : (
-            <div className="text-center py-12">
-              <Calendar className="w-12 h-12 mx-auto text-gray-500 mb-4" />
-              <p className="text-gray-500">No events found matching your search</p>
+            <div className="text-center py-16">
+              <Calendar className="w-12 h-12 mx-auto text-zinc-600 mb-3" />
+              <p className="text-zinc-500 font-mono text-xs">No events matching query</p>
             </div>
           )}
         </div>
@@ -211,96 +247,118 @@ function AdminEvents() {
 
       {/* Create / Edit Event Modal */}
       {modalOpen && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="w-full max-w-lg bg-gray-900 border border-gray-800 rounded-xl shadow-2xl p-6 space-y-6">
-            <div className="flex items-center justify-between border-b border-gray-800 pb-4">
-              <h2 className="text-xl font-bold text-white">{editingEvent ? 'Edit Event Details' : 'Create New Event'}</h2>
-              <button onClick={() => setModalOpen(false)} className="text-gray-500 hover:text-white">&times;</button>
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4">
+          <div className="w-full max-w-lg bg-zinc-950 border border-zinc-800 rounded-3xl shadow-2xl p-8 space-y-6 relative overflow-hidden">
+            <div className="flex items-center justify-between border-b border-zinc-800/80 pb-4">
+              <div>
+                <h2 className="text-xl font-bold text-white">
+                  {editingEvent ? 'Modify Event Stage' : 'Configure New Event'}
+                </h2>
+                <p className="text-xs text-zinc-500 font-mono mt-0.5">// STAGE PRODUCTION CONFIG</p>
+              </div>
+              <button 
+                onClick={() => setModalOpen(false)} 
+                className="p-2 text-zinc-400 hover:text-white rounded-xl hover:bg-zinc-900 transition"
+              >
+                <X className="w-5 h-5" />
+              </button>
             </div>
             
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-gray-400 uppercase">Event Title</label>
+                <label className="block text-xs font-bold font-mono text-zinc-300 uppercase tracking-wider mb-1.5">
+                  Event Headline / Title
+                </label>
                 <input
                   type="text"
                   required
                   value={formData.title}
                   onChange={(e) => setFormData({ ...formData, title: e.target.value })}
                   placeholder="e.g. Neon Horizon Concert"
-                  className="w-full mt-1.5 px-3 py-2 bg-gray-800 border border-gray-700 rounded-lg text-sm text-white focus:outline-none focus:border-purple-500"
+                  className="w-full px-4 py-3 bg-black/60 border border-zinc-700 rounded-2xl text-sm text-white focus:outline-none focus:border-purple-500 font-medium"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-gray-400 uppercase">Venue</label>
+                <label className="block text-xs font-bold font-mono text-zinc-300 uppercase tracking-wider mb-1.5">
+                  Venue / Location
+                </label>
                 <input
                   type="text"
                   required
                   value={formData.venue}
                   onChange={(e) => setFormData({ ...formData, venue: e.target.value })}
-                  placeholder="e.g. Grand Arena, Lagos"
-                  className="w-full mt-1.5 px-3 py-2 bg-gray-800 border border-gray-700 rounded-lg text-sm text-white focus:outline-none focus:border-purple-500"
+                  placeholder="e.g. Grand Arena, Victoria Island, Lagos"
+                  className="w-full px-4 py-3 bg-black/60 border border-zinc-700 rounded-2xl text-sm text-white focus:outline-none focus:border-purple-500 font-medium"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-gray-400 uppercase">Ticket Price (₦)</label>
+                  <label className="block text-xs font-bold font-mono text-zinc-300 uppercase tracking-wider mb-1.5">
+                    Starting Pass (₦)
+                  </label>
                   <input
                     type="number"
                     required
                     value={formData.price}
                     onChange={(e) => setFormData({ ...formData, price: Number(e.target.value) })}
-                    className="w-full mt-1.5 px-3 py-2 bg-gray-800 border border-gray-700 rounded-lg text-sm text-white focus:outline-none focus:border-purple-500"
+                    className="w-full px-4 py-3 bg-black/60 border border-zinc-700 rounded-2xl text-sm text-white focus:outline-none focus:border-purple-500 font-medium"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-gray-400 uppercase">Total Capacity</label>
+                  <label className="block text-xs font-bold font-mono text-zinc-300 uppercase tracking-wider mb-1.5">
+                    Hall Capacity
+                  </label>
                   <input
                     type="number"
                     required
                     value={formData.capacity}
                     onChange={(e) => setFormData({ ...formData, capacity: Number(e.target.value) })}
-                    className="w-full mt-1.5 px-3 py-2 bg-gray-800 border border-gray-700 rounded-lg text-sm text-white focus:outline-none focus:border-purple-500"
+                    className="w-full px-4 py-3 bg-black/60 border border-zinc-700 rounded-2xl text-sm text-white focus:outline-none focus:border-purple-500 font-medium"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-gray-400 uppercase">Event Date & Time</label>
+                <label className="block text-xs font-bold font-mono text-zinc-300 uppercase tracking-wider mb-1.5">
+                  Doors Open Date &amp; Time
+                </label>
                 <input
                   type="datetime-local"
                   required
                   value={formData.starts_at}
                   onChange={(e) => setFormData({ ...formData, starts_at: e.target.value })}
-                  className="w-full mt-1.5 px-3 py-2 bg-gray-800 border border-gray-700 rounded-lg text-sm text-white focus:outline-none focus:border-purple-500"
+                  className="w-full px-4 py-3 bg-black/60 border border-zinc-700 rounded-2xl text-sm text-white focus:outline-none focus:border-purple-500 font-medium"
                 />
               </div>
 
-              <div className="flex items-center space-x-2 pt-2">
+              <div className="flex items-center space-x-3 pt-2">
                 <input
                   type="checkbox"
                   id="is_published"
                   checked={formData.is_published === 1}
                   onChange={(e) => setFormData({ ...formData, is_published: e.target.checked ? 1 : 0 })}
-                  className="rounded border-gray-700 bg-gray-800 text-purple-600 focus:ring-purple-500"
+                  className="w-4 h-4 rounded border-zinc-700 bg-black text-purple-600 focus:ring-purple-500"
                 />
-                <label htmlFor="is_published" className="text-sm text-gray-300">Publish immediately</label>
+                <label htmlFor="is_published" className="text-xs font-bold font-mono uppercase text-zinc-300">
+                  Publish to Public Discovery Feed immediately
+                </label>
               </div>
 
-              <div className="flex items-center justify-end space-x-3 pt-4 border-t border-gray-800">
+              <div className="flex items-center justify-end space-x-3 pt-4 border-t border-zinc-800/80">
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="px-4 py-2 border border-gray-800 hover:bg-gray-800 text-gray-400 rounded-lg text-sm transition-colors"
+                  className="px-5 py-3 border border-zinc-800 hover:bg-zinc-900 text-zinc-400 rounded-2xl text-xs font-bold uppercase tracking-wider transition-colors"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg text-sm font-semibold transition-colors"
+                  className="px-6 py-3 bg-[#7c3aed] hover:bg-[#6d28d9] text-white rounded-2xl text-xs font-bold uppercase tracking-wider transition-all shadow-lg shadow-purple-900/40"
                 >
-                  Save Event
+                  Save Stage
                 </button>
               </div>
             </form>

@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../../services/api'
-import AuthLogo from '../../components/AuthLogo'
+import SteppedContourBackground from '../../components/SteppedContourBackground'
+import { Lock, Shield, ArrowRight, Eye, EyeOff } from 'lucide-react'
 
 function AdminLogin() {
   const [email, setEmail] = useState('')
@@ -21,51 +22,67 @@ function AdminLogin() {
       localStorage.setItem('token', response.data.token)
       navigate(response.data.redirect || '/ucc/dashboard')
     } catch (err) {
-      setError(err.response?.data?.message || 'Admin sign in failed')
+      setError(err.response?.data?.message || 'Admin authentication failed')
     } finally {
       setLoading(false)
     }
   }
 
   return (
-    <div className="min-h-screen bg-gray-950 flex items-center justify-center p-4" style={{ fontFamily: 'Montserrat, sans-serif' }}>
-      <div className="w-full max-w-md">
-        <div className="mb-8 flex justify-center">
-          <AuthLogo />
+    <div className="min-h-screen bg-black text-white flex items-center justify-center p-4 sm:p-6 relative overflow-hidden" style={{ fontFamily: 'Montserrat, sans-serif' }}>
+      {/* Background wireframe contours and purple ambient orb */}
+      <div className="fixed inset-0 pointer-events-none z-0">
+        <SteppedContourBackground />
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-[#7c3aed]/15 rounded-full blur-3xl pointer-events-none" />
+      </div>
+
+      <div className="w-full max-w-md relative z-10">
+        {/* Top Logo */}
+        <div className="mb-8 text-center flex flex-col items-center">
+          <img src="/logo-white2.svg" alt="2DAWN" className="h-10 w-auto mb-3" />
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-950/50 border border-purple-500/30 text-purple-300 text-[10px] font-mono font-bold tracking-widest uppercase">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+            <span>COMMAND CENTER AUTH // V2</span>
+          </div>
         </div>
 
-        <div className="bg-gray-900 rounded-2xl shadow-xl border border-gray-800 p-8 md:p-10">
+        {/* Glassmorphic Auth Card */}
+        <div className="bg-zinc-950/80 backdrop-blur-2xl rounded-3xl border border-zinc-800/90 shadow-2xl p-8 sm:p-10 relative overflow-hidden">
           <div className="text-center mb-8">
-            <p className="text-xs uppercase tracking-[0.24em] text-purple-400 font-semibold mb-3">Command Center</p>
-            <h1 className="text-2xl font-bold text-white mb-2">Admin Sign In</h1>
-            <p className="text-gray-400 text-sm">Access the 2DAWN control room</p>
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+              Sign In
+            </h1>
+            <p className="text-zinc-400 text-xs sm:text-sm mt-1.5 font-medium">
+              Authorized personnel only. All access is logged.
+            </p>
           </div>
 
           {error && (
-            <div className="bg-red-500/10 border border-red-500/30 text-red-200 px-4 py-3 rounded-lg mb-6 text-sm">
-              {error}
+            <div className="bg-rose-500/10 border border-rose-500/30 text-rose-300 px-4 py-3 rounded-2xl mb-6 text-xs font-semibold flex items-center gap-2">
+              <span className="w-1.5 h-1.5 rounded-full bg-rose-400 shrink-0" />
+              <span>{error}</span>
             </div>
           )}
 
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
-              <label htmlFor="admin-email" className="block text-sm font-medium text-gray-200 mb-2">
-                Email
+              <label htmlFor="admin-email" className="block text-xs font-bold font-mono uppercase tracking-wider text-zinc-300 mb-2">
+                Operator Email
               </label>
               <input
                 id="admin-email"
                 type="email"
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
-                className="w-full px-4 py-3 bg-gray-950 border border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition text-white placeholder-gray-500"
-                placeholder="Admin email"
+                className="w-full px-5 py-3.5 bg-black/60 border border-zinc-700/80 rounded-2xl focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition text-sm text-white placeholder-zinc-500 font-medium"
+                placeholder="root@twodawn.co"
                 required
               />
             </div>
 
             <div>
-              <label htmlFor="admin-password" className="block text-sm font-medium text-gray-200 mb-2">
-                Password
+              <label htmlFor="admin-password" className="block text-xs font-bold font-mono uppercase tracking-wider text-zinc-300 mb-2">
+                Security Key / Password
               </label>
               <div className="relative">
                 <input
@@ -73,16 +90,16 @@ function AdminLogin() {
                   type={showPassword ? 'text' : 'password'}
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
-                  className="w-full px-4 py-3 bg-gray-950 border border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition text-white placeholder-gray-500 pr-20"
-                  placeholder="Admin password"
+                  className="w-full px-5 py-3.5 bg-black/60 border border-zinc-700/80 rounded-2xl focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition text-sm text-white placeholder-zinc-500 pr-12 font-medium"
+                  placeholder="••••••••••••"
                   required
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-gray-400 hover:text-white"
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white transition p-1"
                 >
-                  {showPassword ? 'Hide' : 'Show'}
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
             </div>
@@ -90,11 +107,27 @@ function AdminLogin() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-purple-600 text-white py-3 rounded-lg font-semibold hover:bg-purple-500 disabled:opacity-50 transition shadow-sm"
+              className="w-full bg-[#7c3aed] hover:bg-[#6d28d9] text-white py-3.5 rounded-2xl font-bold uppercase tracking-wider text-xs transition-all shadow-lg shadow-purple-900/40 disabled:opacity-50 flex items-center justify-center gap-2 mt-4"
             >
-              {loading ? 'Signing in...' : 'Sign In'}
+              {loading ? (
+                <>
+                  <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                  <span>Verifying Credentials...</span>
+                </>
+              ) : (
+                <>
+                  <span>Enter Command Center</span>
+                  <ArrowRight className="w-4 h-4" />
+                </>
+              )}
             </button>
           </form>
+
+          <div className="mt-8 pt-6 border-t border-zinc-800/80 text-center">
+            <p className="text-[11px] font-mono text-zinc-500">
+              SECURE TLS 1.3 // 2DAWN ENCRYPTED NODE
+            </p>
+          </div>
         </div>
       </div>
     </div>
@@ -102,3 +135,4 @@ function AdminLogin() {
 }
 
 export default AdminLogin
+

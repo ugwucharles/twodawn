@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import api from '../../services/api';
-import { Users, Plus, Edit2, Trash2, Shield, Search } from 'lucide-react';
+import { Users, Plus, Edit2, Trash2, Shield, Search, Mail, Calendar, DollarSign, X } from 'lucide-react';
 
 function AdminOrganizers() {
   const [organizers, setOrganizers] = useState([]);
@@ -64,7 +64,7 @@ function AdminOrganizers() {
       name: organizer.name || '',
       email: organizer.email || '',
       username: organizer.username || '',
-      password: '', // Leave blank for edit
+      password: '',
     });
     setModalOpen(true);
   };
@@ -73,7 +73,6 @@ function AdminOrganizers() {
     e.preventDefault();
     try {
       if (editingOrganizer) {
-        // Edit Mode
         const payload = {
           name: formData.name,
           email: formData.email,
@@ -85,7 +84,6 @@ function AdminOrganizers() {
           setModalOpen(false);
         }
       } else {
-        // Create Mode
         const res = await api.post('/ucc/organizers', formData);
         if (res.data.ok) {
           fetchOrganizers();
@@ -106,74 +104,103 @@ function AdminOrganizers() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-purple-500"></div>
+      <div className="flex flex-col items-center justify-center h-80 space-y-4">
+        <div className="w-8 h-8 border-3 border-purple-500/20 border-t-purple-500 rounded-full animate-spin"></div>
+        <p className="font-mono text-xs text-zinc-500 tracking-widest uppercase">Loading Promoter Registry...</p>
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-zinc-800/80">
         <div>
-          <h1 className="text-3xl font-bold text-white">Organizers Management</h1>
-          <p className="text-gray-400 mt-1">Manage and audit platform event hosts</p>
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-950/50 border border-purple-500/30 text-purple-300 text-[10px] font-mono font-bold tracking-widest uppercase mb-2">
+            <Users className="w-3 h-3 text-purple-400" />
+            <span>// DIRECTORY &amp; AUDIT</span>
+          </div>
+          <h1 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
+            Promoter Registry
+          </h1>
+          <p className="text-zinc-400 text-xs sm:text-sm mt-1">
+            Verified organizers, event creators, and seller accounts on 2DAWN
+          </p>
         </div>
         <button
           onClick={openCreateModal}
-          className="flex items-center space-x-2 px-4 py-2.5 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-medium transition-colors"
+          className="px-5 py-3 bg-[#7c3aed] hover:bg-[#6d28d9] text-white rounded-2xl font-bold uppercase tracking-wider text-xs transition-all shadow-lg shadow-purple-900/40 flex items-center justify-center gap-2 shrink-0"
         >
-          <Plus className="w-5 h-5" />
-          <span>Add Organizer</span>
+          <Plus className="w-4 h-4" />
+          <span>Add Promoter</span>
         </button>
       </div>
 
-      {/* Search Filter */}
+      {/* Search Filter Bar */}
       <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
+        <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
         <input
           type="text"
-          placeholder="Search organizers by name, email, or username..."
+          placeholder="Search by promoter name, email, or @handle..."
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
-          className="w-full pl-10 pr-4 py-2.5 bg-gray-900 border border-gray-800 rounded-lg text-sm text-white placeholder-gray-500 focus:outline-none focus:border-purple-500"
+          className="w-full pl-11 pr-4 py-3.5 bg-zinc-950/80 backdrop-blur-xl border border-zinc-800 rounded-2xl text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-purple-500 font-medium"
         />
       </div>
 
-      {/* Organizers List */}
-      <div className="bg-gray-900 border border-gray-800 rounded-xl p-6">
+      {/* Organizers Card Grid */}
+      <div className="bg-zinc-950/80 backdrop-blur-xl border border-zinc-800/90 rounded-3xl p-6 sm:p-8 shadow-2xl">
+        <div className="flex items-center justify-between mb-6 pb-3 border-b border-zinc-800/80">
+          <h2 className="text-base font-bold text-white font-mono uppercase tracking-wider">
+            All Registered Accounts ({filteredOrganizers.length})
+          </h2>
+        </div>
+
         <div className="space-y-4">
           {filteredOrganizers.length > 0 ? (
             filteredOrganizers.map((org, index) => (
-              <div key={index} className="flex flex-col md:flex-row md:items-center justify-between p-4 bg-gray-800/30 border border-gray-800/50 rounded-lg gap-4 hover:border-gray-700 transition-colors">
-                <div>
-                  <div className="flex items-center space-x-2">
-                    <p className="text-sm font-semibold text-white">{org.name}</p>
-                    <span className="flex items-center space-x-1 px-2 py-0.5 rounded bg-purple-500/10 text-purple-400 text-[10px] border border-purple-500/20 font-medium">
-                      <Shield className="w-2.5 h-2.5" />
-                      <span>Host</span>
-                    </span>
+              <div 
+                key={index} 
+                className="flex flex-col md:flex-row md:items-center justify-between p-5 bg-black/60 border border-zinc-800/90 rounded-2xl gap-4 hover:border-purple-500/40 transition-all group"
+              >
+                <div className="flex items-start gap-4">
+                  <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-purple-800 to-violet-600 flex items-center justify-center font-bold text-white text-base shadow-md shadow-purple-950/50 shrink-0">
+                    {org.name?.slice(0, 2).toUpperCase() || 'OG'}
                   </div>
-                  <p className="text-xs text-gray-500 mt-1">@{org.username} • {org.email}</p>
-                  <div className="flex space-x-4 mt-2">
-                    <span className="text-xs text-gray-400">Events: {org.events_count || 0}</span>
-                    <span className="text-xs text-gray-400">Revenue: ₦{((org.total_revenue || 0) / 100).toLocaleString()}</span>
+                  <div>
+                    <div className="flex items-center space-x-2">
+                      <p className="text-base font-bold text-white group-hover:text-purple-300 transition-colors">{org.name}</p>
+                      <span className="flex items-center space-x-1 px-2.5 py-0.5 rounded-full bg-purple-500/10 text-purple-400 text-[10px] border border-purple-500/20 font-mono font-bold uppercase tracking-wider">
+                        <Shield className="w-2.5 h-2.5" />
+                        <span>Verified</span>
+                      </span>
+                    </div>
+                    <p className="text-xs text-zinc-400 mt-1 font-mono">
+                      @{org.username} • {org.email}
+                    </p>
+                    <div className="flex items-center gap-4 mt-3">
+                      <span className="text-xs font-mono text-zinc-300 bg-zinc-900/80 px-2.5 py-1 rounded-xl border border-zinc-800">
+                        Events: <strong className="text-white">{org.events_count || 0}</strong>
+                      </span>
+                      <span className="text-xs font-mono text-zinc-300 bg-zinc-900/80 px-2.5 py-1 rounded-xl border border-zinc-800">
+                        Volume: <strong className="text-emerald-400">₦{((org.total_revenue || 0) / 100).toLocaleString()}</strong>
+                      </span>
+                    </div>
                   </div>
                 </div>
-                <div className="flex items-center space-x-2">
-                  {/* Edit button */}
+
+                <div className="flex items-center gap-2 self-end md:self-center">
                   <button
                     onClick={() => openEditModal(org)}
-                    className="p-2 text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg transition-colors border border-gray-800"
+                    className="p-2.5 text-zinc-400 hover:text-white hover:bg-zinc-800/80 rounded-xl transition-colors border border-zinc-800"
+                    title="Edit account"
                   >
                     <Edit2 className="w-4 h-4" />
                   </button>
-
-                  {/* Delete button */}
                   <button
                     onClick={() => handleDeleteOrganizer(org.id)}
-                    className="p-2 text-gray-400 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-colors border border-gray-800"
+                    className="p-2.5 text-zinc-400 hover:text-rose-400 hover:bg-rose-500/10 rounded-xl transition-colors border border-zinc-800 hover:border-rose-500/30"
+                    title="Delete account"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -181,9 +208,9 @@ function AdminOrganizers() {
               </div>
             ))
           ) : (
-            <div className="text-center py-12">
-              <Users className="w-12 h-12 mx-auto text-gray-500 mb-4" />
-              <p className="text-gray-500">No organizers found matching your search</p>
+            <div className="text-center py-16">
+              <Users className="w-12 h-12 mx-auto text-zinc-600 mb-3" />
+              <p className="text-zinc-500 font-mono text-xs">No promoters matching your query</p>
             </div>
           )}
         </div>
@@ -191,77 +218,95 @@ function AdminOrganizers() {
 
       {/* Create / Edit Organizer Modal */}
       {modalOpen && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="w-full max-w-lg bg-gray-900 border border-gray-800 rounded-xl shadow-2xl p-6 space-y-6">
-            <div className="flex items-center justify-between border-b border-gray-800 pb-4">
-              <h2 className="text-xl font-bold text-white">{editingOrganizer ? 'Edit Organizer Details' : 'Create New Organizer'}</h2>
-              <button onClick={() => setModalOpen(false)} className="text-gray-500 hover:text-white">&times;</button>
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4">
+          <div className="w-full max-w-lg bg-zinc-950 border border-zinc-800 rounded-3xl shadow-2xl p-8 space-y-6 relative overflow-hidden">
+            <div className="flex items-center justify-between border-b border-zinc-800/80 pb-4">
+              <div>
+                <h2 className="text-xl font-bold text-white">
+                  {editingOrganizer ? 'Edit Promoter Account' : 'Register New Promoter'}
+                </h2>
+                <p className="text-xs text-zinc-500 font-mono mt-0.5">// UCC ACCOUNT CONTROLLER</p>
+              </div>
+              <button 
+                onClick={() => setModalOpen(false)} 
+                className="p-2 text-zinc-400 hover:text-white rounded-xl hover:bg-zinc-900 transition"
+              >
+                <X className="w-5 h-5" />
+              </button>
             </div>
             
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-gray-400 uppercase">Organizer Full Name</label>
+                <label className="block text-xs font-bold font-mono text-zinc-300 uppercase tracking-wider mb-1.5">
+                  Organizer Legal Name / Brand
+                </label>
                 <input
                   type="text"
                   required
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  placeholder="e.g. John Doe"
-                  className="w-full mt-1.5 px-3 py-2 bg-gray-800 border border-gray-700 rounded-lg text-sm text-white focus:outline-none focus:border-purple-500"
+                  placeholder="e.g. Eclipse Entertainment"
+                  className="w-full px-4 py-3 bg-black/60 border border-zinc-700 rounded-2xl text-sm text-white focus:outline-none focus:border-purple-500 font-medium"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-gray-400 uppercase">Email Address</label>
+                <label className="block text-xs font-bold font-mono text-zinc-300 uppercase tracking-wider mb-1.5">
+                  Corporate Email
+                </label>
                 <input
                   type="email"
                   required
                   value={formData.email}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  placeholder="e.g. john@twodawn.com"
-                  className="w-full mt-1.5 px-3 py-2 bg-gray-800 border border-gray-700 rounded-lg text-sm text-white focus:outline-none focus:border-purple-500"
+                  placeholder="e.g. host@eclipse.ng"
+                  className="w-full px-4 py-3 bg-black/60 border border-zinc-700 rounded-2xl text-sm text-white focus:outline-none focus:border-purple-500 font-medium"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-gray-400 uppercase">Username</label>
+                <label className="block text-xs font-bold font-mono text-zinc-300 uppercase tracking-wider mb-1.5">
+                  Username (@handle)
+                </label>
                 <input
                   type="text"
                   required
                   value={formData.username}
                   onChange={(e) => setFormData({ ...formData, username: e.target.value })}
-                  placeholder="e.g. johndoe"
-                  className="w-full mt-1.5 px-3 py-2 bg-gray-800 border border-gray-700 rounded-lg text-sm text-white focus:outline-none focus:border-purple-500"
+                  placeholder="e.g. eclipseng"
+                  className="w-full px-4 py-3 bg-black/60 border border-zinc-700 rounded-2xl text-sm text-white focus:outline-none focus:border-purple-500 font-medium"
                 />
               </div>
 
               {!editingOrganizer && (
                 <div>
-                  <label className="block text-xs font-semibold text-gray-400 uppercase">Access Password</label>
+                  <label className="block text-xs font-bold font-mono text-zinc-300 uppercase tracking-wider mb-1.5">
+                    Temporary Master Key / Password
+                  </label>
                   <input
                     type="password"
                     required
                     value={formData.password}
                     onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                    placeholder="Enter organizer password"
-                    className="w-full mt-1.5 px-3 py-2 bg-gray-800 border border-gray-700 rounded-lg text-sm text-white focus:outline-none focus:border-purple-500"
+                    placeholder="Enter secure initial password"
+                    className="w-full px-4 py-3 bg-black/60 border border-zinc-700 rounded-2xl text-sm text-white focus:outline-none focus:border-purple-500 font-medium"
                   />
                 </div>
               )}
 
-              <div className="flex items-center justify-end space-x-3 pt-4 border-t border-gray-800">
+              <div className="flex items-center justify-end space-x-3 pt-4 border-t border-zinc-800/80">
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="px-4 py-2 border border-gray-800 hover:bg-gray-800 text-gray-400 rounded-lg text-sm transition-colors"
+                  className="px-5 py-3 border border-zinc-800 hover:bg-zinc-900 text-zinc-400 rounded-2xl text-xs font-bold uppercase tracking-wider transition-colors"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg text-sm font-semibold transition-colors"
+                  className="px-6 py-3 bg-[#7c3aed] hover:bg-[#6d28d9] text-white rounded-2xl text-xs font-bold uppercase tracking-wider transition-all shadow-lg shadow-purple-900/40"
                 >
-                  Save Organizer
+                  Save Promoter
                 </button>
               </div>
             </form>
@@ -273,3 +318,4 @@ function AdminOrganizers() {
 }
 
 export default AdminOrganizers;
+
