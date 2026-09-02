@@ -47,8 +47,8 @@ export default function PartyAudioPlayer() {
           className="w-2 h-2 rounded-full shrink-0"
           style={{ backgroundColor: currentTrack?.accent || '#a855f7' }}
         />
-        <span className="font-semibold tracking-tight text-white text-xs">
-          {isPlaying ? '2DAWN Afrobeats Mix' : 'Paused'}
+        <span className="font-semibold tracking-tight text-white text-xs truncate max-w-[170px] sm:max-w-[220px]">
+          {isPlaying ? (currentTrack?.label || 'Playing') : 'Paused'}
         </span>
       </div>
 

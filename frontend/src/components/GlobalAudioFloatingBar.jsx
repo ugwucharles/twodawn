@@ -55,8 +55,8 @@ export default function GlobalAudioFloatingBar() {
             className="w-1.5 h-1.5 rounded-full shrink-0" 
             style={{ backgroundColor: currentTrack?.accent || '#a855f7' }}
           />
-          <span className="font-semibold text-white text-xs truncate max-w-[140px]">
-            {isPlaying ? '2DAWN Afrobeats Mix' : 'Paused'}
+          <span className="font-semibold text-white text-xs truncate max-w-[140px] sm:max-w-[180px]">
+            {isPlaying ? (currentTrack?.label || 'Playing') : 'Paused'}
           </span>
         </div>
 
