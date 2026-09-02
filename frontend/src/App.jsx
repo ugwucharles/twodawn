@@ -31,6 +31,8 @@ import EditEvent from './pages/organizer/EditEvent'
 import HostPanel from './pages/HostPanel'
 import Onboarding from './pages/Onboarding'
 import Debug from './pages/Debug'
+import { AudioProvider } from './context/AudioContext'
+import GlobalAudioFloatingBar from './components/GlobalAudioFloatingBar'
 
 import { useEffect } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
@@ -55,9 +57,11 @@ function NavigationPersist() {
 
 function App() {
   return (
-    <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-      <NavigationPersist />
-      <Routes>
+    <AudioProvider>
+      <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <NavigationPersist />
+        <GlobalAudioFloatingBar />
+        <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/events" element={<Events />} />
         <Route path="/events/recent" element={<Events recent={true} />} />
@@ -99,6 +103,7 @@ function App() {
         {import.meta.env.DEV && <Route path="/debug" element={<Debug />} />}
       </Routes>
     </BrowserRouter>
+  </AudioProvider>
   )
 }
 

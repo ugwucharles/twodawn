@@ -210,6 +210,103 @@ async function countRecentFreeOrders(eventId, ip, hours = 1) {
   return Number(rows[0]?.count || 0);
 }
 
+async function findOrdersByIp(ipAddress, days = 7) {
+  if (!ipAddress) return [];
+  const normalizedIp = String(ipAddress).trim();
+
+  const rows = await query(`
+    SELECT 
+      o.id,
+      o.event_id,
+      o.ticket_type,
+      o.buyer_name,
+      o.buyer_email,
+      o.buyer_phone,
+      o.quantity,
+      o.amount,
+      o.paystack_reference,
+      o.ticket_code,
+      o.status,
+      o.created_ip,
+      o.created_at,
+      e.title as event_title,
+      e.venue as event_venue,
+      e.state as event_state,
+      e.starts_at as event_starts_at,
+      e.ends_at as event_ends_at,
+      e.image_path as event_image,
+      e.slug as event_slug
+    FROM orders o
+    LEFT JOIN events e ON e.id = o.event_id
+    WHERE (o.created_ip = ? OR ? LIKE '%' || o.created_ip || '%')
+      AND o.status IN ('paid', 'used')
+      AND o.created_at >= datetime('now', '-' || ? || ' days')
+    ORDER BY o.created_at DESC
+  `, [normalizedIp, normalizedIp, days]);
+
+  return rows.map((row) => ({
+    ...row,
+    quantity: Number(row.quantity),
+  }));
+}
+
+async function findOrdersBySearch({ email, reference, phone }, days = 7) {
+  const conditions = [];
+  const params = [];
+
+  if (email) {
+    conditions.push('LOWER(o.buyer_email) = ?');
+    params.push(String(email).trim().toLowerCase());
+  }
+  if (reference) {
+    conditions.push('(o.paystack_reference = ? OR o.ticket_code = ?)');
+    params.push(String(reference).trim(), String(reference).trim());
+  }
+  if (phone) {
+    conditions.push('o.buyer_phone = ?');
+    params.push(String(phone).trim());
+  }
+
+  if (conditions.length === 0) return [];
+
+  params.push(days);
+
+  const rows = await query(`
+    SELECT 
+      o.id,
+      o.event_id,
+      o.ticket_type,
+      o.buyer_name,
+      o.buyer_email,
+      o.buyer_phone,
+      o.quantity,
+      o.amount,
+      o.paystack_reference,
+      o.ticket_code,
+      o.status,
+      o.created_ip,
+      o.created_at,
+      e.title as event_title,
+      e.venue as event_venue,
+      e.state as event_state,
+      e.starts_at as event_starts_at,
+      e.ends_at as event_ends_at,
+      e.image_path as event_image,
+      e.slug as event_slug
+    FROM orders o
+    LEFT JOIN events e ON e.id = o.event_id
+    WHERE (${conditions.join(' OR ')})
+      AND o.status IN ('paid', 'used')
+      AND o.created_at >= datetime('now', '-' || ? || ' days')
+    ORDER BY o.created_at DESC
+  `, params);
+
+  return rows.map((row) => ({
+    ...row,
+    quantity: Number(row.quantity),
+  }));
+}
+
 module.exports = {
   findOrderById,
   findOrderByReference,
@@ -222,4 +319,6 @@ module.exports = {
   incrementCouponUses,
   countRecentFreeOrders,
   hasPurchasedByIp,
+  findOrdersByIp,
+  findOrdersBySearch,
 };

@@ -1,7 +1,14 @@
 const express = require('express');
 const { findEventById } = require('../models/eventModel.cjs');
-const { createOrder, findOrderByReference, hasPurchasedByIp } = require('../models/orderModel.cjs');
-const { countRecentFreeOrders, sumPaidQuantityForEvent } = require('../models/orderModel.cjs');
+const { 
+  createOrder, 
+  findOrderByReference, 
+  hasPurchasedByIp,
+  findOrdersByIp,
+  findOrdersBySearch,
+  countRecentFreeOrders, 
+  sumPaidQuantityForEvent 
+} = require('../models/orderModel.cjs');
 const {
   generateReference,
   calculateQuote,
@@ -351,6 +358,57 @@ function createCheckoutRouter() {
     } catch (error) {
       console.error('Order lookup error:', error);
       return proxyRequest(req, res);
+    }
+  });
+
+  // GET /tickets/my-tickets - IP-based ticket discovery (7-day window)
+  router.get('/tickets/my-tickets', async (req, res) => {
+    try {
+      await ensureOrdersSchema();
+      const forwarded = req.headers['x-forwarded-for'];
+      const clientIp = (forwarded ? String(forwarded).split(',')[0].trim() : '') 
+        || req.headers['x-real-ip'] 
+        || req.ip 
+        || req.connection?.remoteAddress 
+        || req.socket?.remoteAddress 
+        || '';
+
+      const orders = await findOrdersByIp(clientIp, 7);
+
+      return res.json({
+        ok: true,
+        ip: clientIp,
+        days_valid: 7,
+        tickets: orders || [],
+        warning: 'Tickets are only displayed on this device for 7 days from purchase. Please screenshot your ticket QR code to keep it permanently.',
+      });
+    } catch (error) {
+      console.error('My-tickets error:', error);
+      return res.status(500).json({ ok: false, error: 'Failed to find tickets' });
+    }
+  });
+
+  // POST /tickets/search - Manual ticket discovery by email or reference
+  router.post('/tickets/search', async (req, res) => {
+    try {
+      await ensureOrdersSchema();
+      const { email, reference, phone } = req.body || {};
+
+      if (!email && !reference && !phone) {
+        return res.status(400).json({ ok: false, message: 'Please enter your email, ticket reference, or phone number.' });
+      }
+
+      const orders = await findOrdersBySearch({ email, reference, phone }, 7);
+
+      return res.json({
+        ok: true,
+        days_valid: 7,
+        tickets: orders || [],
+        warning: 'Tickets are only displayed for 7 days from purchase. Please screenshot your ticket QR code to keep it permanently.',
+      });
+    } catch (error) {
+      console.error('Ticket search error:', error);
+      return res.status(500).json({ ok: false, error: 'Failed to search tickets' });
     }
   });
 
