@@ -37,27 +37,27 @@ function MainTabs() {
 export default function App() {
   const [showSplash, setShowSplash] = useState(true);
 
+  if (showSplash) {
+    return <SplashScreen onFinish={() => setShowSplash(false)} />;
+  }
+
   return (
     <AudioProvider>
       <NavigationContainer>
         <StatusBar style="light" backgroundColor="#090a0c" />
-        {showSplash ? (
-          <SplashScreen onFinish={() => setShowSplash(false)} />
-        ) : (
-          <Stack.Navigator
-            screenOptions={{
-              headerShown: false,
-              contentStyle: { backgroundColor: '#090a0c' },
-            }}
-          >
-            <Stack.Screen name="Main" component={MainTabs} />
-            <Stack.Screen
-              name="EventDetail"
-              component={EventDetailScreen}
-              options={{ presentation: 'card' }}
-            />
-          </Stack.Navigator>
-        )}
+        <Stack.Navigator
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: '#090a0c' },
+          }}
+        >
+          <Stack.Screen name="Main" component={MainTabs} />
+          <Stack.Screen
+            name="EventDetail"
+            component={EventDetailScreen}
+            options={{ presentation: 'card' }}
+          />
+        </Stack.Navigator>
       </NavigationContainer>
     </AudioProvider>
   );

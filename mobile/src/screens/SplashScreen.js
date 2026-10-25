@@ -6,10 +6,11 @@ import {
   Animated,
   StatusBar,
   Dimensions,
+  Platform,
 } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-const { width } = Dimensions.get('window');
+const { width, height } = Dimensions.get('screen');
 
 // 2DAWN Official Logo Paths from logo.svg / logo-white2.svg
 const PATH_2 = "M65.7 53.7L40.3 53.7Q38.1 53.7 36.6 55.25Q35.1 56.8 35.1 58.9L35.1 58.9L35.1 64.2L87.6 64.2L87.6 80L40.1 80L35.1 69.2L35.1 80L17.6 80L17.6 58.1Q17.6 53.6 19.3 49.6Q21 45.6 24 42.6Q27 39.6 31 37.9Q35 36.2 39.5 36.2L39.5 36.2L64.9 36.2Q67.1 36.2 68.6 34.7Q70.1 33.2 70.1 31L70.1 31Q70.1 28.8 68.6 27.3Q67.1 25.8 64.9 25.8L64.9 25.8L17.6 25.8L17.6 10L65.7 10Q70.2 10 74.2 11.7Q78.2 13.4 81.2 16.4Q84.2 19.4 85.9 23.35Q87.6 27.3 87.6 31.8L87.6 31.8Q87.6 36.3 85.9 40.3Q84.2 44.3 81.2 47.3Q78.2 50.3 74.2 52Q70.2 53.7 65.7 53.7L65.7 53.7";
@@ -60,7 +61,11 @@ export default function SplashScreen({ onFinish }) {
   return (
     <TouchableWithoutFeedback onPress={handleFinish}>
       <Animated.View style={[styles.container, { opacity: fadeAnim }]}>
-        <StatusBar barStyle="light-content" backgroundColor="#7c3aed" />
+        <StatusBar
+          barStyle="light-content"
+          backgroundColor="#7c3aed"
+          translucent={true}
+        />
 
         {/* 2DAWN Logo in the exact center */}
         <Animated.View
@@ -91,11 +96,15 @@ export default function SplashScreen({ onFinish }) {
 
 const styles = StyleSheet.create({
   container: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: '#7c3aed', // 2DAWN brand purple
+    flex: 1,
+    width: '100%',
+    height: '100%',
+    backgroundColor: '#7c3aed',
     justifyContent: 'center',
     alignItems: 'center',
-    zIndex: 9999,
+    // Cover status bar area on Android
+    paddingTop: Platform.OS === 'android' ? StatusBar.currentHeight : 0,
+    marginTop: Platform.OS === 'android' ? -StatusBar.currentHeight : 0,
   },
   logoContainer: {
     alignItems: 'center',
