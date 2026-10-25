@@ -129,7 +129,7 @@ const styles = StyleSheet.create({
   },
   listContent: {
     paddingHorizontal: 12,
-    paddingBottom: 40,
+    paddingBottom: 95,
   },
   columnWrapper: {
     justifyContent: 'space-between',

@@ -11,10 +11,12 @@ import {
   RefreshControl,
   SafeAreaView,
   StatusBar,
+  Platform,
 } from 'react-native';
 import { THEME } from '../constants/theme';
 import { API } from '../services/api';
 import { useAudio } from '../context/AudioContext';
+import GlassCard from '../components/GlassCard';
 
 const CITIES = ['All Nigeria', 'Lagos', 'Abuja', 'Port Harcourt'];
 
@@ -24,7 +26,7 @@ export default function ExploreScreen({ navigation }) {
   const [refreshing, setRefreshing] = useState(false);
   const [selectedCity, setSelectedCity] = useState('All Nigeria');
   const [searchQuery, setSearchQuery] = useState('');
-  const { isPlaying, togglePlay, currentTrack } = useAudio();
+  const { isPlaying, togglePlay } = useAudio();
 
   const loadEvents = async () => {
     try {
@@ -61,53 +63,52 @@ export default function ExploreScreen({ navigation }) {
 
   const renderHeader = () => (
     <View style={styles.headerContainer}>
-      {/* Brand Header */}
+      {/* Top Bar with Real Logo & Glassy Audio Pill */}
       <View style={styles.topBar}>
-        <View>
-          <Text style={styles.brandTitle}>
-            2<Text style={{ color: THEME.colors.primary }}>DAWN</Text>
-          </Text>
-          <Text style={styles.brandSubtitle}>Discover Nigeria's Best Nights</Text>
-        </View>
+        <Image
+          source={require('../../assets/logo-white2.png')}
+          style={styles.realLogo}
+          resizeMode="contain"
+        />
 
-        {/* Floating Audio Vibes Pill */}
+        {/* Floating Glassy Audio Vibes Pill */}
         <TouchableOpacity
-          style={[styles.audioPill, isPlaying && styles.audioPillPlaying]}
+          style={[styles.audioGlassPill, isPlaying && styles.audioGlassPillPlaying]}
           onPress={togglePlay}
           activeOpacity={0.8}
         >
           <Text style={styles.audioPillIcon}>{isPlaying ? '⏸' : '▶'}</Text>
-          <Text style={styles.audioPillText} numberOfLines={1}>
-            {isPlaying ? 'Afrobeat Vibes' : 'Play Music'}
+          <Text style={styles.audioPillText}>
+            {isPlaying ? 'Afrobeat Live' : 'Play Vibes'}
           </Text>
         </TouchableOpacity>
       </View>
 
-      {/* Search Input */}
-      <View style={styles.searchBox}>
+      {/* Glassy Search Input */}
+      <View style={styles.glassSearchBox}>
         <Text style={styles.searchIcon}>🔍</Text>
         <TextInput
           style={styles.searchInput}
           placeholder="Search parties, venues, concerts..."
-          placeholderTextColor={THEME.colors.textMuted}
+          placeholderTextColor="#71717a"
           value={searchQuery}
           onChangeText={setSearchQuery}
         />
         {searchQuery.length > 0 && (
           <TouchableOpacity onPress={() => setSearchQuery('')}>
-            <Text style={{ color: THEME.colors.textMuted, fontSize: 16 }}>✕</Text>
+            <Text style={{ color: '#71717a', fontSize: 16 }}>✕</Text>
           </TouchableOpacity>
         )}
       </View>
 
-      {/* City Chips */}
+      {/* Glassy City Pills */}
       <View style={styles.cityList}>
         {CITIES.map((city) => {
           const isSelected = selectedCity === city;
           return (
             <TouchableOpacity
               key={city}
-              style={[styles.cityChip, isSelected && styles.cityChipActive]}
+              style={[styles.glassCityChip, isSelected && styles.glassCityChipActive]}
               onPress={() => setSelectedCity(city)}
             >
               <Text style={[styles.cityChipText, isSelected && styles.cityChipTextActive]}>
@@ -121,7 +122,7 @@ export default function ExploreScreen({ navigation }) {
   );
 
   const renderEventCard = ({ item }) => {
-    const formattedPrice = item.price > 0 ? `₦${Number(item.price).toLocaleString()}` : 'FREE';
+    const formattedPrice = item.price > 0 ? `₦${Number(item.price).toLocaleString()}` : 'FREE PASS';
     const dateFormatted = item.starts_at
       ? new Date(item.starts_at).toLocaleDateString('en-US', {
           weekday: 'short',
@@ -132,29 +133,29 @@ export default function ExploreScreen({ navigation }) {
 
     return (
       <TouchableOpacity
-        style={styles.card}
+        style={styles.cardContainer}
         activeOpacity={0.88}
         onPress={() => navigation.navigate('EventDetail', { event: item })}
       >
         <Image
           source={{ uri: item.image_url || 'https://twodawn.com.ng/logo.png' }}
-          style={styles.cardImage}
+          style={styles.cardFlyer}
           resizeMode="cover"
         />
-        <View style={styles.cardGradientOverlay} />
+        <View style={styles.cardDarkScrim} />
 
         {/* Top Badges */}
         <View style={styles.badgeRow}>
-          <View style={styles.dateBadge}>
+          <View style={styles.glassBadge}>
             <Text style={styles.dateBadgeText}>{dateFormatted}</Text>
           </View>
-          <View style={styles.priceBadge}>
+          <View style={styles.priceGlassBadge}>
             <Text style={styles.priceBadgeText}>{formattedPrice}</Text>
           </View>
         </View>
 
-        {/* Card Details */}
-        <View style={styles.cardDetails}>
+        {/* Bottom Glassy Details Bar */}
+        <View style={styles.cardGlassFooter}>
           <Text style={styles.cardTitle} numberOfLines={2}>
             {item.title}
           </Text>
@@ -168,7 +169,7 @@ export default function ExploreScreen({ navigation }) {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle="light-content" backgroundColor={THEME.colors.background} />
+      <StatusBar barStyle="light-content" backgroundColor="#090a0c" />
       {loading ? (
         <View style={styles.center}>
           <ActivityIndicator size="large" color={THEME.colors.primary} />
@@ -204,7 +205,7 @@ export default function ExploreScreen({ navigation }) {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: THEME.colors.background,
+    backgroundColor: '#090a0c',
   },
   center: {
     flex: 1,
@@ -212,16 +213,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   loadingText: {
-    color: THEME.colors.textSecondary,
+    color: '#a1a1aa',
     marginTop: 12,
     fontSize: 14,
   },
   listContent: {
-    paddingBottom: 40,
+    paddingBottom: 95, // Clearance for WhatsApp style bottom tab bar
   },
   headerContainer: {
     paddingHorizontal: 16,
-    paddingTop: 12,
+    paddingTop: Platform.OS === 'ios' ? 8 : 16,
     paddingBottom: 8,
   },
   topBar: {
@@ -230,148 +231,161 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 16,
   },
-  brandTitle: {
-    fontSize: 26,
-    fontWeight: '900',
-    color: THEME.colors.text,
-    letterSpacing: 0.5,
+  realLogo: {
+    width: 125,
+    height: 32,
   },
-  brandSubtitle: {
-    fontSize: 12,
-    color: THEME.colors.textMuted,
-    fontWeight: '500',
-  },
-  audioPill: {
+  audioGlassPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: THEME.colors.surface,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: THEME.borderRadius.full,
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
     borderWidth: 1,
-    borderColor: THEME.colors.cardBorder,
+    borderColor: 'rgba(255, 255, 255, 0.14)',
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 20,
   },
-  audioPillPlaying: {
-    borderColor: THEME.colors.primary,
-    backgroundColor: THEME.colors.primaryLight,
+  audioGlassPillPlaying: {
+    borderColor: '#8b5cf6',
+    backgroundColor: 'rgba(139, 92, 246, 0.22)',
   },
   audioPillIcon: {
-    color: THEME.colors.primary,
+    color: '#8b5cf6',
     fontSize: 12,
     marginRight: 6,
   },
   audioPillText: {
-    color: THEME.colors.text,
-    fontSize: 12,
+    color: '#ffffff',
+    fontSize: 11,
     fontWeight: '700',
+    letterSpacing: 0.2,
   },
-  searchBox: {
+  glassSearchBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: THEME.colors.surface,
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
     borderWidth: 1,
-    borderColor: THEME.colors.cardBorder,
-    borderRadius: THEME.borderRadius.md,
+    borderColor: 'rgba(255, 255, 255, 0.1)',
+    borderRadius: 16,
     paddingHorizontal: 14,
     height: 48,
     marginBottom: 14,
   },
   searchIcon: {
-    fontSize: 16,
+    fontSize: 15,
     marginRight: 10,
   },
   searchInput: {
     flex: 1,
-    color: THEME.colors.text,
+    color: '#ffffff',
     fontSize: 14,
   },
   cityList: {
     flexDirection: 'row',
     gap: 8,
-    marginBottom: 10,
+    marginBottom: 12,
   },
-  cityChip: {
+  glassCityChip: {
     paddingHorizontal: 14,
     paddingVertical: 8,
-    borderRadius: THEME.borderRadius.full,
-    backgroundColor: THEME.colors.surface,
+    borderRadius: 20,
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
     borderWidth: 1,
-    borderColor: THEME.colors.cardBorder,
+    borderColor: 'rgba(255, 255, 255, 0.1)',
   },
-  cityChipActive: {
-    backgroundColor: THEME.colors.primary,
-    borderColor: THEME.colors.primary,
+  glassCityChipActive: {
+    backgroundColor: '#8b5cf6',
+    borderColor: '#a855f7',
+    shadowColor: '#8b5cf6',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.4,
+    shadowRadius: 8,
   },
   cityChipText: {
-    color: THEME.colors.textSecondary,
+    color: '#a1a1aa',
     fontSize: 13,
     fontWeight: '600',
   },
   cityChipTextActive: {
     color: '#ffffff',
+    fontWeight: '700',
   },
-  card: {
+  cardContainer: {
     marginHorizontal: 16,
-    marginBottom: 18,
-    height: 240,
-    borderRadius: THEME.borderRadius.lg,
+    marginBottom: 20,
+    height: 250,
+    borderRadius: 24,
     overflow: 'hidden',
-    backgroundColor: THEME.colors.card,
+    backgroundColor: '#121316',
     borderWidth: 1,
-    borderColor: THEME.colors.cardBorder,
+    borderColor: 'rgba(255, 255, 255, 0.12)',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.35,
+    shadowRadius: 16,
   },
-  cardImage: {
+  cardFlyer: {
     width: '100%',
     height: '100%',
     position: 'absolute',
   },
-  cardGradientOverlay: {
+  cardDarkScrim: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(9, 10, 12, 0.55)',
+    backgroundColor: 'rgba(9, 10, 12, 0.45)',
   },
   badgeRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     padding: 14,
+    zIndex: 2,
   },
-  dateBadge: {
-    backgroundColor: 'rgba(0,0,0,0.7)',
+  glassBadge: {
+    backgroundColor: 'rgba(0, 0, 0, 0.65)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.15)',
     paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 8,
+    paddingVertical: 6,
+    borderRadius: 10,
   },
   dateBadgeText: {
-    color: '#fff',
+    color: '#ffffff',
     fontSize: 12,
     fontWeight: '700',
   },
-  priceBadge: {
-    backgroundColor: THEME.colors.primary,
+  priceGlassBadge: {
+    backgroundColor: '#8b5cf6',
     paddingHorizontal: 12,
-    paddingVertical: 5,
-    borderRadius: 8,
+    paddingVertical: 6,
+    borderRadius: 10,
+    shadowColor: '#8b5cf6',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.5,
+    shadowRadius: 6,
   },
   priceBadgeText: {
-    color: '#fff',
+    color: '#ffffff',
     fontSize: 12,
     fontWeight: '800',
   },
-  cardDetails: {
+  cardGlassFooter: {
     position: 'absolute',
     bottom: 0,
     left: 0,
     right: 0,
     padding: 16,
-    backgroundColor: 'rgba(9, 10, 12, 0.85)',
+    backgroundColor: 'rgba(12, 13, 17, 0.88)',
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255, 255, 255, 0.1)',
   },
   cardTitle: {
-    color: THEME.colors.text,
+    color: '#ffffff',
     fontSize: 18,
     fontWeight: '800',
     marginBottom: 4,
+    letterSpacing: -0.2,
   },
   cardVenue: {
-    color: THEME.colors.textSecondary,
+    color: '#a1a1aa',
     fontSize: 13,
   },
   emptyContainer: {
@@ -383,13 +397,13 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   emptyTitle: {
-    color: THEME.colors.text,
+    color: '#ffffff',
     fontSize: 18,
     fontWeight: '700',
     marginBottom: 6,
   },
   emptySubtitle: {
-    color: THEME.colors.textMuted,
+    color: '#71717a',
     fontSize: 14,
   },
 });

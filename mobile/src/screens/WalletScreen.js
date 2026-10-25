@@ -200,6 +200,7 @@ const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: THEME.colors.background,
+    paddingBottom: 85,
   },
   header: {
     paddingHorizontal: 20,

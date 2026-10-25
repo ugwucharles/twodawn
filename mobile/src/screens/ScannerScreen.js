@@ -369,8 +369,10 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   bottomActions: {
-    padding: 20,
-    backgroundColor: THEME.colors.surface,
+    paddingHorizontal: 20,
+    paddingTop: 14,
+    paddingBottom: 95,
+    backgroundColor: 'rgba(12, 13, 16, 0.9)',
     borderTopWidth: 1,
     borderTopColor: THEME.colors.cardBorder,
   },
