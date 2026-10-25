@@ -13,6 +13,17 @@ export const API = {
     }
   },
 
+  async getTopSellingEvents(limit = 6) {
+    try {
+      const res = await fetch(`${BASE_URL}/api/v1/events/top-selling?limit=${limit}`);
+      const data = await res.json();
+      return data.ok ? data.events : [];
+    } catch (e) {
+      console.error('Failed to fetch top selling events:', e);
+      return [];
+    }
+  },
+
   async getRecentEvents(limit = 10) {
     try {
       const res = await fetch(`${BASE_URL}/api/v1/events/recent?limit=${limit}`);

@@ -12,16 +12,18 @@ import {
   SafeAreaView,
   StatusBar,
   Platform,
+  ScrollView,
 } from 'react-native';
+import Svg, { Circle, Path } from 'react-native-svg';
 import { THEME } from '../constants/theme';
 import { API } from '../services/api';
 import { useAudio } from '../context/AudioContext';
-import GlassCard from '../components/GlassCard';
 
 const CITIES = ['All Nigeria', 'Lagos', 'Abuja', 'Port Harcourt'];
 
 export default function ExploreScreen({ navigation }) {
   const [events, setEvents] = useState([]);
+  const [topSelling, setTopSelling] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [selectedCity, setSelectedCity] = useState('All Nigeria');
@@ -30,8 +32,12 @@ export default function ExploreScreen({ navigation }) {
 
   const loadEvents = async () => {
     try {
-      const data = await API.getEvents();
-      setEvents(data || []);
+      const [eventsData, topSellingData] = await Promise.all([
+        API.getEvents(),
+        API.getTopSellingEvents(6),
+      ]);
+      setEvents(eventsData || []);
+      setTopSelling(topSellingData || []);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -61,32 +67,68 @@ export default function ExploreScreen({ navigation }) {
     return matchesCity && matchesSearch;
   });
 
-  const renderHeader = () => (
-    <View style={styles.headerContainer}>
-      {/* Top Bar with Real Logo & Glassy Audio Pill */}
-      <View style={styles.topBar}>
+  const renderTopSellingCard = (item) => {
+    const formattedPrice = item.price > 0 ? `₦${Number(item.price).toLocaleString()}` : 'FREE PASS';
+    const dateFormatted = item.starts_at
+      ? new Date(item.starts_at).toLocaleDateString('en-US', {
+          weekday: 'short',
+          month: 'short',
+          day: 'numeric',
+        })
+      : 'Upcoming';
+
+    return (
+      <TouchableOpacity
+        key={`top-${item.id}`}
+        style={styles.topSellingCard}
+        activeOpacity={0.88}
+        onPress={() => navigation.navigate('EventDetail', { event: item })}
+      >
         <Image
-          source={require('../../assets/logo-white2.png')}
-          style={styles.realLogo}
-          resizeMode="contain"
+          source={{ uri: item.image_url || item.image_path || 'https://twodawn.com.ng/logo.png' }}
+          style={styles.topSellingFlyer}
+          resizeMode="cover"
         />
+        <View style={styles.cardDarkScrim} />
 
-        {/* Floating Glassy Audio Vibes Pill */}
-        <TouchableOpacity
-          style={[styles.audioGlassPill, isPlaying && styles.audioGlassPillPlaying]}
-          onPress={togglePlay}
-          activeOpacity={0.8}
-        >
-          <Text style={styles.audioPillIcon}>{isPlaying ? '⏸' : '▶'}</Text>
-          <Text style={styles.audioPillText}>
-            {isPlaying ? 'Afrobeat Live' : 'Play Vibes'}
+        {/* Top Badges */}
+        <View style={styles.topSellingBadgeRow}>
+          <View style={styles.glassBadge}>
+            <Text style={styles.dateBadgeText}>{dateFormatted}</Text>
+          </View>
+          <View style={styles.priceGlassBadge}>
+            <Text style={styles.priceBadgeText}>{formattedPrice}</Text>
+          </View>
+        </View>
+
+        {/* Card Details */}
+        <View style={styles.topSellingFooter}>
+          <Text style={styles.topSellingTitle} numberOfLines={1}>
+            {item.title}
           </Text>
-        </TouchableOpacity>
-      </View>
+          <Text style={styles.cardVenue} numberOfLines={1}>
+            📍 {item.venue || 'Nigeria'}
+          </Text>
+        </View>
+      </TouchableOpacity>
+    );
+  };
 
-      {/* Glassy Search Input */}
+  const renderHeader = () => (
+    <View style={styles.scrollHeaderContainer}>
+      {/* Compact Search Box with small width vector search icon */}
       <View style={styles.glassSearchBox}>
-        <Text style={styles.searchIcon}>🔍</Text>
+        <View style={styles.searchIconWrap}>
+          <Svg width={14} height={14} viewBox="0 0 24 24" fill="none">
+            <Circle cx="11" cy="11" r="7" stroke="rgba(255, 255, 255, 0.45)" strokeWidth="2.2" />
+            <Path
+              d="M20 20L16.2 16.2"
+              stroke="rgba(255, 255, 255, 0.45)"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+            />
+          </Svg>
+        </View>
         <TextInput
           style={styles.searchInput}
           placeholder="Search parties, venues, concerts..."
@@ -95,8 +137,8 @@ export default function ExploreScreen({ navigation }) {
           onChangeText={setSearchQuery}
         />
         {searchQuery.length > 0 && (
-          <TouchableOpacity onPress={() => setSearchQuery('')}>
-            <Text style={{ color: '#71717a', fontSize: 16 }}>✕</Text>
+          <TouchableOpacity onPress={() => setSearchQuery('')} style={styles.clearSearchBtn}>
+            <Text style={styles.clearSearchText}>✕</Text>
           </TouchableOpacity>
         )}
       </View>
@@ -118,6 +160,33 @@ export default function ExploreScreen({ navigation }) {
           );
         })}
       </View>
+
+      {/* Top Selling Events Section (Resident Advisor aesthetic like on web) */}
+      {topSelling.length > 0 && (
+        <View style={styles.topSellingSection}>
+          <View style={styles.sectionHeader}>
+            <View style={styles.taglineRow}>
+              <View style={styles.pulseDot} />
+              <Text style={styles.sectionTagline}>TOP SELLING • VERIFIED TICKETS</Text>
+            </View>
+            <Text style={styles.sectionTitle}>Top Selling Events</Text>
+          </View>
+
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.topSellingList}
+          >
+            {topSelling.map(renderTopSellingCard)}
+          </ScrollView>
+        </View>
+      )}
+
+      {/* Explore Feed Section Title */}
+      <View style={styles.feedHeaderRow}>
+        <Text style={styles.feedTitle}>Upcoming Experiences</Text>
+        <Text style={styles.feedCount}>{filteredEvents.length} events</Text>
+      </View>
     </View>
   );
 
@@ -138,7 +207,7 @@ export default function ExploreScreen({ navigation }) {
         onPress={() => navigation.navigate('EventDetail', { event: item })}
       >
         <Image
-          source={{ uri: item.image_url || 'https://twodawn.com.ng/logo.png' }}
+          source={{ uri: item.image_url || item.image_path || 'https://twodawn.com.ng/logo.png' }}
           style={styles.cardFlyer}
           resizeMode="cover"
         />
@@ -170,6 +239,26 @@ export default function ExploreScreen({ navigation }) {
   return (
     <SafeAreaView style={styles.safeArea}>
       <StatusBar barStyle="light-content" backgroundColor="#090a0c" />
+
+      {/* Fixed Sticky Header (Logo + Audio Pill) — stays pinned on scroll like WhatsApp */}
+      <View style={styles.stickyHeader}>
+        <Image
+          source={require('../../assets/logo-white2.png')}
+          style={styles.realLogo}
+          resizeMode="contain"
+        />
+        <TouchableOpacity
+          style={[styles.audioGlassPill, isPlaying && styles.audioGlassPillPlaying]}
+          onPress={togglePlay}
+          activeOpacity={0.8}
+        >
+          <Text style={styles.audioPillIcon}>{isPlaying ? '⏸' : '▶'}</Text>
+          <Text style={styles.audioPillText}>
+            {isPlaying ? 'Afrobeat Live' : 'Play Vibes'}
+          </Text>
+        </TouchableOpacity>
+      </View>
+
       {loading ? (
         <View style={styles.center}>
           <ActivityIndicator size="large" color={THEME.colors.primary} />
@@ -220,16 +309,16 @@ const styles = StyleSheet.create({
   listContent: {
     paddingBottom: 115, // Clearance for WhatsApp style floating bottom pill
   },
-  headerContainer: {
-    paddingHorizontal: 16,
-    paddingTop: Platform.OS === 'ios' ? 8 : 16,
-    paddingBottom: 8,
-  },
-  topBar: {
+  stickyHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 16,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    backgroundColor: '#090a0c',
+    borderBottomWidth: 0.5,
+    borderBottomColor: 'rgba(255, 255, 255, 0.08)',
+    zIndex: 10,
   },
   realLogo: {
     width: 125,
@@ -260,35 +349,49 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     letterSpacing: 0.2,
   },
+  scrollHeaderContainer: {
+    paddingHorizontal: 16,
+    paddingTop: 12,
+  },
   glassSearchBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    backgroundColor: 'rgba(255, 255, 255, 0.06)',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.1)',
-    borderRadius: 16,
-    paddingHorizontal: 14,
-    height: 48,
-    marginBottom: 14,
+    borderColor: 'rgba(255, 255, 255, 0.12)',
+    borderRadius: 20,
+    paddingHorizontal: 12,
+    height: 40, // Compact height
+    marginBottom: 12,
   },
-  searchIcon: {
-    fontSize: 15,
-    marginRight: 10,
+  searchIconWrap: {
+    width: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 6,
   },
   searchInput: {
     flex: 1,
     color: '#ffffff',
-    fontSize: 14,
+    fontSize: 13,
+    paddingVertical: 0,
+  },
+  clearSearchBtn: {
+    padding: 4,
+  },
+  clearSearchText: {
+    color: '#71717a',
+    fontSize: 13,
   },
   cityList: {
     flexDirection: 'row',
     gap: 8,
-    marginBottom: 12,
+    marginBottom: 16,
   },
   glassCityChip: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 20,
+    paddingHorizontal: 13,
+    paddingVertical: 6,
+    borderRadius: 18,
     backgroundColor: 'rgba(255, 255, 255, 0.05)',
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.1)',
@@ -303,59 +406,149 @@ const styles = StyleSheet.create({
   },
   cityChipText: {
     color: '#a1a1aa',
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '600',
   },
   cityChipTextActive: {
     color: '#ffffff',
     fontWeight: '700',
   },
+  // Top Selling Events Styles (Web aesthetic)
+  topSellingSection: {
+    marginBottom: 20,
+  },
+  sectionHeader: {
+    marginBottom: 12,
+  },
+  taglineRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: 4,
+  },
+  pulseDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: '#a855f7',
+  },
+  sectionTagline: {
+    color: '#a855f7',
+    fontSize: 10.5,
+    fontWeight: '800',
+    letterSpacing: 0.8,
+  },
+  sectionTitle: {
+    color: '#ffffff',
+    fontSize: 20,
+    fontWeight: '900',
+    letterSpacing: -0.4,
+  },
+  topSellingList: {
+    paddingRight: 16,
+    gap: 12,
+  },
+  topSellingCard: {
+    width: 250,
+    height: 160,
+    borderRadius: 16,
+    overflow: 'hidden',
+    backgroundColor: '#121318',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.1)',
+  },
+  topSellingFlyer: {
+    width: '100%',
+    height: '100%',
+  },
+  topSellingBadgeRow: {
+    position: 'absolute',
+    top: 10,
+    left: 10,
+    right: 10,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    zIndex: 2,
+  },
+  topSellingFooter: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    padding: 10,
+    backgroundColor: 'rgba(12, 13, 17, 0.88)',
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255, 255, 255, 0.08)',
+  },
+  topSellingTitle: {
+    color: '#ffffff',
+    fontSize: 14,
+    fontWeight: '800',
+    marginBottom: 2,
+  },
+  feedHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'baseline',
+    marginBottom: 12,
+    marginTop: 4,
+  },
+  feedTitle: {
+    color: '#ffffff',
+    fontSize: 18,
+    fontWeight: '800',
+    letterSpacing: -0.3,
+  },
+  feedCount: {
+    color: '#71717a',
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  // Main Feed Cards
   cardContainer: {
     marginHorizontal: 16,
-    marginBottom: 20,
-    height: 250,
-    borderRadius: 24,
+    marginBottom: 18,
+    borderRadius: 20,
     overflow: 'hidden',
-    backgroundColor: '#121316',
+    backgroundColor: '#121318',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.12)',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.35,
-    shadowRadius: 16,
+    borderColor: 'rgba(255, 255, 255, 0.1)',
+    height: 230,
   },
   cardFlyer: {
     width: '100%',
     height: '100%',
-    position: 'absolute',
   },
   cardDarkScrim: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(9, 10, 12, 0.45)',
+    backgroundColor: 'rgba(0, 0, 0, 0.28)',
   },
   badgeRow: {
+    position: 'absolute',
+    top: 12,
+    left: 12,
+    right: 12,
     flexDirection: 'row',
     justifyContent: 'space-between',
-    padding: 14,
     zIndex: 2,
   },
   glassBadge: {
-    backgroundColor: 'rgba(0, 0, 0, 0.65)',
+    backgroundColor: 'rgba(15, 17, 23, 0.82)',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 10,
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.15)',
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 10,
   },
   dateBadgeText: {
     color: '#ffffff',
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: '700',
   },
   priceGlassBadge: {
     backgroundColor: '#8b5cf6',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
     borderRadius: 10,
     shadowColor: '#8b5cf6',
     shadowOffset: { width: 0, height: 2 },
@@ -364,7 +557,7 @@ const styles = StyleSheet.create({
   },
   priceBadgeText: {
     color: '#ffffff',
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: '800',
   },
   cardGlassFooter: {
@@ -372,21 +565,21 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     right: 0,
-    padding: 16,
+    padding: 14,
     backgroundColor: 'rgba(12, 13, 17, 0.88)',
     borderTopWidth: 1,
     borderTopColor: 'rgba(255, 255, 255, 0.1)',
   },
   cardTitle: {
     color: '#ffffff',
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: '800',
     marginBottom: 4,
     letterSpacing: -0.2,
   },
   cardVenue: {
     color: '#a1a1aa',
-    fontSize: 13,
+    fontSize: 12,
   },
   emptyContainer: {
     alignItems: 'center',
