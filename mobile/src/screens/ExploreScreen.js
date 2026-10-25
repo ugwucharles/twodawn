@@ -218,7 +218,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   listContent: {
-    paddingBottom: 95, // Clearance for WhatsApp style bottom tab bar
+    paddingBottom: 115, // Clearance for WhatsApp style floating bottom pill
   },
   headerContainer: {
     paddingHorizontal: 16,
