@@ -1,0 +1,31 @@
+{
+  "expo": {
+    "name": "2DAWN",
+    "slug": "2dawn",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "splash": {
+      "backgroundColor": "#090a0c"
+    },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.twodawn.app"
+    },
+    "android": {
+      "package": "com.twodawn.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#090a0c"
+      }
+    },
+    "plugins": [
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow 2DAWN to use your camera to scan QR tickets at the door."
+        }
+      ]
+    ]
+  }
+}
