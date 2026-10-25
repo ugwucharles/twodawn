@@ -148,7 +148,11 @@ async function sendMailViaDriver({ to, subject, html }) {
 
 async function sendTicketEmail(order, event) {
 
-  const frontendUrl = String(process.env.FRONTEND_URL || 'https://twodawn.com.ng').replace(/\/$/, '');
+  let frontendUrl = cleanEnv(process.env.FRONTEND_URL, 'https://twodawn.com.ng').replace(/\/$/, '');
+  // Force twodawn.com.ng if it's pointing to the raw vercel.app preview domain
+  if (frontendUrl.includes('twodawn-frontend-real.vercel.app')) {
+    frontendUrl = 'https://twodawn.com.ng';
+  }
   const qrRemote = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(order.paystack_reference)}`;
   const publicUrl = `${frontendUrl}/find-tickets?ref=${order.paystack_reference}`;
   const logoUrl = `${frontendUrl}/logo.svg`;

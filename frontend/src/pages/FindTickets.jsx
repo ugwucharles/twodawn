@@ -4,7 +4,7 @@ import { QRCodeSVG } from 'qrcode.react'
 import api from '../services/api'
 import Header from '../components/Header'
 import Footer from '../components/Footer'
-import { getDeviceToken, getStoredTicketReferences } from '../utils/deviceToken'
+import { getDeviceToken, getStoredTicketReferences, saveTicketReference } from '../utils/deviceToken'
 import { 
   Ticket, 
   Calendar, 
@@ -31,8 +31,32 @@ function FindTickets() {
   const [hasSearched, setHasSearched] = useState(false)
 
   useEffect(() => {
-    fetchMyTickets()
+    const params = new URLSearchParams(window.location.search)
+    const refParam = params.get('ref') || params.get('reference')
+    if (refParam) {
+      saveTicketReference(refParam)
+      loadTicketByReference(refParam)
+    } else {
+      fetchMyTickets()
+    }
   }, [])
+
+  const loadTicketByReference = async (ref) => {
+    setLoading(true)
+    setSearchQuery(ref)
+    try {
+      const res = await api.post('/tickets/search', { reference: ref })
+      if (res.data?.ok && res.data.tickets?.length > 0) {
+        setTickets(res.data.tickets)
+      } else {
+        await fetchMyTickets()
+      }
+    } catch {
+      await fetchMyTickets()
+    } finally {
+      setLoading(false)
+    }
+  }
 
   /**
    * Two-layer ticket detection:

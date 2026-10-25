@@ -38,7 +38,11 @@ function resolvePaystackCallbackUrl(req) {
 }
 
 function resolveFrontendUrl() {
-  return String(process.env.FRONTEND_URL || 'https://twodawn-frontend-real.vercel.app').trim();
+  const url = String(process.env.FRONTEND_URL || 'https://twodawn.com.ng').trim();
+  if (url.includes('twodawn-frontend-real.vercel.app')) {
+    return 'https://twodawn.com.ng';
+  }
+  return url;
 }
 
 function resolveOrderConfirmationUrl(reference) {
