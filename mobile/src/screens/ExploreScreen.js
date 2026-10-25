@@ -225,10 +225,6 @@ export default function ExploreScreen({ navigation }) {
         {topSelling.length > 0 && (
           <View style={styles.topSellingSection}>
             <View style={styles.sectionHeader}>
-              <View style={styles.taglineRow}>
-                <View style={styles.pulseDot} />
-                <Text style={styles.sectionTagline}>TOP SELLING • VERIFIED TICKETS</Text>
-              </View>
               <Text style={styles.sectionTitle}>TOP SELLING EVENTS</Text>
             </View>
 
@@ -301,22 +297,13 @@ export default function ExploreScreen({ navigation }) {
     <SafeAreaView style={styles.safeArea}>
       <StatusBar barStyle="light-content" backgroundColor="#090a0c" />
 
-      {/* Fixed Sticky Header: Official Logo on Left, Clean Web Menu Badge on Right */}
+      {/* Fixed Sticky Header: Official Logo on Left */}
       <View style={styles.stickyHeader}>
         <Image
           source={require('../../assets/logo-white2.png')}
           style={styles.realLogo}
           resizeMode="contain"
         />
-
-        {/* Sleek Web Mobile Header Menu Badge */}
-        <TouchableOpacity style={styles.headerMenuBadge} activeOpacity={0.75}>
-          <View style={styles.menuBurgerLines}>
-            <View style={styles.burgerLine} />
-            <View style={styles.burgerLine} />
-          </View>
-          <Text style={styles.menuBadgeText}>MENU</Text>
-        </TouchableOpacity>
       </View>
 
       {loading ? (

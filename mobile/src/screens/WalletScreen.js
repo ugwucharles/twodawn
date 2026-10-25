@@ -9,6 +9,7 @@ import {
   TextInput,
   ActivityIndicator,
   Alert,
+  Platform,
 } from 'react-native';
 import { THEME } from '../constants/theme';
 import { WalletStorage } from '../services/walletStorage';
@@ -25,10 +26,14 @@ export default function WalletScreen() {
   const loadLocalTickets = async () => {
     try {
       const saved = await WalletStorage.getTickets();
-      setTickets(saved);
-      if (saved.length > 0 && !selectedTicket) {
-        setSelectedTicket(saved[0]);
+      if (Array.isArray(saved)) {
+        setTickets(saved);
+        if (saved.length > 0 && !selectedTicket) {
+          setSelectedTicket(saved[0]);
+        }
       }
+    } catch (_) {
+      setTickets([]);
     } finally {
       setLoading(false);
     }
@@ -43,7 +48,7 @@ export default function WalletScreen() {
     setSearching(true);
     try {
       const found = await API.searchTickets(searchCode.trim());
-      if (found && found.length > 0) {
+      if (found && Array.isArray(found) && found.length > 0) {
         for (const t of found) {
           await WalletStorage.saveTicket(t);
         }
@@ -54,7 +59,7 @@ export default function WalletScreen() {
       } else {
         Alert.alert('Not Found', 'No tickets found matching that code or email.');
       }
-    } catch (e) {
+    } catch (_) {
       Alert.alert('Error', 'Unable to retrieve tickets. Please check your connection.');
     } finally {
       setSearching(false);
@@ -63,14 +68,24 @@ export default function WalletScreen() {
 
   const toggleBrightness = async () => {
     try {
-      const Brightness = require('expo-brightness');
-      if (!brightnessBoosted) {
-        await Brightness.requestPermissionsAsync();
-        await Brightness.setBrightnessAsync(1.0);
-        setBrightnessBoosted(true);
+      let Brightness;
+      try {
+        Brightness = require('expo-brightness');
+      } catch (_) {}
+
+      if (Brightness && typeof Brightness.setBrightnessAsync === 'function') {
+        if (!brightnessBoosted) {
+          try {
+            await Brightness.requestPermissionsAsync();
+          } catch (_) {}
+          await Brightness.setBrightnessAsync(1.0);
+          setBrightnessBoosted(true);
+        } else {
+          await Brightness.useSystemBrightnessAsync();
+          setBrightnessBoosted(false);
+        }
       } else {
-        await Brightness.useSystemBrightnessAsync();
-        setBrightnessBoosted(false);
+        setBrightnessBoosted(!brightnessBoosted);
       }
     } catch (_) {
       setBrightnessBoosted(!brightnessBoosted);
@@ -80,8 +95,10 @@ export default function WalletScreen() {
   return (
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>Ticket Wallet</Text>
-        <Text style={styles.headerSubtitle}>Instant access at the gate — works 100% offline</Text>
+        <Text style={styles.headerTitle}>TICKET WALLET</Text>
+        <Text style={styles.headerSubtitle}>
+          INSTANT ACCESS AT THE GATE — WORKS 100% OFFLINE
+        </Text>
       </View>
 
       {/* Lookup Bar */}
@@ -98,11 +115,12 @@ export default function WalletScreen() {
           style={styles.searchButton}
           onPress={handleSearchAndAdd}
           disabled={searching}
+          activeOpacity={0.8}
         >
           {searching ? (
             <ActivityIndicator size="small" color="#fff" />
           ) : (
-            <Text style={styles.searchButtonText}>Add</Text>
+            <Text style={styles.searchButtonText}>ADD</Text>
           )}
         </TouchableOpacity>
       </View>
@@ -112,30 +130,41 @@ export default function WalletScreen() {
         <View style={styles.activeTicketCard}>
           {/* Top Bar inside card */}
           <View style={styles.ticketCardHeader}>
-            <View>
+            <View style={{ flex: 1, marginRight: 8 }}>
               <Text style={styles.ticketEventTitle} numberOfLines={1}>
                 {selectedTicket.event_title || selectedTicket.title || 'Event Pass'}
               </Text>
-              <Text style={styles.ticketVenue}>📍 {selectedTicket.venue || 'Venue Door'}</Text>
+              <Text style={styles.ticketVenue}>
+                📍 {selectedTicket.venue || 'Venue Door'}
+              </Text>
             </View>
             <TouchableOpacity
-              style={[styles.brightnessBtn, brightnessBoosted && styles.brightnessBtnActive]}
+              style={[
+                styles.brightnessBtn,
+                brightnessBoosted && styles.brightnessBtnActive,
+              ]}
               onPress={toggleBrightness}
+              activeOpacity={0.7}
             >
               <Text style={styles.brightnessIcon}>☀️</Text>
-              <Text style={styles.brightnessText}>{brightnessBoosted ? 'MAX' : 'Boost'}</Text>
+              <Text style={styles.brightnessText}>
+                {brightnessBoosted ? 'MAX' : 'BOOST'}
+              </Text>
             </TouchableOpacity>
           </View>
 
           {/* High-Contrast Scannable QR Code Box */}
           <View style={styles.qrContainer}>
             <View style={styles.qrWhiteBox}>
-              {/* QR display fallback or SVG */}
               <View style={styles.qrMockPlaceholder}>
                 <Text style={styles.qrRefCode}>
-                  {selectedTicket.paystack_reference || selectedTicket.reference || 'TICKET_PASS'}
+                  {selectedTicket.paystack_reference ||
+                    selectedTicket.reference ||
+                    'TICKET_PASS'}
                 </Text>
-                <Text style={styles.qrScanInstructions}>Show this code to door security</Text>
+                <Text style={styles.qrScanInstructions}>
+                  Show this code to door security
+                </Text>
               </View>
             </View>
           </View>
@@ -150,7 +179,9 @@ export default function WalletScreen() {
             </View>
             <View style={styles.metaItem}>
               <Text style={styles.metaLabel}>PASSES</Text>
-              <Text style={styles.metaValue}>{selectedTicket.quantity || 1} Person(s)</Text>
+              <Text style={styles.metaValue}>
+                {selectedTicket.quantity || 1} PERSON(S)
+              </Text>
             </View>
             <View style={styles.metaItem}>
               <Text style={styles.metaLabel}>STATUS</Text>
@@ -163,9 +194,9 @@ export default function WalletScreen() {
       ) : (
         <View style={styles.emptyContainer}>
           <Text style={styles.emptyEmoji}>🎟️</Text>
-          <Text style={styles.emptyText}>No tickets stored locally yet</Text>
-          <Text style={styles.emptySubtext}>
-            Enter your order reference or email above to save tickets for offline door access.
+          <Text style={styles.emptyTitle}>NO TICKETS STORED LOCALLY</Text>
+          <Text style={styles.emptySubtitle}>
+            Enter your order reference code or buyer email above to save tickets for offline door access.
           </Text>
         </View>
       )}
@@ -173,20 +204,29 @@ export default function WalletScreen() {
       {/* Ticket List if multiple */}
       {tickets.length > 1 && (
         <View style={styles.historySection}>
-          <Text style={styles.historyTitle}>All Stored Tickets ({tickets.length})</Text>
+          <Text style={styles.historyTitle}>
+            ALL STORED TICKETS ({tickets.length})
+          </Text>
           <FlatList
             data={tickets}
-            keyExtractor={(item) => String(item.paystack_reference || item.id)}
+            keyExtractor={(item) =>
+              String(item.paystack_reference || item.id)
+            }
             renderItem={({ item }) => (
               <TouchableOpacity
                 style={[
                   styles.ticketRow,
-                  selectedTicket?.paystack_reference === item.paystack_reference && styles.ticketRowSelected,
+                  selectedTicket?.paystack_reference ===
+                    item.paystack_reference && styles.ticketRowSelected,
                 ]}
                 onPress={() => setSelectedTicket(item)}
               >
-                <Text style={styles.ticketRowTitle}>{item.event_title || item.title || 'Event Ticket'}</Text>
-                <Text style={styles.ticketRowRef}>{item.paystack_reference}</Text>
+                <Text style={styles.ticketRowTitle}>
+                  {item.event_title || item.title || 'Event Ticket'}
+                </Text>
+                <Text style={styles.ticketRowRef}>
+                  {item.paystack_reference}
+                </Text>
               </TouchableOpacity>
             )}
           />
@@ -199,7 +239,7 @@ export default function WalletScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: THEME.colors.background,
+    backgroundColor: '#090a0c',
     paddingBottom: 110,
   },
   header: {
@@ -208,14 +248,25 @@ const styles = StyleSheet.create({
     paddingBottom: 10,
   },
   headerTitle: {
-    color: THEME.colors.text,
+    color: '#ffffff',
     fontSize: 24,
-    fontWeight: '900',
+    letterSpacing: -0.4,
+    fontFamily: Platform.select({
+      ios: 'Oswald-Bold',
+      android: 'Oswald-Bold',
+      default: 'sans-serif',
+    }),
   },
   headerSubtitle: {
-    color: THEME.colors.textMuted,
-    fontSize: 13,
-    marginTop: 2,
+    color: '#71717a',
+    fontSize: 10,
+    marginTop: 3,
+    letterSpacing: 0.5,
+    fontFamily: Platform.select({
+      ios: 'RobotoMono-Medium',
+      android: 'RobotoMono-Medium',
+      default: 'monospace',
+    }),
   },
   searchRow: {
     flexDirection: 'row',
@@ -225,33 +276,37 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
-    backgroundColor: THEME.colors.surface,
+    backgroundColor: '#131417',
     borderWidth: 1,
-    borderColor: THEME.colors.cardBorder,
-    borderRadius: THEME.borderRadius.md,
+    borderColor: '#27272a',
+    borderRadius: 14,
     paddingHorizontal: 14,
-    height: 46,
-    color: THEME.colors.text,
+    height: 44,
+    color: '#ffffff',
     fontSize: 13,
   },
   searchButton: {
-    backgroundColor: THEME.colors.primary,
+    backgroundColor: '#8b5cf6',
     paddingHorizontal: 18,
-    borderRadius: THEME.borderRadius.md,
+    borderRadius: 14,
     justifyContent: 'center',
     alignItems: 'center',
   },
   searchButtonText: {
-    color: '#fff',
-    fontWeight: '700',
-    fontSize: 14,
+    color: '#ffffff',
+    fontSize: 12,
+    fontFamily: Platform.select({
+      ios: 'RobotoMono-Medium',
+      android: 'RobotoMono-Medium',
+      default: 'monospace',
+    }),
   },
   activeTicketCard: {
     marginHorizontal: 20,
-    backgroundColor: THEME.colors.card,
-    borderRadius: THEME.borderRadius.lg,
+    backgroundColor: '#121318',
+    borderRadius: 20,
     borderWidth: 1,
-    borderColor: THEME.colors.cardBorder,
+    borderColor: 'rgba(255, 255, 255, 0.1)',
     padding: 20,
   },
   ticketCardHeader: {
@@ -261,142 +316,178 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   ticketEventTitle: {
-    color: THEME.colors.text,
+    color: '#ffffff',
     fontSize: 18,
-    fontWeight: '800',
-    maxWidth: 220,
+    fontFamily: Platform.select({
+      ios: 'Oswald-Bold',
+      android: 'Oswald-Bold',
+      default: 'sans-serif',
+    }),
   },
   ticketVenue: {
-    color: THEME.colors.textSecondary,
-    fontSize: 13,
-    marginTop: 3,
+    color: '#a1a1aa',
+    fontSize: 12,
+    marginTop: 2,
   },
   brightnessBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: THEME.colors.surface,
+    backgroundColor: 'rgba(255, 255, 255, 0.06)',
     paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: THEME.borderRadius.full,
+    paddingVertical: 5,
+    borderRadius: 18,
     borderWidth: 1,
-    borderColor: THEME.colors.cardBorder,
+    borderColor: 'rgba(255, 255, 255, 0.12)',
   },
   brightnessBtnActive: {
-    borderColor: THEME.colors.warning,
+    borderColor: '#f59e0b',
     backgroundColor: 'rgba(245, 158, 11, 0.15)',
   },
   brightnessIcon: {
-    fontSize: 12,
+    fontSize: 11,
     marginRight: 4,
   },
   brightnessText: {
-    color: THEME.colors.text,
-    fontSize: 11,
-    fontWeight: '700',
+    color: '#ffffff',
+    fontSize: 10,
+    fontFamily: Platform.select({
+      ios: 'RobotoMono-Medium',
+      android: 'RobotoMono-Medium',
+      default: 'monospace',
+    }),
   },
   qrContainer: {
     alignItems: 'center',
     justifyContent: 'center',
-    marginVertical: 12,
+    marginVertical: 10,
   },
   qrWhiteBox: {
     backgroundColor: '#ffffff',
+    borderRadius: 16,
     padding: 16,
-    borderRadius: THEME.borderRadius.md,
-    alignItems: 'center',
     width: '100%',
+    alignItems: 'center',
   },
   qrMockPlaceholder: {
-    paddingVertical: 24,
     alignItems: 'center',
+    paddingVertical: 12,
   },
   qrRefCode: {
-    color: '#000000',
-    fontSize: 22,
-    fontWeight: '900',
+    color: '#090a0c',
+    fontSize: 16,
     letterSpacing: 1.5,
+    marginBottom: 6,
+    fontFamily: Platform.select({
+      ios: 'RobotoMono-Medium',
+      android: 'RobotoMono-Medium',
+      default: 'monospace',
+    }),
   },
   qrScanInstructions: {
-    color: '#666666',
-    fontSize: 12,
-    marginTop: 8,
-    fontWeight: '600',
+    color: '#71717a',
+    fontSize: 11,
   },
   metaGrid: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     borderTopWidth: 1,
-    borderTopColor: THEME.colors.cardBorder,
+    borderTopColor: 'rgba(255, 255, 255, 0.08)',
     paddingTop: 14,
-    marginTop: 8,
+    marginTop: 6,
   },
   metaItem: {
-    flex: 1,
+    alignItems: 'center',
   },
   metaLabel: {
-    color: THEME.colors.textMuted,
-    fontSize: 10,
-    fontWeight: '800',
+    color: '#71717a',
+    fontSize: 9.5,
     letterSpacing: 0.8,
+    marginBottom: 2,
+    fontFamily: Platform.select({
+      ios: 'RobotoMono-Medium',
+      android: 'RobotoMono-Medium',
+      default: 'monospace',
+    }),
   },
   metaValue: {
-    color: THEME.colors.text,
-    fontSize: 14,
-    fontWeight: '700',
-    marginTop: 2,
+    color: '#ffffff',
+    fontSize: 12,
+    fontFamily: Platform.select({
+      ios: 'RobotoMono-Medium',
+      android: 'RobotoMono-Medium',
+      default: 'monospace',
+    }),
   },
   emptyContainer: {
     alignItems: 'center',
-    paddingTop: 60,
+    paddingTop: 50,
     paddingHorizontal: 40,
   },
   emptyEmoji: {
     fontSize: 48,
     marginBottom: 12,
   },
-  emptyText: {
-    color: THEME.colors.text,
+  emptyTitle: {
+    color: '#ffffff',
     fontSize: 18,
-    fontWeight: '700',
+    letterSpacing: -0.3,
+    marginBottom: 6,
+    fontFamily: Platform.select({
+      ios: 'Oswald-Bold',
+      android: 'Oswald-Bold',
+      default: 'sans-serif',
+    }),
   },
-  emptySubtext: {
-    color: THEME.colors.textMuted,
-    fontSize: 13,
+  emptySubtitle: {
+    color: '#71717a',
+    fontSize: 12,
     textAlign: 'center',
-    marginTop: 6,
     lineHeight: 18,
   },
   historySection: {
-    marginTop: 24,
+    marginTop: 20,
     paddingHorizontal: 20,
     flex: 1,
   },
   historyTitle: {
-    color: THEME.colors.textSecondary,
-    fontSize: 13,
-    fontWeight: '700',
+    color: '#a1a1aa',
+    fontSize: 11,
+    letterSpacing: 0.8,
     marginBottom: 8,
-    textTransform: 'uppercase',
+    fontFamily: Platform.select({
+      ios: 'RobotoMono-Medium',
+      android: 'RobotoMono-Medium',
+      default: 'monospace',
+    }),
   },
   ticketRow: {
-    backgroundColor: THEME.colors.surface,
+    backgroundColor: '#121318',
     padding: 14,
-    borderRadius: THEME.borderRadius.md,
+    borderRadius: 14,
     marginBottom: 8,
     borderWidth: 1,
-    borderColor: THEME.colors.cardBorder,
+    borderColor: 'rgba(255, 255, 255, 0.08)',
   },
   ticketRowSelected: {
-    borderColor: THEME.colors.primary,
+    borderColor: '#8b5cf6',
   },
   ticketRowTitle: {
-    color: THEME.colors.text,
+    color: '#ffffff',
     fontSize: 14,
-    fontWeight: '700',
+    fontFamily: Platform.select({
+      ios: 'Oswald-Bold',
+      android: 'Oswald-Bold',
+      default: 'sans-serif',
+    }),
   },
   ticketRowRef: {
-    color: THEME.colors.textMuted,
-    fontSize: 12,
+    color: '#71717a',
+    fontSize: 11,
     marginTop: 2,
+    fontFamily: Platform.select({
+      ios: 'RobotoMono-Medium',
+      android: 'RobotoMono-Medium',
+      default: 'monospace',
+    }),
   },
 });
