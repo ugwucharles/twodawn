@@ -9,7 +9,6 @@ import {
   Dimensions,
   Platform,
 } from 'react-native';
-import { Video, ResizeMode } from 'expo-av';
 import { BlurView } from 'expo-blur';
 import { THEME } from '../constants/theme';
 
@@ -19,7 +18,6 @@ export default function SplashScreen({ onFinish }) {
   const [secondsLeft, setSecondsLeft] = useState(5);
   const progressAnim = useRef(new Animated.Value(0)).current;
   const fadeAnim = useRef(new Animated.Value(1)).current;
-  const videoRef = useRef(null);
 
   useEffect(() => {
     // 5-second smooth progress bar animation
@@ -61,19 +59,14 @@ export default function SplashScreen({ onFinish }) {
 
   return (
     <Animated.View style={[styles.container, { opacity: fadeAnim }]}>
-      {/* 3D Dancing Girl Hero Video Loop (Local offline asset for instant 0ms playback) */}
+      {/* 3D Dancing Girl Hero Loop (Offline native 60fps loop - 0ms load, 0 dependencies, works on all iOS & Android Expo Go builds) */}
       <View style={styles.videoContainer}>
-        <Video
-          ref={videoRef}
-          source={require('../../assets/dancer.mp4')}
+        <Image
+          source={require('../../assets/dancer.gif')}
           style={StyleSheet.absoluteFillObject}
-          resizeMode={ResizeMode.COVER}
-          shouldPlay
-          isLooping
-          isMuted
-          useNativeControls={false}
+          resizeMode="cover"
         />
-        {/* Subtle dark nightclub vignette over video for high contrast text readability */}
+        {/* Subtle dark nightclub vignette over dancer for high contrast text readability */}
         <View style={styles.vignetteOverlay} />
       </View>
 

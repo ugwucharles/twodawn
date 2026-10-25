@@ -9,6 +9,15 @@ export const AFROBEAT_PLAYLIST = [
 
 const AudioContext = createContext(null);
 
+function getExpoAudio() {
+  try {
+    const expoAv = require('expo-av');
+    return expoAv?.Audio || null;
+  } catch (_) {
+    return null;
+  }
+}
+
 export function AudioProvider({ children }) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTrackIndex, setCurrentTrackIndex] = useState(0);
@@ -26,7 +35,11 @@ export function AudioProvider({ children }) {
 
   const togglePlay = async () => {
     try {
-      const { Audio } = require('expo-av');
+      const Audio = getExpoAudio();
+      if (!Audio) {
+        console.warn('Audio is not available in Expo Go client without native AV modules.');
+        return;
+      }
       if (!soundRef.current) {
         await Audio.setAudioModeAsync({
           playsInSilentModeIOS: true,
@@ -63,12 +76,14 @@ export function AudioProvider({ children }) {
         await soundRef.current.unloadAsync();
         soundRef.current = null;
         if (isPlaying) {
-          const { Audio } = require('expo-av');
-          const { sound } = await Audio.Sound.createAsync(
-            { uri: AFROBEAT_PLAYLIST[nextIdx].uri },
-            { shouldPlay: true, isLooping: true, volume: 0.7 }
-          );
-          soundRef.current = sound;
+          const Audio = getExpoAudio();
+          if (Audio) {
+            const { sound } = await Audio.Sound.createAsync(
+              { uri: AFROBEAT_PLAYLIST[nextIdx].uri },
+              { shouldPlay: true, isLooping: true, volume: 0.7 }
+            );
+            soundRef.current = sound;
+          }
         }
       } catch (e) {}
     }
