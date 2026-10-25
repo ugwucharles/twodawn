@@ -16,6 +16,14 @@ function errorHandler(err, req, res, next) {
   };
 
   // Handle specific error types
+  if (err.name === 'MulterError' || err.code === 'LIMIT_FILE_SIZE' || err.http_code === 400) {
+    error.error = 'upload_error';
+    error.message = err.code === 'LIMIT_FILE_SIZE'
+      ? 'File size exceeds limit. Please upload an image under 5MB.'
+      : (err.message || 'Image upload failed. Please try a different image.');
+    return res.status(400).json(error);
+  }
+
   if (err.name === 'ValidationError') {
     error.error = 'validation';
     error.message = err.message;

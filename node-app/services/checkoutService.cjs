@@ -223,4 +223,5 @@ module.exports = {
   verifyPaystackTransaction,
   finalizePayment,
   finalizeZeroCostOrder,
+  verifyPaystackTransaction,
 };

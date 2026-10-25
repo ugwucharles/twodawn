@@ -22,6 +22,17 @@ const { isJsonRequest } = require('../lib/authHttp.cjs');
 const { ensureOrdersSchema } = require('../db/ensureOrdersSchema.cjs');
 const { resolvePaystackCallbackUrl: resolvePaystackCallbackUrlFromRequest } = require('../lib/filtering.cjs');
 
+async function finalizeProductPayment(reference) {
+  const { findProductOrderByReference, markProductOrderPaid } = require('../models/productModel.cjs');
+  const { verifyPaystackTransaction } = require('../services/checkoutService.cjs');
+  const order = await findProductOrderByReference(reference);
+  if (!order) return { success: false, error: 'Product order not found' };
+  if (order.status === 'paid') return { success: true, order };
+  const transaction = await verifyPaystackTransaction(reference);
+  if (transaction.status !== 'success' || transaction.currency !== 'NGN' || transaction.amount < order.amount * 0.99) return { success: false, error: 'Payment verification failed' };
+  return { success: true, order: await markProductOrderPaid(reference) };
+}
+
 function resolvePaystackCallbackUrl(req) {
   return resolvePaystackCallbackUrlFromRequest(req);
 }
@@ -299,7 +310,7 @@ function createCheckoutRouter() {
         return res.redirect(`${resolveFrontendUrl()}/events`);
       }
 
-      const result = await finalizePayment(reference);
+      const result = String(reference).startsWith('PR_') ? await finalizeProductPayment(reference) : await finalizePayment(reference);
       console.log('💰 Payment finalization result:', result.success ? 'SUCCESS' : 'FAILED', result.error || '');
       
       if (!result.success) {
@@ -326,7 +337,8 @@ function createCheckoutRouter() {
       
       if (event === 'charge.success') {
         const reference = data.reference;
-        await finalizePayment(reference);
+        if (String(reference).startsWith('PR_')) await finalizeProductPayment(reference);
+        else await finalizePayment(reference);
       }
       
       return res.status(200).json({ ok: true });
@@ -340,6 +352,16 @@ function createCheckoutRouter() {
   router.get('/orders/:reference', async (req, res) => {
     try {
       const reference = req.params.reference;
+
+      if (String(reference).startsWith('PR_')) {
+        const { findProductOrderByReference } = require('../models/productModel.cjs');
+        const order = await findProductOrderByReference(reference);
+        if (!order) {
+          return res.status(404).json({ ok: false, message: 'Product order not found' });
+        }
+        return res.json({ ok: true, order });
+      }
+
       const order = await findOrderByReference(reference);
 
       if (!order) {

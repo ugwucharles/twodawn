@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import axios from '../../services/api';
 import { ArrowLeft } from 'lucide-react';
+import { compressImage } from '../../utils/imageCompressor';
 
 function EditEvent() {
   const { id } = useParams();
@@ -107,43 +108,46 @@ function EditEvent() {
       const data = new FormData();
       
       // Add text fields
-      data.append('title', formData.title);
-      data.append('description', formData.description);
-      data.append('must_know', formData.must_know);
-      data.append('venue', formData.venue);
-      data.append('state', formData.state);
-      data.append('starts_at', formData.starts_at);
-      data.append('ends_at', formData.ends_at);
-      data.append('price', formData.price);
-      data.append('capacity', formData.capacity);
+      data.append('title', formData.title || '');
+      data.append('description', formData.description || '');
+      data.append('must_know', formData.must_know || '');
+      data.append('venue', formData.venue || '');
+      data.append('state', formData.state || '');
+      data.append('starts_at', formData.starts_at || '');
+      data.append('ends_at', formData.ends_at || '');
+      data.append('price', formData.price ?? '');
+      data.append('capacity', formData.capacity ?? '');
       data.append('pass_fees_to_buyer', formData.pass_fees_to_buyer);
-      data.append('custom_slug', formData.custom_slug);
+      data.append('custom_slug', formData.custom_slug || '');
       data.append('use_custom_slug', formData.use_custom_slug);
       
       // Add main image if provided
       if (formData.image) {
-        data.append('image', formData.image);
+        const compressedFlyer = await compressImage(formData.image);
+        data.append('image', compressedFlyer);
       }
       
       // Add gallery images if provided
       if (formData.gallery && formData.gallery.length > 0) {
-        formData.gallery.forEach((file) => {
-          data.append('gallery', file);
-        });
+        for (const file of formData.gallery) {
+          const compressedGalleryImg = await compressImage(file);
+          data.append('gallery', compressedGalleryImg);
+        }
       }
 
-      await axios.patch(`/organizer/events/${id}`, data, {
-        headers: { 'Content-Type': 'multipart/form-data' }
-      });
+      await axios.patch(`/organizer/events/${id}`, data);
       navigate(`/organizer/events/${id}`);
     } catch (err) {
       console.error('Failed to update event', err);
+      const serverMessage = err.response?.data?.message || err.response?.data?.error;
       if (err.response?.data?.errors) {
         setErrors(Object.values(err.response.data.errors).flat());
-      } else if (err.response?.data?.message) {
-        setErrors([err.response.data.message]);
+      } else if (serverMessage) {
+        setErrors([serverMessage]);
+      } else if (err.code === 'ECONNABORTED') {
+        setErrors(['Upload timed out. Please check your internet connection and try again.']);
       } else {
-        setErrors(['Failed to update event']);
+        setErrors([err.message || 'Failed to update event']);
       }
     } finally {
       setSubmitting(false);

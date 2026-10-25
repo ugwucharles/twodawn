@@ -95,13 +95,13 @@ async function ensureFixedAdminUser({ name, email, passwordHash }) {
   const existing = await findAuthUserByEmail(normalizedEmail);
   if (existing) {
     await query(
-      `UPDATE users SET name = COALESCE(NULLIF(?, ''), name), password = ?, is_admin = 1, is_organizer = 0, email_verified_at = COALESCE(email_verified_at, datetime(''now'')), updated_at = datetime(''now'') WHERE id = ?`,
+      `UPDATE users SET name = COALESCE(NULLIF(?, ''), name), password = ?, is_admin = 1, is_organizer = 0, email_verified_at = COALESCE(email_verified_at, datetime('now')), updated_at = datetime('now') WHERE id = ?`,
       [normalizedName, normalizedPasswordHash, existing.id]
     );
     return findAuthUserById(existing.id);
   }
   const result = await query(
-    `INSERT INTO users (name, email, password, is_admin, is_organizer, email_verified_at, created_at, updated_at) VALUES (?, ?, ?, 1, 0, datetime(''now''), datetime(''now''), datetime(''now''))`,
+    `INSERT INTO users (name, email, password, is_admin, is_organizer, email_verified_at, created_at, updated_at) VALUES (?, ?, ?, 1, 0, datetime('now'), datetime('now'), datetime('now'))`,
     [normalizedName, normalizedEmail, normalizedPasswordHash]
   );
   return findAuthUserById(result.insertId || result.lastInsertRowid);
@@ -118,7 +118,7 @@ async function updateAuthUserProfile(userId, { name, email }) {
   const updates = ['name = ?', 'email = ?'];
   const params = [nextName, nextEmail];
   if (emailChanged) { updates.push('email_verified_at = NULL'); }
-  updates.push("updated_at = datetime(''now'')");
+  updates.push("updated_at = datetime('now')");
   await query(`UPDATE users SET ${updates.join(', ')} WHERE id = ?`, [...params, id]);
   return findAuthUserById(id);
 }
@@ -127,14 +127,14 @@ async function setPasswordForUser(userId, passwordHash, rememberToken = null) {
   const id = asPositiveInt(userId);
   const normalizedPasswordHash = String(passwordHash || '').trim();
   if (!id || !normalizedPasswordHash) return null;
-  await query(`UPDATE users SET password = ?, remember_token = ?, updated_at = datetime(''now'') WHERE id = ?`, [normalizedPasswordHash, rememberToken, id]);
+  await query(`UPDATE users SET password = ?, remember_token = ?, updated_at = datetime('now') WHERE id = ?`, [normalizedPasswordHash, rememberToken, id]);
   return findAuthUserById(id);
 }
 
 async function markAuthUserEmailVerified(userId) {
   const id = asPositiveInt(userId);
   if (!id) return null;
-  await query(`UPDATE users SET email_verified_at = COALESCE(email_verified_at, datetime(''now'')), updated_at = datetime(''now'') WHERE id = ?`, [id]);
+  await query(`UPDATE users SET email_verified_at = COALESCE(email_verified_at, datetime('now')), updated_at = datetime('now') WHERE id = ?`, [id]);
   return findAuthUserById(id);
 }
 
@@ -149,14 +149,14 @@ async function updateAuthUserUsername(userId, username) {
   const id = asPositiveInt(userId);
   const normalizedUsername = String(username || '').trim().toLowerCase();
   if (!id || !normalizedUsername) return null;
-  await query(`UPDATE users SET username = ?, updated_at = datetime(''now'') WHERE id = ?`, [normalizedUsername, id]);
+  await query(`UPDATE users SET username = ?, updated_at = datetime('now') WHERE id = ?`, [normalizedUsername, id]);
   return findAuthUserById(id);
 }
 
 async function updateOrganizerSettings(userId, { name, instagramHandle, twitterHandle, whatsappNumber, profilePicture }) {
   const id = asPositiveInt(userId);
   if (!id) return null;
-  const updates = ["updated_at = datetime(''now'')"];
+  const updates = ["updated_at = datetime('now')"];
   const params = [];
   if (name !== undefined) { updates.push('name = ?'); params.push(name ? String(name).trim() : null); }
   if (instagramHandle !== undefined) { updates.push('instagram_handle = ?'); params.push(instagramHandle ? String(instagramHandle).trim() : null); }

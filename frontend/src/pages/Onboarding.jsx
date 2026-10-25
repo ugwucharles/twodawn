@@ -10,6 +10,7 @@ function Onboarding() {
   const [instagramHandle, setInstagramHandle] = useState('')
   const [twitterHandle, setTwitterHandle] = useState('')
   const [whatsappNumber, setWhatsappNumber] = useState('')
+  const [sellerCapabilities, setSellerCapabilities] = useState('tickets')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [successMsg, setSuccessMsg] = useState('')
@@ -39,6 +40,7 @@ function Onboarding() {
         instagramHandle: instagramHandle.trim() || null,
         twitterHandle: twitterHandle.trim() || null,
         whatsappNumber: whatsappNumber.trim() || null,
+        sellerCapabilities,
       })
 
       if (response.data.ok) {
@@ -75,7 +77,7 @@ function Onboarding() {
           <div className="text-center mb-8">
             <h1 className="text-2xl font-bold text-gray-900 mb-2">Claim your handle</h1>
             <p className="text-gray-500 text-sm">
-              Complete your profile details. Your username forms your unique profile URL and displays on your event pages.
+              Set up your profile and choose what you want to sell. You can change this later.
             </p>
           </div>
 
@@ -95,6 +97,22 @@ function Onboarding() {
           )}
 
           <form onSubmit={handleSubmit} className="space-y-5">
+            <fieldset>
+              <legend className="block text-sm font-bold text-gray-700 mb-3">What would you like to sell on 2DAWN?</legend>
+              <div className="grid gap-3 sm:grid-cols-3">
+                {[
+                  ['tickets', 'Event tickets', 'Create events, sell passes, and scan guests.'],
+                  ['products', 'Products', 'Sell books, merch, art, and digital releases.'],
+                  ['both', 'Both', 'Run events and sell products from one account.'],
+                ].map(([value, title, description]) => (
+                  <button key={value} type="button" onClick={() => setSellerCapabilities(value)}
+                    className={`rounded-xl border p-3 text-left transition ${sellerCapabilities === value ? 'border-[#8b5cf6] bg-purple-50 ring-1 ring-[#8b5cf6]' : 'border-gray-200 hover:border-purple-300'}`}>
+                    <span className="block text-sm font-bold text-gray-900">{title}</span>
+                    <span className="mt-1 block text-xs leading-relaxed text-gray-500">{description}</span>
+                  </button>
+                ))}
+              </div>
+            </fieldset>
             {/* Username field */}
             <div>
               <label htmlFor="username" className="block text-sm font-bold text-gray-700 mb-2">

@@ -9,6 +9,7 @@ const { ensureOrdersSchema } = require('./db/ensureOrdersSchema.cjs');
 const { ensureEventsSchema } = require('./db/ensureEventsSchema.cjs');
 const { ensureActivityLogsSchema } = require('./db/ensureActivityLogsSchema.cjs');
 const { ensureWithdrawalsSchema } = require('./db/ensureWithdrawalsSchema.cjs');
+const { ensureProductsSchema } = require('./db/ensureProductsSchema.cjs');
 
 async function initializeSchemas() {
   try {
@@ -30,6 +31,13 @@ async function initializeSchemas() {
     console.log('✅ Events schema ensured');
   } catch (error) {
     console.error('Failed to ensure events schema:', error.message);
+  }
+
+  try {
+    await ensureProductsSchema();
+    console.log('✅ Products schema ensured');
+  } catch (error) {
+    console.error('Failed to ensure products schema:', error.message);
   }
 
   try {

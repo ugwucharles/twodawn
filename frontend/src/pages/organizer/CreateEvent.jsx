@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Plus, Trash2, Link } from 'lucide-react';
+import { ArrowLeft, Plus, Trash2, Link, Image as ImageIcon, X } from 'lucide-react';
 import api from '../../services/api';
+import { compressImage } from '../../utils/imageCompressor';
 
 function CreateEvent() {
   const navigate = useNavigate();
@@ -20,6 +21,8 @@ function CreateEvent() {
     image: null,
     ticket_types: []
   });
+  const [imagePreview, setImagePreview] = useState(null);
+  const [isSlugManuallyEdited, setIsSlugManuallyEdited] = useState(false);
   const [errors, setErrors] = useState([]);
   const [submitting, setSubmitting] = useState(false);
 
@@ -83,35 +86,66 @@ function CreateEvent() {
     setFormData({ ...formData, ticket_types: updated });
   };
 
+  const handleImageChange = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (file.size > 15 * 1024 * 1024) {
+      setErrors(['Selected image is too large (over 15MB). Please choose a smaller photo.']);
+      return;
+    }
+
+    setFormData((prev) => ({ ...prev, image: file }));
+    setImagePreview(URL.createObjectURL(file));
+    setErrors([]);
+  };
+
+  const removeImage = () => {
+    setFormData((prev) => ({ ...prev, image: null }));
+    if (imagePreview) {
+      URL.revokeObjectURL(imagePreview);
+      setImagePreview(null);
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setSubmitting(true);
     setErrors([]);
 
     try {
+      let fileToUpload = formData.image;
+      if (fileToUpload) {
+        // Compress large phone pictures to ~300KB-800KB before uploading
+        fileToUpload = await compressImage(fileToUpload);
+      }
+
       const data = new FormData();
       Object.keys(formData).forEach(key => {
         if (key === 'ticket_types') {
           data.append(key, JSON.stringify(formData[key]));
-        } else if (key === 'image' && formData[key]) {
-          data.append(key, formData[key]);
-        } else if (key !== 'image') {
-          data.append(key, formData[key]);
+        } else if (key === 'image') {
+          if (fileToUpload) {
+            data.append('image', fileToUpload);
+          }
+        } else {
+          data.append(key, formData[key] ?? '');
         }
       });
 
-      await api.post('/organizer/events', data, {
-        headers: { 'Content-Type': 'multipart/form-data' }
-      });
+      await api.post('/organizer/events', data);
       navigate('/organizer/events');
     } catch (err) {
       console.error('Failed to create event', err);
+      const serverMessage = err.response?.data?.message || err.response?.data?.error;
       if (err.response?.data?.errors) {
         setErrors(Object.values(err.response.data.errors).flat());
-      } else if (err.response?.data?.message) {
-        setErrors([err.response.data.message]);
+      } else if (serverMessage) {
+        setErrors([serverMessage]);
+      } else if (err.code === 'ECONNABORTED') {
+        setErrors(['Upload timed out. Please check your internet connection and try again.']);
       } else {
-        setErrors(['Failed to create event']);
+        setErrors([err.message || 'Failed to create event. Please try again.']);
       }
     } finally {
       setSubmitting(false);
@@ -156,7 +190,11 @@ function CreateEvent() {
                 onChange={(e) => {
                   const title = e.target.value;
                   const autoSlug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
-                  setFormData({ ...formData, title, custom_slug: formData.custom_slug || autoSlug });
+                  setFormData((prev) => ({
+                    ...prev,
+                    title,
+                    custom_slug: isSlugManuallyEdited ? prev.custom_slug : autoSlug,
+                  }));
                 }}
                 className="w-full px-4 py-3 rounded-2xl border border-gray-200 focus:border-purple-400 focus:ring-2 focus:ring-purple-100 transition-all"
                 placeholder="Enter event title"
@@ -180,7 +218,8 @@ function CreateEvent() {
                   value={formData.custom_slug}
                   onChange={(e) => {
                     const val = e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '');
-                    setFormData({ ...formData, custom_slug: val });
+                    setIsSlugManuallyEdited(true);
+                    setFormData((prev) => ({ ...prev, custom_slug: val }));
                   }}
                   className="w-full px-4 py-3 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-purple-400 transition"
                   placeholder="my-event-name"
@@ -352,13 +391,27 @@ function CreateEvent() {
 
             <div className="md:col-span-2">
               <label className="block text-sm font-bold text-gray-700 mb-2">Event Flyer</label>
-              <input
-                type="file"
-                accept="image/*"
-                onChange={(e) => setFormData({ ...formData, image: e.target.files[0] })}
-                className="w-full px-4 py-3 rounded-2xl border border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all"
-              />
-              <p className="text-xs text-gray-500 mt-1">Upload an attractive flyer for your event</p>
+              {imagePreview ? (
+                <div className="relative inline-block rounded-2xl overflow-hidden border border-purple-200 shadow-sm max-w-sm">
+                  <img src={imagePreview} alt="Event flyer preview" className="w-full h-48 object-cover" />
+                  <button
+                    type="button"
+                    onClick={removeImage}
+                    className="absolute top-2 right-2 p-1.5 bg-black/60 hover:bg-black/80 text-white rounded-full transition"
+                    title="Remove flyer"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              ) : (
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleImageChange}
+                  className="w-full px-4 py-3 rounded-2xl border border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all"
+                />
+              )}
+              <p className="text-xs text-gray-500 mt-1">Upload an attractive flyer for your event (JPG, PNG, WEBP)</p>
             </div>
           </div>
 

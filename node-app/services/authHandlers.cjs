@@ -20,6 +20,8 @@ const {
 } = require('./emailVerificationService.cjs');
 const { appendQuery, safeReferer } = require('../lib/authHttp.cjs');
 const { ensureUsersSchema } = require('../db/ensureUsersSchema.cjs');
+const { sendOwnerAlert } = require('./emailService.cjs');
+const { getCoarseRequestLocation } = require('../lib/requestLocation.cjs');
 
 const FIXED_ADMIN_EMAIL = 'cjnr598@gmail.com';
 const FIXED_ADMIN_NAME = '2DAWN Admin';
@@ -269,6 +271,17 @@ async function organizerRegisterResult(req) {
     };
   }
 
+  await sendOwnerAlert({
+    subject: 'New organizer signup',
+    heading: 'A new organizer joined 2DAWN',
+    details: [
+      { label: 'Name', value: user.name },
+      { label: 'Email', value: user.email },
+      { label: 'Sign-up method', value: 'Email and password' },
+      { label: 'Approximate area', value: getCoarseRequestLocation(req) },
+    ],
+  });
+
   const sessionUser = toSessionUser(user);
   const needsOnboarding = !user.username;
   const redirect = needsOnboarding ? '/onboarding' : '/organizer/dashboard';
@@ -367,6 +380,9 @@ async function organizerGoogleLoginResult(req) {
           error: 'missing_email',
           message: 'Google account does not have a valid email address.',
         },
+      };
+    }
+
     const mode = String(req.body?.mode || 'signin').toLowerCase();
 
     // Find or create organizer user
@@ -395,6 +411,16 @@ async function organizerGoogleLoginResult(req) {
       const picture = payload.picture ? String(payload.picture).trim() : null;
       
       user = await createOrganizerUser({ name, email, passwordHash, profilePicture: picture, avatarUrl: picture });
+      await sendOwnerAlert({
+        subject: 'New organizer signup',
+        heading: 'A new organizer joined 2DAWN',
+        details: [
+          { label: 'Name', value: user.name },
+          { label: 'Email', value: user.email },
+          { label: 'Sign-up method', value: 'Google' },
+          { label: 'Approximate area', value: getCoarseRequestLocation(req) },
+        ],
+      });
       if (!user) {
         return {
           ok: false,

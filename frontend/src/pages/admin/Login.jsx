@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../../services/api'
 import SteppedContourBackground from '../../components/SteppedContourBackground'
-import { Lock, Shield, ArrowRight, Eye, EyeOff } from 'lucide-react'
+import { ArrowRight, Eye, EyeOff } from 'lucide-react'
 
 function AdminLogin() {
   const [email, setEmail] = useState('')
@@ -135,4 +135,3 @@ function AdminLogin() {
 }
 
 export default AdminLogin
-

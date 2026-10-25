@@ -247,6 +247,25 @@ async function sendTicketEmail(order, event) {
   }
 }
 
+async function sendOwnerAlert({ subject, heading, details = [] }) {
+  const recipient = String(process.env.OWNER_ALERT_EMAIL || process.env.ADMIN_ALERT_EMAIL || process.env.MAIL_USERNAME || 'hello@twodawn.com.ng').trim();
+  if (!recipient) return { success: false, error: 'No owner alert recipient configured' };
+
+  const rows = details.map(({ label, value }) => `
+    <tr><td style="padding:8px 12px;color:#71717a;font-size:12px;font-weight:bold;text-transform:uppercase;letter-spacing:.06em">${escapeHtml(label)}</td><td style="padding:8px 12px;color:#18181b;font-size:14px">${escapeHtml(value)}</td></tr>`).join('');
+
+  try {
+    return await sendMailViaDriver({
+      to: recipient,
+      subject: `[2DAWN] ${subject}`,
+      html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;background:#fafafa;padding:24px"><div style="background:#18181b;color:white;border-radius:18px;padding:28px"><p style="margin:0 0 10px;color:#a855f7;font-size:11px;font-weight:bold;letter-spacing:.12em">2DAWN OWNER ALERT</p><h1 style="margin:0;font-size:24px">${escapeHtml(heading)}</h1></div><div style="background:white;border:1px solid #e4e4e7;border-top:0;border-radius:0 0 18px 18px;padding:16px"><table style="border-collapse:collapse;width:100%">${rows}</table></div></div>`,
+    });
+  } catch (error) {
+    console.error('Owner alert failed:', error.message);
+    return { success: false, error: error.message };
+  }
+}
+
 // Simple in-memory queue for background jobs
 const emailQueue = [];
 let isProcessing = false;
@@ -277,4 +296,5 @@ module.exports = {
   sendTicketEmail,
   queueTicketEmail,
   processQueue,
+  sendOwnerAlert,
 };

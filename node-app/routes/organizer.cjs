@@ -11,6 +11,8 @@ const {
 const { createEvent, findEventById } = require('../models/eventModel.cjs');
 const { wantsJson } = require('../lib/authHttp.cjs');
 const { attachSessionUser } = require('../services/sessionAuth.cjs');
+const { sendOwnerAlert } = require('../services/emailService.cjs');
+const { getCoarseRequestLocation } = require('../lib/requestLocation.cjs');
 
 // Configure upload storage for event flyers using Cloudinary
 const cloudinary = require('cloudinary').v2;
@@ -26,22 +28,64 @@ const uploadStorage = new CloudinaryStorage({
   cloudinary: cloudinary,
   params: {
     folder: 'events',
-    allowed_formats: ['jpg', 'jpeg', 'png', 'webp'],
+    resource_type: 'image',
+    transformation: [{ width: 1600, height: 1600, crop: 'limit', quality: 'auto', fetch_format: 'auto' }],
   },
 });
 
-const upload = multer({ storage: uploadStorage });
+const upload = multer({
+  storage: uploadStorage,
+  limits: { fileSize: 10 * 1024 * 1024 },
+});
 
 // Configure upload storage for gallery images using Cloudinary
 const galleryStorage = new CloudinaryStorage({
   cloudinary: cloudinary,
   params: {
     folder: 'events/gallery',
-    allowed_formats: ['jpg', 'jpeg', 'png', 'webp'],
+    resource_type: 'image',
+    transformation: [{ width: 1600, height: 1600, crop: 'limit', quality: 'auto', fetch_format: 'auto' }],
   },
 });
 
-const galleryUpload = multer({ storage: galleryStorage });
+const galleryUpload = multer({
+  storage: galleryStorage,
+  limits: { fileSize: 10 * 1024 * 1024 },
+});
+
+function safeFlyerUpload(req, res, next) {
+  upload.single('image')(req, res, (err) => {
+    if (err) {
+      console.error('Event flyer upload error:', err);
+      const message = err.code === 'LIMIT_FILE_SIZE'
+        ? 'Image file too large (max 10MB). Please select a smaller photo.'
+        : (err.message || 'Failed to upload event flyer. Please try another image.');
+      return res.status(400).json({ ok: false, error: 'upload_error', message });
+    }
+    next();
+  });
+}
+
+const eventUpdateUpload = multer({
+  storage: uploadStorage,
+  limits: { fileSize: 10 * 1024 * 1024 },
+}).fields([
+  { name: 'image', maxCount: 1 },
+  { name: 'gallery', maxCount: 10 }
+]);
+
+function safeEventUpdateUpload(req, res, next) {
+  eventUpdateUpload(req, res, (err) => {
+    if (err) {
+      console.error('Event update upload error:', err);
+      const message = err.code === 'LIMIT_FILE_SIZE'
+        ? 'Image file too large (max 10MB). Please select a smaller photo.'
+        : (err.message || 'Failed to upload event images.');
+      return res.status(400).json({ ok: false, error: 'upload_error', message });
+    }
+    next();
+  });
+}
 
 // Configure upload storage for profile pictures using Cloudinary
 const profilePicStorage = new CloudinaryStorage({
@@ -57,10 +101,111 @@ const profilePicStorage = new CloudinaryStorage({
 
 const profilePicUpload = multer({ storage: profilePicStorage });
 
+// Product images share the managed Cloudinary pipeline used by event flyers.
+const productImageStorage = new CloudinaryStorage({
+  cloudinary,
+  params: {
+    folder: 'products',
+    allowed_formats: ['jpg', 'jpeg', 'png', 'webp'],
+    transformation: [{ width: 1600, height: 1600, crop: 'limit' }],
+  },
+});
+const productImageUpload = multer({ storage: productImageStorage, limits: { fileSize: 8 * 1024 * 1024 } });
+
 function createOrganizerRouter() {
   const router = express.Router();
 
   router.use(attachSessionUser);
+
+  // Product commerce: creators can manage physical and digital goods independently of events.
+  router.get('/products', async (req, res) => {
+    if (!req.auth?.isAuthenticated) return res.status(401).json({ ok: false, message: 'Authentication required.' });
+    try {
+      const { listProductsByUser } = require('../models/productModel.cjs');
+      return res.json({ ok: true, products: await listProductsByUser(req.auth.user.id) });
+    } catch (error) { return res.status(500).json({ ok: false, message: error.message }); }
+  });
+
+  router.post('/products', productImageUpload.single('image'), async (req, res) => {
+    if (!req.auth?.isAuthenticated) return res.status(401).json({ ok: false, message: 'Authentication required.' });
+    const body = req.body || {};
+    const title = String(body.title || '').trim();
+    const price = Number(body.price);
+    const productType = ['book', 'merch', 'art', 'audio', 'digital'].includes(body.product_type) ? body.product_type : 'merch';
+    const deliveryType = ['shipping', 'pickup', 'shipping_or_pickup', 'digital'].includes(body.delivery_type) ? body.delivery_type : 'shipping';
+    if (!title || !Number.isFinite(price) || price < 0) return res.status(400).json({ ok: false, message: 'A title and valid price are required.' });
+    const slug = `${title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')}-${Date.now().toString(36)}`;
+    const pickupInstructions = body.pickup_instructions ? String(body.pickup_instructions).trim() : null;
+    const deliveryInstructions = body.delivery_instructions ? String(body.delivery_instructions).trim() : null;
+    try {
+      const { createProduct } = require('../models/productModel.cjs');
+      const id = await createProduct(req.auth.user.id, {
+        title,
+        slug,
+        description: String(body.description || '').trim(),
+        product_type: productType,
+        price: Math.round(price * 100),
+        stock_quantity: body.stock_quantity === '' || body.stock_quantity == null ? null : Math.max(0, Number.parseInt(body.stock_quantity, 10) || 0),
+        image_url: req.file?.path || null,
+        delivery_type: deliveryType,
+        pickup_instructions: pickupInstructions,
+        delivery_instructions: deliveryInstructions,
+        is_published: body.is_published === true || body.is_published === 'true' || body.is_published === '1'
+      });
+      return res.status(201).json({ ok: true, id, slug });
+    } catch (error) { return res.status(500).json({ ok: false, message: error.message }); }
+  });
+
+  router.get('/products/:id', async (req, res) => {
+    if (!req.auth?.isAuthenticated) return res.status(401).json({ ok: false, message: 'Authentication required.' });
+    const { findProductForUser } = require('../models/productModel.cjs');
+    const product = await findProductForUser(req.params.id, req.auth.user.id);
+    return product ? res.json({ ok: true, product }) : res.status(404).json({ ok: false, message: 'Product not found.' });
+  });
+
+  router.patch('/products/:id', productImageUpload.single('image'), async (req, res) => {
+    if (!req.auth?.isAuthenticated) return res.status(401).json({ ok: false, message: 'Authentication required.' });
+    const body = req.body || {};
+    const price = Number(body.price);
+    const productType = ['book', 'merch', 'art', 'audio', 'digital'].includes(body.product_type) ? body.product_type : 'merch';
+    const deliveryType = ['shipping', 'pickup', 'shipping_or_pickup', 'digital'].includes(body.delivery_type) ? body.delivery_type : 'shipping';
+    if (!String(body.title || '').trim() || !Number.isFinite(price) || price < 0) return res.status(400).json({ ok: false, message: 'A title and valid price are required.' });
+    const pickupInstructions = body.pickup_instructions ? String(body.pickup_instructions).trim() : null;
+    const deliveryInstructions = body.delivery_instructions ? String(body.delivery_instructions).trim() : null;
+    try {
+      const { updateProduct } = require('../models/productModel.cjs');
+      const product = await updateProduct(req.params.id, req.auth.user.id, {
+        title: String(body.title).trim(),
+        description: String(body.description || '').trim(),
+        product_type: productType,
+        price: Math.round(price * 100),
+        stock_quantity: body.stock_quantity === '' ? null : Math.max(0, Number.parseInt(body.stock_quantity, 10) || 0),
+        delivery_type: deliveryType,
+        pickup_instructions: pickupInstructions,
+        delivery_instructions: deliveryInstructions,
+        is_published: body.is_published === true || body.is_published === 'true' || body.is_published === '1',
+        image_url: req.file?.path
+      });
+      return product ? res.json({ ok: true, product }) : res.status(404).json({ ok: false, message: 'Product not found.' });
+    } catch (error) { return res.status(500).json({ ok: false, message: error.message }); }
+  });
+
+  router.delete('/products/:id', async (req, res) => {
+    if (!req.auth?.isAuthenticated) return res.status(401).json({ ok: false, message: 'Authentication required.' });
+    try {
+      const { deleteProduct } = require('../models/productModel.cjs');
+      const deleted = await deleteProduct(req.params.id, req.auth.user.id);
+      return deleted ? res.json({ ok: true, message: 'Product deleted.' }) : res.status(404).json({ ok: false, message: 'Product not found.' });
+    } catch (error) { return res.status(500).json({ ok: false, message: error.message }); }
+  });
+
+  router.get('/product-orders', async (req, res) => {
+    if (!req.auth?.isAuthenticated) return res.status(401).json({ ok: false, message: 'Authentication required.' });
+    try {
+      const rows = await query(`SELECT po.*, poi.title, poi.quantity FROM product_orders po JOIN product_order_items poi ON poi.product_order_id = po.id WHERE po.user_id = ? ORDER BY po.created_at DESC`, [req.auth.user.id]);
+      return res.json({ ok: true, orders: rows });
+    } catch (error) { return res.status(500).json({ ok: false, message: error.message }); }
+  });
 
   // GET /organizer/dashboard - organizer dashboard
   router.get('/dashboard', async (req, res) => {
@@ -120,7 +265,7 @@ function createOrganizerRouter() {
   });
 
   // POST /organizer/events - create event
-  router.post('/events', upload.single('image'), async (req, res) => {
+  router.post('/events', safeFlyerUpload, async (req, res) => {
     try {
       if (!req.auth || !req.auth.isAuthenticated) {
         return res.status(401).json({ ok: false, error: 'unauthenticated', message: 'Authentication required.' });
@@ -182,6 +327,19 @@ function createOrganizerRouter() {
 
       const eventId = await createEvent(req.auth.user.id, eventData);
 
+      await sendOwnerAlert({
+        subject: 'New event created',
+        heading: 'A new event is ready for review',
+        details: [
+          { label: 'Event', value: body.title },
+          { label: 'Organizer', value: req.auth.user.name || req.auth.user.email || `User #${req.auth.user.id}` },
+          { label: 'Starts', value: body.starts_at },
+          { label: 'Venue', value: body.venue },
+          { label: 'State', value: body.state },
+          { label: 'Approximate area', value: getCoarseRequestLocation(req) },
+        ],
+      });
+
       return res.status(201).json({
         ok: true,
         message: 'Event created successfully',
@@ -189,7 +347,7 @@ function createOrganizerRouter() {
       });
     } catch (error) {
       console.error('Create event error:', error);
-      return res.status(500).json({ ok: false, error: 'Failed to create event' });
+      return res.status(500).json({ ok: false, error: 'server_error', message: error.message || 'Failed to create event' });
     }
   });
 
@@ -653,10 +811,7 @@ function createOrganizerRouter() {
   });
 
   // PATCH /organizer/events/:id - update event
-  router.patch('/events/:id', upload.fields([
-    { name: 'image', maxCount: 1 },
-    { name: 'gallery', maxCount: 10 }
-  ]), async (req, res) => {
+  router.patch('/events/:id', safeEventUpdateUpload, async (req, res) => {
     try {
       console.log('PATCH event: Request received for ID:', req.params.id);
       console.log('PATCH event: Auth status:', req.auth ? 'present' : 'missing', 'isAuthenticated:', req.auth?.isAuthenticated);

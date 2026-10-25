@@ -92,6 +92,7 @@ export default function OrganizerLayout() {
   const navItems = [
     { path: '/organizer/dashboard', label: 'Dashboard', icon: LayoutGrid },
     { path: '/organizer/events', label: 'Events', icon: Calendar },
+    { path: '/organizer/products', label: 'Products', icon: ShoppingBag },
     { path: '/organizer/orders', label: 'Orders', icon: ShoppingBag },
     { path: '/organizer/scanner', label: 'Scanner', icon: Scan },
     { path: '/organizer/scanned', label: 'Scanned', icon: CheckCircle },

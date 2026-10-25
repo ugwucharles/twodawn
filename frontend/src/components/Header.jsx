@@ -48,6 +48,7 @@ function Header() {
   const navItems = [
     { path: '/organizer/dashboard', label: 'Dashboard', icon: LayoutGrid },
     { path: '/organizer/events', label: 'Events', icon: Calendar },
+    { path: '/organizer/products', label: 'Products', icon: ShoppingBag },
     { path: '/organizer/orders', label: 'Orders', icon: ShoppingBag },
     { path: '/organizer/scanner', label: 'Scanner', icon: Scan },
   ]
@@ -87,6 +88,9 @@ function Header() {
               </Link>
               <Link to="/find-tickets" className="px-4 flex items-center text-white hover:text-white/80 transition-colors whitespace-nowrap">
                 Find my tickets
+              </Link>
+              <Link to="/shop" className="px-4 flex items-center text-white hover:text-white/80 transition-colors whitespace-nowrap">
+                Shop
               </Link>
             </div>
             <div className="w-px bg-[#2d2d2d] my-2.5 self-stretch" />
@@ -201,6 +205,9 @@ function Header() {
               </Link>
               <Link to="/find-tickets" onClick={() => setIsOpen(false)} className="block px-3 py-3 text-base text-white hover:bg-white/5 rounded-xl transition-colors">
                 Find my tickets
+              </Link>
+              <Link to="/shop" onClick={() => setIsOpen(false)} className="block px-3 py-3 text-base text-white hover:bg-white/5 rounded-xl transition-colors">
+                Shop
               </Link>
               <div className="border-t border-[#2a2a2a] my-1" />
               <a

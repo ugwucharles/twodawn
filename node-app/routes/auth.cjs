@@ -209,7 +209,9 @@ function createPublicAuthRouter() {
     '/organizer/onboarding',
     requireAuthenticatedFlexible,
     asyncRoute(async (req, res) => {
-      const { username, name, instagramHandle, twitterHandle, whatsappNumber } = req.body;
+      const { username, name, instagramHandle, twitterHandle, whatsappNumber, sellerCapabilities } = req.body;
+      const allowedCapabilities = ['tickets', 'products', 'both'];
+      const capabilities = allowedCapabilities.includes(sellerCapabilities) ? sellerCapabilities : 'tickets';
 
       if (!username || !username.trim()) {
         return res.status(400).json({ ok: false, error: 'missing_username', message: 'Username is required.' });
@@ -238,6 +240,7 @@ function createPublicAuthRouter() {
                instagram_handle = COALESCE(?, instagram_handle), 
                twitter_handle = COALESCE(?, twitter_handle), 
                whatsapp_number = COALESCE(?, whatsapp_number),
+               seller_capabilities = ?,
                updated_at = datetime('now')
            WHERE id = ?`,
           [
@@ -246,6 +249,7 @@ function createPublicAuthRouter() {
             instagramHandle ? String(instagramHandle).trim() : null,
             twitterHandle ? String(twitterHandle).trim() : null,
             whatsappNumber ? String(whatsappNumber).trim() : null,
+            capabilities,
             req.auth.user.id
           ]
         );
