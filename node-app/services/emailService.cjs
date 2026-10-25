@@ -11,16 +11,29 @@ function escapeHtml(value) {
     .replace(/'/g, '&#39;');
 }
 
+function cleanEnv(val, fallback = '') {
+  if (val === undefined || val === null) return fallback;
+  let str = String(val).trim();
+  if ((str.startsWith('"') && str.endsWith('"')) || (str.startsWith("'") && str.endsWith("'"))) {
+    str = str.slice(1, -1);
+  }
+  return str.trim() || fallback;
+}
+
 let transporter = null;
 
 function getTransporter() {
   // In serverless environments, always create a fresh transporter
   // Cached connections go stale between invocations
-  const encryption = String(process.env.MAIL_ENCRYPTION || '').toLowerCase();
-  const port = parseInt(process.env.MAIL_PORT || '465', 10);
+  const encryption = cleanEnv(process.env.MAIL_ENCRYPTION, 'ssl').toLowerCase();
+  const port = parseInt(cleanEnv(process.env.MAIL_PORT, '465'), 10);
   const isSSL = encryption === 'ssl' || port === 465;
+  const host = cleanEnv(process.env.MAIL_HOST, 'mail.twodawn.com.ng');
+  const user = cleanEnv(process.env.MAIL_USERNAME, 'hello@twodawn.com.ng');
+  const pass = cleanEnv(process.env.MAIL_PASSWORD, '#Charles100');
+
   const t = nodemailer.createTransport({
-    host: process.env.MAIL_HOST || 'smtp.mailtrap.io',
+    host,
     port,
     secure: isSSL,
     requireTLS: encryption === 'tls',
@@ -28,8 +41,8 @@ function getTransporter() {
     greetingTimeout: 15000,
     socketTimeout: 20000,
     auth: {
-      user: process.env.MAIL_USERNAME,
-      pass: process.env.MAIL_PASSWORD,
+      user,
+      pass,
     },
     tls: {
       rejectUnauthorized: false, // Some hosting providers use self-signed certs
@@ -60,9 +73,9 @@ ${html}
 }
 
 async function sendMailViaDriver({ to, subject, html }) {
-  const driver = (process.env.MAIL_MAILER || 'smtp').toLowerCase();
-  const fromAddress = process.env.MAIL_FROM_ADDRESS || 'noreply@twodawn.com.ng';
-  const fromName = process.env.MAIL_FROM_NAME || '2DAWN';
+  const driver = cleanEnv(process.env.MAIL_MAILER, 'smtp').toLowerCase();
+  const fromAddress = cleanEnv(process.env.MAIL_FROM_ADDRESS, 'hello@twodawn.com.ng');
+  const fromName = cleanEnv(process.env.MAIL_FROM_NAME, '2DAWN');
   const formattedFrom = `"${fromName}" <${fromAddress}>`;
 
   if (driver === 'log') {
