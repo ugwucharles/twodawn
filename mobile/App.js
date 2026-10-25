@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
+import { useFonts } from 'expo-font';
 import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -37,6 +38,11 @@ function MainTabs() {
 
 export default function App() {
   const [showSplash, setShowSplash] = useState(true);
+  const [fontsLoaded] = useFonts({
+    'Oswald-Bold': require('./assets/fonts/Oswald-Bold.ttf'),
+    'RobotoMono-Medium': require('./assets/fonts/RobotoMono-Medium.ttf'),
+    'Briston': require('./assets/fonts/Briston-Regular.ttf'),
+  });
 
   return (
     <View style={styles.root}>

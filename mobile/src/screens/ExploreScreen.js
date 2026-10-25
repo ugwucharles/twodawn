@@ -13,22 +13,52 @@ import {
   StatusBar,
   Platform,
   ScrollView,
+  Modal,
 } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { THEME } from '../constants/theme';
 import { API } from '../services/api';
-import { useAudio } from '../context/AudioContext';
 
-const CITIES = ['All Nigeria', 'Lagos', 'Abuja', 'Port Harcourt'];
+const STATE_OPTIONS = [
+  { value: '', label: 'All States' },
+  { value: 'lagos', label: 'Lagos' },
+  { value: 'abuja', label: 'Abuja (FCT)' },
+  { value: 'rivers', label: 'Rivers' },
+  { value: 'oyo', label: 'Oyo' },
+  { value: 'kano', label: 'Kano' },
+  { value: 'akwa-ibom', label: 'Akwa Ibom' },
+  { value: 'delta', label: 'Delta' },
+  { value: 'anambra', label: 'Anambra' },
+  { value: 'edo', label: 'Edo' },
+  { value: 'enugu', label: 'Enugu' },
+  { value: 'ogun', label: 'Ogun' },
+  { value: 'plateau', label: 'Plateau' },
+  { value: 'kaduna', label: 'Kaduna' },
+  { value: 'kwara', label: 'Kwara' },
+  { value: 'imo', label: 'Imo' },
+  { value: 'cross-river', label: 'Cross River' },
+  { value: 'ondo', label: 'Ondo' },
+  { value: 'bayelsa', label: 'Bayelsa' },
+];
+
+const PRICE_OPTIONS = [
+  { value: '', label: 'All Prices' },
+  { value: 'free', label: 'Free Passes' },
+  { value: 'under-5k', label: 'Under ₦5,000' },
+  { value: '5k-20k', label: '₦5,000 - ₦20,000' },
+  { value: '20k+', label: '₦20,000+' },
+];
 
 export default function ExploreScreen({ navigation }) {
   const [events, setEvents] = useState([]);
   const [topSelling, setTopSelling] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [selectedCity, setSelectedCity] = useState('All Nigeria');
+  const [selectedState, setSelectedState] = useState('');
+  const [selectedPrice, setSelectedPrice] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
-  const { isPlaying, togglePlay } = useAudio();
+  const [stateModalVisible, setStateModalVisible] = useState(false);
+  const [priceModalVisible, setPriceModalVisible] = useState(false);
 
   const loadEvents = async () => {
     try {
@@ -54,17 +84,32 @@ export default function ExploreScreen({ navigation }) {
   };
 
   const filteredEvents = events.filter((ev) => {
-    const matchesCity =
-      selectedCity === 'All Nigeria' ||
-      (ev.state && ev.state.toLowerCase().includes(selectedCity.toLowerCase())) ||
-      (ev.venue && ev.venue.toLowerCase().includes(selectedCity.toLowerCase()));
+    // State Filter
+    const matchesState =
+      !selectedState ||
+      (ev.state && ev.state.toLowerCase().includes(selectedState.toLowerCase())) ||
+      (ev.venue && ev.venue.toLowerCase().includes(selectedState.toLowerCase()));
 
+    // Search Query
     const matchesSearch =
       !searchQuery ||
       ev.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       (ev.venue && ev.venue.toLowerCase().includes(searchQuery.toLowerCase()));
 
-    return matchesCity && matchesSearch;
+    // Price Filter
+    let matchesPrice = true;
+    const priceNum = Number(ev.price) || 0;
+    if (selectedPrice === 'free') {
+      matchesPrice = priceNum === 0;
+    } else if (selectedPrice === 'under-5k') {
+      matchesPrice = priceNum > 0 && priceNum <= 5000;
+    } else if (selectedPrice === '5k-20k') {
+      matchesPrice = priceNum > 5000 && priceNum <= 20000;
+    } else if (selectedPrice === '20k+') {
+      matchesPrice = priceNum > 20000;
+    }
+
+    return matchesState && matchesSearch && matchesPrice;
   });
 
   const renderTopSellingCard = (item) => {
@@ -94,7 +139,7 @@ export default function ExploreScreen({ navigation }) {
         {/* Top Badges */}
         <View style={styles.topSellingBadgeRow}>
           <View style={styles.glassBadge}>
-            <Text style={styles.dateBadgeText}>{dateFormatted}</Text>
+            <Text style={styles.dateBadgeText}>{dateFormatted.toUpperCase()}</Text>
           </View>
           <View style={styles.priceGlassBadge}>
             <Text style={styles.priceBadgeText}>{formattedPrice}</Text>
@@ -114,81 +159,97 @@ export default function ExploreScreen({ navigation }) {
     );
   };
 
-  const renderHeader = () => (
-    <View style={styles.scrollHeaderContainer}>
-      {/* Compact Search Box with small width vector search icon */}
-      <View style={styles.glassSearchBox}>
-        <View style={styles.searchIconWrap}>
-          <Svg width={14} height={14} viewBox="0 0 24 24" fill="none">
-            <Circle cx="11" cy="11" r="7" stroke="rgba(255, 255, 255, 0.45)" strokeWidth="2.2" />
-            <Path
-              d="M20 20L16.2 16.2"
-              stroke="rgba(255, 255, 255, 0.45)"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-            />
-          </Svg>
-        </View>
-        <TextInput
-          style={styles.searchInput}
-          placeholder="Search parties, venues, concerts..."
-          placeholderTextColor="#71717a"
-          value={searchQuery}
-          onChangeText={setSearchQuery}
-        />
-        {searchQuery.length > 0 && (
-          <TouchableOpacity onPress={() => setSearchQuery('')} style={styles.clearSearchBtn}>
-            <Text style={styles.clearSearchText}>✕</Text>
-          </TouchableOpacity>
-        )}
-      </View>
+  const renderHeader = () => {
+    const stateLabel =
+      STATE_OPTIONS.find((s) => s.value === selectedState)?.label || 'ALL STATES';
+    const priceLabel =
+      PRICE_OPTIONS.find((p) => p.value === selectedPrice)?.label || 'ALL PRICES';
 
-      {/* Glassy City Pills */}
-      <View style={styles.cityList}>
-        {CITIES.map((city) => {
-          const isSelected = selectedCity === city;
-          return (
-            <TouchableOpacity
-              key={city}
-              style={[styles.glassCityChip, isSelected && styles.glassCityChipActive]}
-              onPress={() => setSelectedCity(city)}
-            >
-              <Text style={[styles.cityChipText, isSelected && styles.cityChipTextActive]}>
-                {city}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
-      </View>
-
-      {/* Top Selling Events Section (Resident Advisor aesthetic like on web) */}
-      {topSelling.length > 0 && (
-        <View style={styles.topSellingSection}>
-          <View style={styles.sectionHeader}>
-            <View style={styles.taglineRow}>
-              <View style={styles.pulseDot} />
-              <Text style={styles.sectionTagline}>TOP SELLING • VERIFIED TICKETS</Text>
-            </View>
-            <Text style={styles.sectionTitle}>Top Selling Events</Text>
+    return (
+      <View style={styles.scrollHeaderContainer}>
+        {/* Compact Search Box with small width vector search icon */}
+        <View style={styles.glassSearchBox}>
+          <View style={styles.searchIconWrap}>
+            <Svg width={14} height={14} viewBox="0 0 24 24" fill="none">
+              <Circle cx="11" cy="11" r="7" stroke="rgba(255, 255, 255, 0.45)" strokeWidth="2.2" />
+              <Path
+                d="M20 20L16.2 16.2"
+                stroke="rgba(255, 255, 255, 0.45)"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+              />
+            </Svg>
           </View>
-
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.topSellingList}
-          >
-            {topSelling.map(renderTopSellingCard)}
-          </ScrollView>
+          <TextInput
+            style={styles.searchInput}
+            placeholder="Search parties, venues, concerts..."
+            placeholderTextColor="#71717a"
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+          />
+          {searchQuery.length > 0 && (
+            <TouchableOpacity onPress={() => setSearchQuery('')} style={styles.clearSearchBtn}>
+              <Text style={styles.clearSearchText}>✕</Text>
+            </TouchableOpacity>
+          )}
         </View>
-      )}
 
-      {/* Explore Feed Section Title */}
-      <View style={styles.feedHeaderRow}>
-        <Text style={styles.feedTitle}>Upcoming Experiences</Text>
-        <Text style={styles.feedCount}>{filteredEvents.length} events</Text>
+        {/* Web-Style RA Monospace Dropdown Filter Bar (Replaced old static city chips) */}
+        <View style={styles.webFilterBar}>
+          {/* State Dropdown Pill */}
+          <TouchableOpacity
+            style={[styles.webFilterPill, selectedState !== '' && styles.webFilterPillActive]}
+            activeOpacity={0.8}
+            onPress={() => setStateModalVisible(true)}
+          >
+            <Text style={styles.webFilterPillText}>
+              STATE: {stateLabel.toUpperCase()}
+            </Text>
+            <Text style={styles.dropdownCaret}>▼</Text>
+          </TouchableOpacity>
+
+          {/* Price Dropdown Pill */}
+          <TouchableOpacity
+            style={[styles.webFilterPill, selectedPrice !== '' && styles.webFilterPillActive]}
+            activeOpacity={0.8}
+            onPress={() => setPriceModalVisible(true)}
+          >
+            <Text style={styles.webFilterPillText}>
+              PRICE: {priceLabel.toUpperCase()}
+            </Text>
+            <Text style={styles.dropdownCaret}>▼</Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* Top Selling Events Section (Resident Advisor web aesthetic) */}
+        {topSelling.length > 0 && (
+          <View style={styles.topSellingSection}>
+            <View style={styles.sectionHeader}>
+              <View style={styles.taglineRow}>
+                <View style={styles.pulseDot} />
+                <Text style={styles.sectionTagline}>TOP SELLING • VERIFIED TICKETS</Text>
+              </View>
+              <Text style={styles.sectionTitle}>TOP SELLING EVENTS</Text>
+            </View>
+
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.topSellingList}
+            >
+              {topSelling.map(renderTopSellingCard)}
+            </ScrollView>
+          </View>
+        )}
+
+        {/* Explore Feed Section Title (Web font-ra aesthetic) */}
+        <View style={styles.feedHeaderRow}>
+          <Text style={styles.feedTitle}>UPCOMING EXPERIENCES</Text>
+          <Text style={styles.feedCount}>{filteredEvents.length} EVENTS</Text>
+        </View>
       </View>
-    </View>
-  );
+    );
+  };
 
   const renderEventCard = ({ item }) => {
     const formattedPrice = item.price > 0 ? `₦${Number(item.price).toLocaleString()}` : 'FREE PASS';
@@ -216,7 +277,7 @@ export default function ExploreScreen({ navigation }) {
         {/* Top Badges */}
         <View style={styles.badgeRow}>
           <View style={styles.glassBadge}>
-            <Text style={styles.dateBadgeText}>{dateFormatted}</Text>
+            <Text style={styles.dateBadgeText}>{dateFormatted.toUpperCase()}</Text>
           </View>
           <View style={styles.priceGlassBadge}>
             <Text style={styles.priceBadgeText}>{formattedPrice}</Text>
@@ -240,22 +301,21 @@ export default function ExploreScreen({ navigation }) {
     <SafeAreaView style={styles.safeArea}>
       <StatusBar barStyle="light-content" backgroundColor="#090a0c" />
 
-      {/* Fixed Sticky Header (Logo + Audio Pill) — stays pinned on scroll like WhatsApp */}
+      {/* Fixed Sticky Header: Official Logo on Left, Clean Web Menu Badge on Right */}
       <View style={styles.stickyHeader}>
         <Image
           source={require('../../assets/logo-white2.png')}
           style={styles.realLogo}
           resizeMode="contain"
         />
-        <TouchableOpacity
-          style={[styles.audioGlassPill, isPlaying && styles.audioGlassPillPlaying]}
-          onPress={togglePlay}
-          activeOpacity={0.8}
-        >
-          <Text style={styles.audioPillIcon}>{isPlaying ? '⏸' : '▶'}</Text>
-          <Text style={styles.audioPillText}>
-            {isPlaying ? 'Afrobeat Live' : 'Play Vibes'}
-          </Text>
+
+        {/* Sleek Web Mobile Header Menu Badge */}
+        <TouchableOpacity style={styles.headerMenuBadge} activeOpacity={0.75}>
+          <View style={styles.menuBurgerLines}>
+            <View style={styles.burgerLine} />
+            <View style={styles.burgerLine} />
+          </View>
+          <Text style={styles.menuBadgeText}>MENU</Text>
         </TouchableOpacity>
       </View>
 
@@ -281,12 +341,112 @@ export default function ExploreScreen({ navigation }) {
           ListEmptyComponent={
             <View style={styles.emptyContainer}>
               <Text style={styles.emptyIcon}>🎉</Text>
-              <Text style={styles.emptyTitle}>No events found</Text>
-              <Text style={styles.emptySubtitle}>Try changing your city or search filters</Text>
+              <Text style={styles.emptyTitle}>NO EVENTS FOUND</Text>
+              <Text style={styles.emptySubtitle}>Try changing your state or search filter</Text>
             </View>
           }
         />
       )}
+
+      {/* State Filter Modal Bottom Sheet */}
+      <Modal
+        visible={stateModalVisible}
+        transparent={true}
+        animationType="slide"
+        onRequestClose={() => setStateModalVisible(false)}
+      >
+        <TouchableOpacity
+          style={styles.modalOverlay}
+          activeOpacity={1}
+          onPress={() => setStateModalVisible(false)}
+        >
+          <View style={styles.modalSheet}>
+            <View style={styles.modalHeaderRow}>
+              <Text style={styles.modalHeaderTitle}>SELECT NIGERIAN STATE</Text>
+              <TouchableOpacity onPress={() => setStateModalVisible(false)}>
+                <Text style={styles.modalCloseText}>✕</Text>
+              </TouchableOpacity>
+            </View>
+            <ScrollView style={styles.modalScroll}>
+              {STATE_OPTIONS.map((s) => (
+                <TouchableOpacity
+                  key={s.value || 'all'}
+                  style={[
+                    styles.modalOptionItem,
+                    selectedState === s.value && styles.modalOptionItemActive,
+                  ]}
+                  onPress={() => {
+                    setSelectedState(s.value);
+                    setStateModalVisible(false);
+                  }}
+                >
+                  <Text
+                    style={[
+                      styles.modalOptionText,
+                      selectedState === s.value && styles.modalOptionTextActive,
+                    ]}
+                  >
+                    {s.label.toUpperCase()}
+                  </Text>
+                  {selectedState === s.value && (
+                    <Text style={styles.modalCheckmark}>✓</Text>
+                  )}
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          </View>
+        </TouchableOpacity>
+      </Modal>
+
+      {/* Price Filter Modal Bottom Sheet */}
+      <Modal
+        visible={priceModalVisible}
+        transparent={true}
+        animationType="slide"
+        onRequestClose={() => setPriceModalVisible(false)}
+      >
+        <TouchableOpacity
+          style={styles.modalOverlay}
+          activeOpacity={1}
+          onPress={() => setPriceModalVisible(false)}
+        >
+          <View style={styles.modalSheet}>
+            <View style={styles.modalHeaderRow}>
+              <Text style={styles.modalHeaderTitle}>FILTER BY PRICE</Text>
+              <TouchableOpacity onPress={() => setPriceModalVisible(false)}>
+                <Text style={styles.modalCloseText}>✕</Text>
+              </TouchableOpacity>
+            </View>
+            <ScrollView style={styles.modalScroll}>
+              {PRICE_OPTIONS.map((p) => (
+                <TouchableOpacity
+                  key={p.value || 'all'}
+                  style={[
+                    styles.modalOptionItem,
+                    selectedPrice === p.value && styles.modalOptionItemActive,
+                  ]}
+                  onPress={() => {
+                    setSelectedPrice(p.value);
+                    setPriceModalVisible(false);
+                  }}
+                >
+                  <Text
+                    style={[
+                      styles.modalOptionText,
+                      selectedPrice === p.value && styles.modalOptionTextActive,
+                    ]}
+                  >
+                    {p.label.toUpperCase()}
+                  </Text>
+                  {selectedPrice === p.value && (
+                    <Text style={styles.modalCheckmark}>✓</Text>
+                  )}
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          </View>
+        </TouchableOpacity>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -305,49 +465,52 @@ const styles = StyleSheet.create({
     color: '#a1a1aa',
     marginTop: 12,
     fontSize: 14,
+    fontFamily: Platform.select({ ios: 'RobotoMono-Medium', android: 'RobotoMono-Medium', default: 'monospace' }),
   },
   listContent: {
-    paddingBottom: 115, // Clearance for WhatsApp style floating bottom pill
+    paddingBottom: 115,
   },
   stickyHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 16,
-    paddingVertical: 10,
+    paddingVertical: 12,
     backgroundColor: '#090a0c',
     borderBottomWidth: 0.5,
     borderBottomColor: 'rgba(255, 255, 255, 0.08)',
     zIndex: 10,
   },
   realLogo: {
-    width: 125,
-    height: 32,
+    width: 120,
+    height: 30,
   },
-  audioGlassPill: {
+  headerMenuBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    backgroundColor: '#1a1a1a',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.14)',
+    borderColor: '#2d2d2d',
     paddingHorizontal: 12,
-    paddingVertical: 7,
+    paddingVertical: 6,
     borderRadius: 20,
+    gap: 6,
   },
-  audioGlassPillPlaying: {
-    borderColor: '#8b5cf6',
-    backgroundColor: 'rgba(139, 92, 246, 0.22)',
+  menuBurgerLines: {
+    gap: 3,
   },
-  audioPillIcon: {
-    color: '#8b5cf6',
-    fontSize: 12,
-    marginRight: 6,
+  burgerLine: {
+    width: 12,
+    height: 1.5,
+    backgroundColor: '#ffffff',
+    borderRadius: 1,
   },
-  audioPillText: {
+  menuBadgeText: {
     color: '#ffffff',
     fontSize: 11,
     fontWeight: '700',
-    letterSpacing: 0.2,
+    letterSpacing: 0.6,
+    fontFamily: Platform.select({ ios: 'RobotoMono-Medium', android: 'RobotoMono-Medium', default: 'monospace' }),
   },
   scrollHeaderContainer: {
     paddingHorizontal: 16,
@@ -361,8 +524,8 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255, 255, 255, 0.12)',
     borderRadius: 20,
     paddingHorizontal: 12,
-    height: 40, // Compact height
-    marginBottom: 12,
+    height: 40,
+    marginBottom: 10,
   },
   searchIconWrap: {
     width: 20,
@@ -383,37 +546,39 @@ const styles = StyleSheet.create({
     color: '#71717a',
     fontSize: 13,
   },
-  cityList: {
+  // Web-Style Monospace Filter Bar
+  webFilterBar: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 8,
     marginBottom: 16,
   },
-  glassCityChip: {
-    paddingHorizontal: 13,
+  webFilterPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#111216',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.14)',
+    paddingHorizontal: 11,
     paddingVertical: 6,
     borderRadius: 18,
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.1)',
+    gap: 6,
   },
-  glassCityChipActive: {
-    backgroundColor: '#8b5cf6',
-    borderColor: '#a855f7',
-    shadowColor: '#8b5cf6',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.4,
-    shadowRadius: 8,
+  webFilterPillActive: {
+    borderColor: '#8b5cf6',
+    backgroundColor: 'rgba(139, 92, 246, 0.15)',
   },
-  cityChipText: {
-    color: '#a1a1aa',
-    fontSize: 12,
-    fontWeight: '600',
+  webFilterPillText: {
+    color: '#d4d4d8',
+    fontSize: 10.5,
+    letterSpacing: 0.4,
+    fontFamily: Platform.select({ ios: 'RobotoMono-Medium', android: 'RobotoMono-Medium', default: 'monospace' }),
   },
-  cityChipTextActive: {
-    color: '#ffffff',
-    fontWeight: '700',
+  dropdownCaret: {
+    color: '#71717a',
+    fontSize: 8,
   },
-  // Top Selling Events Styles (Web aesthetic)
+  // Top Selling Events Styles (Web RA Aesthetic)
   topSellingSection: {
     marginBottom: 20,
   },
@@ -434,15 +599,16 @@ const styles = StyleSheet.create({
   },
   sectionTagline: {
     color: '#a855f7',
-    fontSize: 10.5,
-    fontWeight: '800',
+    fontSize: 10,
+    fontWeight: '700',
     letterSpacing: 0.8,
+    fontFamily: Platform.select({ ios: 'RobotoMono-Medium', android: 'RobotoMono-Medium', default: 'monospace' }),
   },
   sectionTitle: {
     color: '#ffffff',
-    fontSize: 20,
-    fontWeight: '900',
-    letterSpacing: -0.4,
+    fontSize: 22,
+    letterSpacing: -0.5,
+    fontFamily: Platform.select({ ios: 'Oswald-Bold', android: 'Oswald-Bold', default: 'sans-serif' }),
   },
   topSellingList: {
     paddingRight: 16,
@@ -482,8 +648,9 @@ const styles = StyleSheet.create({
   },
   topSellingTitle: {
     color: '#ffffff',
-    fontSize: 14,
-    fontWeight: '800',
+    fontSize: 15,
+    letterSpacing: -0.2,
+    fontFamily: Platform.select({ ios: 'Oswald-Bold', android: 'Oswald-Bold', default: 'sans-serif' }),
     marginBottom: 2,
   },
   feedHeaderRow: {
@@ -495,14 +662,14 @@ const styles = StyleSheet.create({
   },
   feedTitle: {
     color: '#ffffff',
-    fontSize: 18,
-    fontWeight: '800',
-    letterSpacing: -0.3,
+    fontSize: 19,
+    letterSpacing: -0.4,
+    fontFamily: Platform.select({ ios: 'Oswald-Bold', android: 'Oswald-Bold', default: 'sans-serif' }),
   },
   feedCount: {
     color: '#71717a',
-    fontSize: 12,
-    fontWeight: '600',
+    fontSize: 11,
+    fontFamily: Platform.select({ ios: 'RobotoMono-Medium', android: 'RobotoMono-Medium', default: 'monospace' }),
   },
   // Main Feed Cards
   cardContainer: {
@@ -533,23 +700,23 @@ const styles = StyleSheet.create({
     zIndex: 2,
   },
   glassBadge: {
-    backgroundColor: 'rgba(15, 17, 23, 0.82)',
-    paddingHorizontal: 10,
+    backgroundColor: 'rgba(15, 17, 23, 0.85)',
+    paddingHorizontal: 9,
     paddingVertical: 5,
-    borderRadius: 10,
+    borderRadius: 8,
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.15)',
   },
   dateBadgeText: {
     color: '#ffffff',
-    fontSize: 11,
-    fontWeight: '700',
+    fontSize: 10.5,
+    fontFamily: Platform.select({ ios: 'RobotoMono-Medium', android: 'RobotoMono-Medium', default: 'monospace' }),
   },
   priceGlassBadge: {
     backgroundColor: '#8b5cf6',
     paddingHorizontal: 10,
     paddingVertical: 5,
-    borderRadius: 10,
+    borderRadius: 8,
     shadowColor: '#8b5cf6',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.5,
@@ -559,6 +726,7 @@ const styles = StyleSheet.create({
     color: '#ffffff',
     fontSize: 11,
     fontWeight: '800',
+    fontFamily: Platform.select({ ios: 'RobotoMono-Medium', android: 'RobotoMono-Medium', default: 'monospace' }),
   },
   cardGlassFooter: {
     position: 'absolute',
@@ -566,16 +734,16 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     padding: 14,
-    backgroundColor: 'rgba(12, 13, 17, 0.88)',
+    backgroundColor: 'rgba(12, 13, 17, 0.9)',
     borderTopWidth: 1,
     borderTopColor: 'rgba(255, 255, 255, 0.1)',
   },
   cardTitle: {
     color: '#ffffff',
-    fontSize: 17,
-    fontWeight: '800',
+    fontSize: 18,
+    letterSpacing: -0.3,
     marginBottom: 4,
-    letterSpacing: -0.2,
+    fontFamily: Platform.select({ ios: 'Oswald-Bold', android: 'Oswald-Bold', default: 'sans-serif' }),
   },
   cardVenue: {
     color: '#a1a1aa',
@@ -592,11 +760,76 @@ const styles = StyleSheet.create({
   emptyTitle: {
     color: '#ffffff',
     fontSize: 18,
-    fontWeight: '700',
+    fontFamily: Platform.select({ ios: 'Oswald-Bold', android: 'Oswald-Bold', default: 'sans-serif' }),
     marginBottom: 6,
   },
   emptySubtitle: {
     color: '#71717a',
+    fontSize: 13,
+  },
+  // Bottom Sheet Modal Styles
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.7)',
+    justifyContent: 'flex-end',
+  },
+  modalSheet: {
+    backgroundColor: '#121318',
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.12)',
+    paddingTop: 18,
+    paddingBottom: Platform.OS === 'ios' ? 36 : 20,
+    maxHeight: '65%',
+  },
+  modalHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingBottom: 14,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255, 255, 255, 0.08)',
+  },
+  modalHeaderTitle: {
+    color: '#ffffff',
     fontSize: 14,
+    fontFamily: Platform.select({ ios: 'RobotoMono-Medium', android: 'RobotoMono-Medium', default: 'monospace' }),
+  },
+  modalCloseText: {
+    color: '#a1a1aa',
+    fontSize: 16,
+    padding: 4,
+  },
+  modalScroll: {
+    paddingHorizontal: 16,
+    paddingTop: 8,
+  },
+  modalOptionItem: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 12,
+    paddingHorizontal: 12,
+    borderRadius: 12,
+    marginBottom: 4,
+  },
+  modalOptionItemActive: {
+    backgroundColor: 'rgba(139, 92, 246, 0.18)',
+  },
+  modalOptionText: {
+    color: '#d4d4d8',
+    fontSize: 13,
+    fontFamily: Platform.select({ ios: 'RobotoMono-Medium', android: 'RobotoMono-Medium', default: 'monospace' }),
+  },
+  modalOptionTextActive: {
+    color: '#c084fc',
+    fontWeight: '800',
+  },
+  modalCheckmark: {
+    color: '#c084fc',
+    fontSize: 14,
+    fontWeight: '800',
   },
 });
