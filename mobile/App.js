@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { View, StyleSheet } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -37,28 +38,39 @@ function MainTabs() {
 export default function App() {
   const [showSplash, setShowSplash] = useState(true);
 
-  if (showSplash) {
-    return <SplashScreen onFinish={() => setShowSplash(false)} />;
-  }
-
   return (
-    <AudioProvider>
-      <NavigationContainer>
-        <StatusBar style="light" backgroundColor="#090a0c" />
-        <Stack.Navigator
-          screenOptions={{
-            headerShown: false,
-            contentStyle: { backgroundColor: '#090a0c' },
-          }}
-        >
-          <Stack.Screen name="Main" component={MainTabs} />
-          <Stack.Screen
-            name="EventDetail"
-            component={EventDetailScreen}
-            options={{ presentation: 'card' }}
-          />
-        </Stack.Navigator>
-      </NavigationContainer>
-    </AudioProvider>
+    <View style={styles.root}>
+      {/* Main app renders underneath the splash so it preloads during the splash */}
+      <AudioProvider>
+        <NavigationContainer>
+          <StatusBar style="light" backgroundColor="#090a0c" />
+          <Stack.Navigator
+            screenOptions={{
+              headerShown: false,
+              contentStyle: { backgroundColor: '#090a0c' },
+            }}
+          >
+            <Stack.Screen name="Main" component={MainTabs} />
+            <Stack.Screen
+              name="EventDetail"
+              component={EventDetailScreen}
+              options={{ presentation: 'card' }}
+            />
+          </Stack.Navigator>
+        </NavigationContainer>
+      </AudioProvider>
+
+      {/* Splash overlays on top — app is already loaded behind it */}
+      {showSplash && (
+        <SplashScreen onFinish={() => setShowSplash(false)} />
+      )}
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+    backgroundColor: '#090a0c',
+  },
+});

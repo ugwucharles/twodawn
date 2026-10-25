@@ -83,8 +83,8 @@ export default function SplashScreen({ onFinish }) {
             viewBox="0 0 454.7 110"
             fill="none"
           >
-            {/* The '2' */}
-            <Path d={PATH_2} fill="#ffffff" />
+            {/* The '2' - black */}
+            <Path d={PATH_2} fill="#000000" />
             {/* 'DAWN' */}
             <Path d={PATH_DAWN} fill="#ffffff" />
           </Svg>
@@ -96,15 +96,16 @@ export default function SplashScreen({ onFinish }) {
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
-    width: '100%',
-    height: '100%',
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
     backgroundColor: '#7c3aed',
     justifyContent: 'center',
     alignItems: 'center',
-    // Cover status bar area on Android
-    paddingTop: Platform.OS === 'android' ? StatusBar.currentHeight : 0,
-    marginTop: Platform.OS === 'android' ? -StatusBar.currentHeight : 0,
+    zIndex: 9999,
+    elevation: 9999,
   },
   logoContainer: {
     alignItems: 'center',
