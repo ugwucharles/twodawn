@@ -162,33 +162,17 @@ async function sendTicketEmail(order, event) {
   if (frontendUrl.includes('twodawn-frontend-real.vercel.app')) {
     frontendUrl = 'https://twodawn.com.ng';
   }
-  const qrCodeValue = order.ticket_code || order.paystack_reference;
-  const qrRemote = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(qrCodeValue)}`;
-  const publicUrl = `${frontendUrl}/find-tickets?ref=${encodeURIComponent(order.paystack_reference)}`;
-  const downloadPdfUrl = `${frontendUrl.replace('://twodawn.com.ng', '://api.twodawn.com.ng')}/orders/${encodeURIComponent(order.paystack_reference)}/download`;
+  const eventTitle = String(event?.title || '2DAWN Event').trim();
+  const safeEventTitle = escapeHtml(eventTitle);
+  const safeReference = escapeHtml(order.paystack_reference || order.reference || '');
+  const downloadPdfUrl = `https://api.twodawn.com.ng/orders/${encodeURIComponent(order.paystack_reference || '')}/download`;
   const logoUrl = `${frontendUrl}/logo.svg`;
-
-  const startDate = event.starts_at
-    ? new Date(event.starts_at).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })
-    : 'TBD';
-  const startTime = event.starts_at
-    ? new Date(event.starts_at).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })
-    : 'TBD';
-  const venue = event.venue || 'TBD';
-  const buyerName = escapeHtml(order.buyer_name || 'Guest');
-  const buyerEmail = escapeHtml(order.buyer_email || 'Not provided');
-  const buyerPhone = escapeHtml(order.buyer_phone || 'Not provided');
-  const ticketType = escapeHtml(order.ticket_type || 'General Admission');
-  const safeReference = escapeHtml(order.paystack_reference);
-  const safeTicketCode = escapeHtml(qrCodeValue);
-  const safeEventTitle = escapeHtml(event.title || '2DAWN Event');
-  const safeVenue = escapeHtml(venue);
 
   // Generate single PDF ticket attachment for the whole order with one QR code
   const attachments = [];
   try {
     const pdfBuffer = await generateTicketPdfBuffer(order, event);
-    const filename = `2DAWN-Ticket-${order.ticket_code || order.paystack_reference}.pdf`;
+    const filename = `2DAWN-Ticket-${order.ticket_code || order.paystack_reference || 'receipt'}.pdf`;
     attachments.push({
       filename,
       content: pdfBuffer,
@@ -201,69 +185,35 @@ async function sendTicketEmail(order, event) {
   const mailOptions = {
     from: process.env.MAIL_FROM_ADDRESS || 'noreply@twodawn.com.ng',
     to: order.buyer_email,
-    subject: `Your Ticket for ${event.title} - ${order.paystack_reference}`,
+    subject: `Ticket Receipt: ${eventTitle} (${safeReference})`,
     html: `
-      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #f9fafb; padding: 20px;">
-        <div style="background: white; border-radius: 12px; padding: 30px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
-          <div style="text-align: center; margin-bottom: 30px;">
-            <img src="${logoUrl}" alt="2DAWN" style="display: block; width: 150px; max-width: 60%; height: auto; margin: 0 auto 18px;" />
-            <h1 style="color: #8b5cf6; margin: 0; font-size: 28px;">🎫 Your Ticket (PDF Attached)</h1>
-            <p style="color: #6b7280; margin: 10px 0 0;">Thank you for your purchase! Your official PDF ticket is attached to this email.</p>
-          </div>
-
-          <div style="background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%); border-radius: 8px; padding: 20px; margin-bottom: 25px;">
-            <h2 style="color: white; margin: 0 0 10px; font-size: 22px;">${safeEventTitle}</h2>
-            <p style="color: rgba(255,255,255,0.9); margin: 0; font-size: 14px;">${startDate}</p>
-          </div>
-
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 25px;">
-            <div style="background: #f3f4f6; padding: 15px; border-radius: 8px;">
-              <p style="color: #6b7280; margin: 0 0 5px; font-size: 12px; text-transform: uppercase; font-weight: bold;">Date & Time</p>
-              <p style="color: #1f2937; margin: 0; font-size: 14px;">${startDate}<br>${startTime}</p>
-            </div>
-            <div style="background: #f3f4f6; padding: 15px; border-radius: 8px;">
-              <p style="color: #6b7280; margin: 0 0 5px; font-size: 12px; text-transform: uppercase; font-weight: bold;">Venue</p>
-              <p style="color: #1f2937; margin: 0; font-size: 14px;">${safeVenue}</p>
-            </div>
-          </div>
-
-          <div style="background: #f3f4f6; padding: 15px; border-radius: 8px; margin-bottom: 25px;">
-            <p style="color: #6b7280; margin: 0 0 10px; font-size: 12px; text-transform: uppercase; font-weight: bold;">Buyer Details</p>
-            <p style="color: #1f2937; margin: 0 0 6px; font-size: 14px;"><strong>Name:</strong> ${buyerName}</p>
-            <p style="color: #1f2937; margin: 0 0 6px; font-size: 14px;"><strong>Email:</strong> ${buyerEmail}</p>
-            <p style="color: #1f2937; margin: 0; font-size: 14px;"><strong>Phone:</strong> ${buyerPhone}</p>
-          </div>
-
-          <div style="background: #f3f4f6; padding: 15px; border-radius: 8px; margin-bottom: 25px;">
-            <p style="color: #6b7280; margin: 0 0 5px; font-size: 12px; text-transform: uppercase; font-weight: bold;">Pass Code / Reference</p>
-            <p style="color: #1f2937; margin: 0; font-size: 18px; font-weight: bold; letter-spacing: 1px;">${safeTicketCode} <span style="font-size: 13px; color: #6b7280; font-weight: normal;">(${safeReference})</span></p>
-          </div>
-
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 25px;">
-            <div style="background: #f3f4f6; padding: 15px; border-radius: 8px;">
-              <p style="color: #6b7280; margin: 0 0 5px; font-size: 12px; text-transform: uppercase; font-weight: bold;">Ticket</p>
-              <p style="color: #1f2937; margin: 0; font-size: 18px; font-weight: bold;">${ticketType} x ${order.quantity}</p>
-            </div>
-            <div style="background: #f3f4f6; padding: 15px; border-radius: 8px;">
-              <p style="color: #6b7280; margin: 0 0 5px; font-size: 12px; text-transform: uppercase; font-weight: bold;">Amount Paid</p>
-              <p style="color: #1f2937; margin: 0; font-size: 18px; font-weight: bold;">₦${(order.amount / 100).toFixed(2)}</p>
-            </div>
-          </div>
-
-          <div style="text-align: center; margin-bottom: 25px;">
-            <p style="color: #6b7280; margin: 0 0 15px; font-size: 14px;">Scan this QR code at the event entrance (also inside your attached PDF ticket)</p>
-            <div style="display: inline-block; padding: 10px; background: white; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
-              <img src="${qrRemote}" alt="QR Code" style="width: 200px; height: 200px;" />
-            </div>
-          </div>
-
-          <div style="text-align: center; padding-top: 20px; border-top: 1px solid #e5e7eb;">
-            <a href="${publicUrl}" style="display: inline-block; background: #8b5cf6; color: white; text-decoration: none; padding: 12px 24px; border-radius: 8px; font-weight: bold; margin: 0 6px 10px;">View Ticket Online</a>
-            <a href="${downloadPdfUrl}" style="display: inline-block; background: #111827; color: white; text-decoration: none; padding: 12px 24px; border-radius: 8px; font-weight: bold; margin: 0 6px 10px;">Download PDF Ticket</a>
-            <p style="color: #6b7280; margin: 10px 0 0; font-size: 12px;">Need help? Contact us at info@twodawn.com.ng</p>
+      <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 560px; margin: 0 auto; background-color: #ffffff; padding: 40px 24px; border-radius: 16px; border: 1px solid #e5e7eb;">
+        <div style="text-align: center; margin-bottom: 28px;">
+          <img src="${logoUrl}" alt="2DAWN" style="height: 38px; width: auto; margin-bottom: 22px;" />
+          <h1 style="color: #111827; font-size: 22px; font-weight: 700; line-height: 1.4; margin: 0 0 16px;">
+            You just purchased a ticket for "${safeEventTitle}".
+          </h1>
+          <p style="color: #4b5563; font-size: 16px; line-height: 1.5; margin: 0 0 28px;">
+            Download the receipt below.
+          </p>
+          <div style="margin-bottom: 30px;">
+            <a href="${downloadPdfUrl}" style="display: inline-block; background-color: #7c3aed; color: #ffffff; font-weight: 600; font-size: 15px; text-decoration: none; padding: 14px 34px; border-radius: 10px; box-shadow: 0 4px 12px rgba(124, 58, 237, 0.25);">
+              Download Receipt (PDF)
+            </a>
           </div>
         </div>
-        <p style="text-align: center; color: #9ca3af; margin-top: 20px; font-size: 12px;">© ${new Date().getFullYear()} 2DAWN. All rights reserved.</p>
+
+        <div style="border-top: 1px solid #f3f4f6; padding-top: 24px; text-align: center;">
+          <p style="color: #6b7280; font-size: 13px; margin: 0 0 8px;">
+            Your official PDF ticket pass is also attached directly to this email.
+          </p>
+          <p style="color: #9ca3af; font-size: 12px; margin: 0 0 16px;">
+            Order Reference: <strong style="color: #374151;">${safeReference}</strong>
+          </p>
+          <p style="color: #9ca3af; font-size: 12px; margin: 0;">
+            &copy; 2026 2DAWN &bull; <a href="https://twodawn.com.ng" style="color: #7c3aed; text-decoration: none;">twodawn.com.ng</a>
+          </p>
+        </div>
       </div>
     `,
   };

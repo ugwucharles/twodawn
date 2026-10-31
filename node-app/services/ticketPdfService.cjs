@@ -2,7 +2,20 @@ const PDFDocument = require('pdfkit');
 const QRCode = require('qrcode');
 
 /**
- * Generates a single-page PDF ticket for the entire order with one QR code.
+ * Resolves order amount in Naira, handling both kobo amounts (from Paystack / Turso DB)
+ * and Naira amounts (from test scripts or direct total_amount fields).
+ */
+function resolveAmountNaira(order) {
+  if (order.total_amount !== undefined && order.total_amount !== null && Number(order.total_amount) > 0) {
+    return Number(order.total_amount);
+  }
+  const raw = Number(order.amount || 0);
+  if (raw <= 0) return 0;
+  return raw >= 10000 ? raw / 100 : raw;
+}
+
+/**
+ * Generates a clean, single-page, universally compatible PDF ticket pass.
  *
  * @param {object} order - Order record
  * @param {object} event - Event record
@@ -14,29 +27,31 @@ async function generateTicketPdfBuffer(order, event) {
     type: 'png',
     width: 240,
     margin: 1,
-    errorCorrectionLevel: 'H',
+    errorCorrectionLevel: 'M',
     color: {
-      dark: '#111827',
+      dark: '#0f172a',
       light: '#ffffff',
     },
   });
 
   const eventTitle = String(event?.title || '2DAWN Event').trim();
-  const startDate = event?.starts_at
-    ? new Date(event.starts_at).toLocaleDateString('en-US', {
+  const rawDate = event?.starts_at || event?.event_date || event?.date;
+  const startDate = rawDate
+    ? new Date(rawDate).toLocaleDateString('en-US', {
         weekday: 'long',
         year: 'numeric',
         month: 'long',
         day: 'numeric',
       })
-    : 'TBD';
-  const startTime = event?.starts_at
-    ? new Date(event.starts_at).toLocaleTimeString('en-US', {
+    : 'Date to be announced';
+  const startTime = rawDate
+    ? new Date(rawDate).toLocaleTimeString('en-US', {
         hour: '2-digit',
         minute: '2-digit',
       })
     : 'TBD';
-  const venue = String(event?.venue || 'TBD').trim();
+
+  const venue = String(event?.venue || event?.location || 'Venue to be announced').trim();
   const state = event?.state ? `, ${String(event.state).toUpperCase()}` : '';
   const buyerName = String(order.buyer_name || 'Guest').trim();
   const buyerEmail = String(order.buyer_email || 'Not provided').trim();
@@ -45,252 +60,253 @@ async function generateTicketPdfBuffer(order, event) {
   const quantity = Number(order.quantity || 1);
   const reference = String(order.paystack_reference || '').trim();
   const ticketCode = String(order.ticket_code || reference).trim();
-  const amountNgn = ((Number(order.amount || 0)) / 100).toLocaleString('en-NG', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
+
+  const amountNaira = resolveAmountNaira(order);
+  const amountStr =
+    amountNaira > 0
+      ? `NGN ${amountNaira.toLocaleString('en-NG', {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        })}`
+      : 'FREE PASS';
 
   return new Promise((resolve, reject) => {
     try {
       const doc = new PDFDocument({
         size: 'A4',
-        margin: 40,
+        margin: 36,
+        autoFirstPage: true,
         info: {
           Title: `2DAWN Ticket - ${eventTitle} (${ticketCode})`,
           Author: '2DAWN (twodawn.com.ng)',
-          Subject: `Event Ticket for ${eventTitle}`,
+          Subject: 'Official Event Ticket',
         },
       });
 
       const chunks = [];
-      doc.on('data', (chunk) => chunks.push(chunk));
+      doc.on('data', (c) => chunks.push(c));
       doc.on('end', () => resolve(Buffer.concat(chunks)));
       doc.on('error', reject);
 
-      const pageWidth = doc.page.width;
-      const cardX = 40;
-      const cardY = 40;
-      const cardW = pageWidth - 80;
-      const cardH = 740;
+      const cardX = 36;
+      const cardY = 36;
+      const cardW = 523;
+      const cardH = 590;
 
-      // Outer card background & border
-      doc.roundedRect(cardX, cardY, cardW, cardH, 16).fillAndStroke('#ffffff', '#e5e7eb');
+      // Outer card border & background
+      doc.roundedRect(cardX, cardY, cardW, cardH, 12).fillAndStroke('#ffffff', '#e2e8f0');
 
-      // Header Banner (Purple gradient style)
-      doc.save();
-      doc.roundedRect(cardX, cardY, cardW, 135, 16).clip();
-      doc.rect(cardX, cardY, cardW, 135).fill('#7c3aed');
-      doc.restore();
+      // Top banner
+      doc.roundedRect(cardX + 1, cardY + 1, cardW - 2, 105, 11).fill('#581c87');
 
-      // Brand & status badge
+      // Brand
       doc
-        .fillColor('#ede9fe')
+        .fillColor('#e9d5ff')
         .font('Helvetica-Bold')
-        .fontSize(11)
-        .text('2DAWN • OFFICIAL EVENT PASS', cardX + 28, cardY + 24, { characterSpacing: 1.5 });
+        .fontSize(9.5)
+        .text('2DAWN  |  OFFICIAL EVENT PASS', cardX + 24, cardY + 20, { characterSpacing: 1 });
 
-      doc
-        .roundedRect(cardX + cardW - 138, cardY + 20, 110, 24, 12)
-        .fill('#10b981');
+      // Verified Badge
+      doc.roundedRect(cardX + cardW - 130, cardY + 16, 106, 22, 11).fill('#10b981');
       doc
         .fillColor('#064e3b')
         .font('Helvetica-Bold')
-        .fontSize(9)
-        .text('VERIFIED PASS', cardX + cardW - 138, cardY + 27, {
-          width: 110,
+        .fontSize(8.5)
+        .text('VERIFIED PASS', cardX + cardW - 130, cardY + 22, {
+          width: 106,
           align: 'center',
-          characterSpacing: 0.8,
+          characterSpacing: 0.5,
         });
 
-      // Event Title in banner
+      // Event title
       doc
         .fillColor('#ffffff')
         .font('Helvetica-Bold')
-        .fontSize(22)
-        .text(eventTitle, cardX + 28, cardY + 52, {
-          width: cardW - 56,
+        .fontSize(19)
+        .text(eventTitle, cardX + 24, cardY + 44, {
+          width: cardW - 48,
+          height: 42,
           lineGap: 2,
           ellipsis: true,
-          height: 55,
         });
 
+      // Date / Time in header
       doc
-        .fillColor('#ddd6fe')
+        .fillColor('#d8b4fe')
         .font('Helvetica')
-        .fontSize(11)
-        .text(`${startDate}  •  ${startTime}`, cardX + 28, cardY + 108);
+        .fontSize(10.5)
+        .text(`${startDate}  -  ${startTime}`, cardX + 24, cardY + 86);
 
-      let cursorY = cardY + 160;
+      let cursorY = cardY + 122;
+      const colW = (cardW - 48 - 14) / 2;
 
-      // Two-column info boxes: Date/Time & Venue
-      const colW = (cardW - 56 - 16) / 2;
-      doc.roundedRect(cardX + 28, cursorY, colW, 74, 10).fill('#f9fafb');
-      doc.roundedRect(cardX + 28 + colW + 16, cursorY, colW, 74, 10).fill('#f9fafb');
-
+      // Date & Time Box
+      doc.roundedRect(cardX + 24, cursorY, colW, 64, 8).fillAndStroke('#f8fafc', '#f1f5f9');
       doc
-        .fillColor('#6b7280')
+        .fillColor('#64748b')
         .font('Helvetica-Bold')
-        .fontSize(9)
-        .text('DATE & TIME', cardX + 42, cursorY + 14, { characterSpacing: 0.8 });
+        .fontSize(8.5)
+        .text('DATE & TIME', cardX + 36, cursorY + 12, { characterSpacing: 0.5 });
       doc
-        .fillColor('#111827')
+        .fillColor('#0f172a')
         .font('Helvetica-Bold')
-        .fontSize(11)
-        .text(startDate, cardX + 42, cursorY + 30, { width: colW - 28 });
+        .fontSize(10.5)
+        .text(startDate, cardX + 36, cursorY + 27, { width: colW - 24 });
       doc
-        .fillColor('#374151')
+        .fillColor('#475569')
         .font('Helvetica')
-        .fontSize(10)
-        .text(startTime, cardX + 42, cursorY + 47);
+        .fontSize(9.5)
+        .text(startTime, cardX + 36, cursorY + 43);
 
-      const rightColX = cardX + 28 + colW + 16;
+      // Venue Box
+      const rightColX = cardX + 24 + colW + 14;
+      doc.roundedRect(rightColX, cursorY, colW, 64, 8).fillAndStroke('#f8fafc', '#f1f5f9');
       doc
-        .fillColor('#6b7280')
+        .fillColor('#64748b')
         .font('Helvetica-Bold')
-        .fontSize(9)
-        .text('VENUE / LOCATION', rightColX + 14, cursorY + 14, { characterSpacing: 0.8 });
+        .fontSize(8.5)
+        .text('VENUE / LOCATION', rightColX + 12, cursorY + 12, { characterSpacing: 0.5 });
       doc
-        .fillColor('#111827')
+        .fillColor('#0f172a')
         .font('Helvetica-Bold')
-        .fontSize(11)
-        .text(`${venue}${state}`, rightColX + 14, cursorY + 30, {
-          width: colW - 28,
-          height: 36,
+        .fontSize(10.5)
+        .text(`${venue}${state}`, rightColX + 12, cursorY + 27, {
+          width: colW - 24,
+          height: 32,
           ellipsis: true,
         });
 
-      cursorY += 90;
+      cursorY += 76;
 
-      // Ticket & Amount row
-      doc.roundedRect(cardX + 28, cursorY, colW, 68, 10).fill('#f5f3ff');
-      doc.roundedRect(rightColX, cursorY, colW, 68, 10).fill('#f5f3ff');
-
-      doc
-        .fillColor('#6d28d9')
-        .font('Helvetica-Bold')
-        .fontSize(9)
-        .text('TICKET TIER & QUANTITY', cardX + 42, cursorY + 14, { characterSpacing: 0.8 });
-      doc
-        .fillColor('#111827')
-        .font('Helvetica-Bold')
-        .fontSize(14)
-        .text(`${ticketType}  ×  ${quantity}`, cardX + 42, cursorY + 33, { width: colW - 28 });
-
-      doc
-        .fillColor('#6d28d9')
-        .font('Helvetica-Bold')
-        .fontSize(9)
-        .text('AMOUNT PAID', rightColX + 14, cursorY + 14, { characterSpacing: 0.8 });
-      doc
-        .fillColor('#111827')
-        .font('Helvetica-Bold')
-        .fontSize(14)
-        .text(Number(order.amount || 0) > 0 ? `NGN ${amountNgn}` : 'FREE PASS', rightColX + 14, cursorY + 33);
-
-      cursorY += 84;
-
-      // Attendee Details Box
-      doc.roundedRect(cardX + 28, cursorY, cardW - 56, 86, 10).fill('#f9fafb');
-      doc
-        .fillColor('#6b7280')
-        .font('Helvetica-Bold')
-        .fontSize(9)
-        .text('ATTENDEE / BUYER DETAILS', cardX + 42, cursorY + 14, { characterSpacing: 0.8 });
-
-      doc
-        .fillColor('#111827')
-        .font('Helvetica-Bold')
-        .fontSize(11)
-        .text(`Name: `, cardX + 42, cursorY + 32, { continued: true })
-        .font('Helvetica')
-        .text(buyerName);
-
-      doc
-        .fillColor('#111827')
-        .font('Helvetica-Bold')
-        .fontSize(11)
-        .text(`Email: `, cardX + 42, cursorY + 50, { continued: true })
-        .font('Helvetica')
-        .text(buyerEmail);
-
-      doc
-        .fillColor('#111827')
-        .font('Helvetica-Bold')
-        .fontSize(11)
-        .text(`Phone: `, rightColX + 14, cursorY + 32, { continued: true })
-        .font('Helvetica')
-        .text(buyerPhone);
-
-      doc
-        .fillColor('#111827')
-        .font('Helvetica-Bold')
-        .fontSize(11)
-        .text(`Order Ref: `, rightColX + 14, cursorY + 50, { continued: true })
-        .font('Helvetica')
-        .text(reference);
-
-      cursorY += 108;
-
-      // Perforated tear line
-      doc
-        .save()
-        .moveTo(cardX + 20, cursorY)
-        .lineTo(cardX + cardW - 20, cursorY)
-        .dash(6, { space: 5 })
-        .strokeColor('#d1d5db')
-        .lineWidth(1.5)
-        .stroke()
-        .restore();
-
-      cursorY += 22;
-
-      // QR Code & Pass ID Stub
-      const qrSize = 165;
-      const qrX = cardX + 42;
-      const qrY = cursorY + 8;
-
-      doc
-        .roundedRect(qrX - 8, qrY - 8, qrSize + 16, qrSize + 16, 12)
-        .fillAndStroke('#ffffff', '#e5e7eb');
-      doc.image(qrPngBuffer, qrX, qrY, { width: qrSize, height: qrSize });
-
-      const stubTextX = qrX + qrSize + 32;
-      const stubTextW = cardX + cardW - stubTextX - 28;
+      // Ticket Tier & Amount Row
+      doc.roundedRect(cardX + 24, cursorY, colW, 58, 8).fillAndStroke('#faf5ff', '#f3e8ff');
+      doc.roundedRect(rightColX, cursorY, colW, 58, 8).fillAndStroke('#faf5ff', '#f3e8ff');
 
       doc
         .fillColor('#7c3aed')
         .font('Helvetica-Bold')
-        .fontSize(10)
-        .text('GATE ENTRY QR CODE', stubTextX, qrY + 6, { characterSpacing: 1 });
-
+        .fontSize(8.5)
+        .text('TICKET TIER & QUANTITY', cardX + 36, cursorY + 12, { characterSpacing: 0.5 });
       doc
-        .fillColor('#111827')
+        .fillColor('#0f172a')
         .font('Helvetica-Bold')
-        .fontSize(20)
-        .text(ticketCode, stubTextX, qrY + 26, { width: stubTextW });
+        .fontSize(13)
+        .text(`${ticketType}  x  ${quantity}`, cardX + 36, cursorY + 28, { width: colW - 24 });
 
       doc
-        .fillColor('#4b5563')
+        .fillColor('#7c3aed')
+        .font('Helvetica-Bold')
+        .fontSize(8.5)
+        .text('AMOUNT PAID', rightColX + 12, cursorY + 12, { characterSpacing: 0.5 });
+      doc
+        .fillColor('#0f172a')
+        .font('Helvetica-Bold')
+        .fontSize(13)
+        .text(amountStr, rightColX + 12, cursorY + 28);
+
+      cursorY += 70;
+
+      // Attendee Details
+      doc.roundedRect(cardX + 24, cursorY, cardW - 48, 70, 8).fillAndStroke('#f8fafc', '#f1f5f9');
+      doc
+        .fillColor('#64748b')
+        .font('Helvetica-Bold')
+        .fontSize(8.5)
+        .text('ATTENDEE & ORDER DETAILS', cardX + 36, cursorY + 12, { characterSpacing: 0.5 });
+
+      doc
+        .fillColor('#0f172a')
+        .font('Helvetica-Bold')
+        .fontSize(10)
+        .text('Name: ', cardX + 36, cursorY + 28, { continued: true })
         .font('Helvetica')
-        .fontSize(10.5)
+        .text(buyerName);
+
+      doc
+        .fillColor('#0f172a')
+        .font('Helvetica-Bold')
+        .fontSize(10)
+        .text('Email: ', cardX + 36, cursorY + 46, { continued: true })
+        .font('Helvetica')
+        .text(buyerEmail);
+
+      doc
+        .fillColor('#0f172a')
+        .font('Helvetica-Bold')
+        .fontSize(10)
+        .text('Phone: ', rightColX + 12, cursorY + 28, { continued: true })
+        .font('Helvetica')
+        .text(buyerPhone);
+
+      doc
+        .fillColor('#0f172a')
+        .font('Helvetica-Bold')
+        .fontSize(10)
+        .text('Order Ref: ', rightColX + 12, cursorY + 46, { continued: true })
+        .font('Helvetica')
+        .text(reference);
+
+      cursorY += 84;
+
+      // Tear line (resetting dash explicitly with undash)
+      doc.save();
+      doc
+        .moveTo(cardX + 16, cursorY)
+        .lineTo(cardX + cardW - 16, cursorY)
+        .dash(4, { space: 4 })
+        .strokeColor('#cbd5e1')
+        .lineWidth(1.2)
+        .stroke();
+      doc.undash();
+      doc.restore();
+
+      cursorY += 16;
+
+      // QR Code box
+      const qrSize = 135;
+      const qrX = cardX + 32;
+      const qrY = cursorY + 4;
+
+      doc.roundedRect(qrX - 6, qrY - 6, qrSize + 12, qrSize + 12, 8).fillAndStroke('#ffffff', '#e2e8f0');
+      doc.image(qrPngBuffer, qrX, qrY, { width: qrSize, height: qrSize });
+
+      const stubX = qrX + qrSize + 26;
+      const stubW = cardX + cardW - stubX - 24;
+
+      doc
+        .fillColor('#7c3aed')
+        .font('Helvetica-Bold')
+        .fontSize(9)
+        .text('GATE ENTRY QR CODE', stubX, qrY + 4, { characterSpacing: 0.8 });
+
+      doc
+        .fillColor('#0f172a')
+        .font('Helvetica-Bold')
+        .fontSize(17)
+        .text(ticketCode, stubX, qrY + 20, { width: stubW });
+
+      doc
+        .fillColor('#475569')
+        .font('Helvetica')
+        .fontSize(9.5)
         .text(
-          'Present this PDF ticket (digital or printed) at the event entrance. Our scanner will verify the QR code above for instant check-in.',
-          stubTextX,
-          qrY + 58,
-          { width: stubTextW, lineGap: 3 }
+          'Present this PDF pass (on your phone screen or printed out) at the event entrance for fast scanning and immediate entry.',
+          stubX,
+          qrY + 48,
+          { width: stubW, lineGap: 2.5 }
         );
 
       doc
-        .fillColor('#6b7280')
+        .fillColor('#0f172a')
         .font('Helvetica-Bold')
         .fontSize(9.5)
-        .text(`Admits: ${quantity} ${quantity === 1 ? 'Person' : 'People'} (${ticketType})`, stubTextX, qrY + 124);
+        .text(`Admits: ${quantity} ${quantity === 1 ? 'Person' : 'People'} (${ticketType})`, stubX, qrY + 104);
 
       doc
-        .fillColor('#9ca3af')
+        .fillColor('#94a3b8')
         .font('Helvetica')
-        .fontSize(9)
-        .text('twodawn.com.ng  •  support: info@twodawn.com.ng', stubTextX, qrY + 144);
+        .fontSize(8.5)
+        .text('twodawn.com.ng  -  support: hello@twodawn.com.ng', stubX, qrY + 124);
 
       doc.end();
     } catch (err) {
@@ -301,4 +317,5 @@ async function generateTicketPdfBuffer(order, event) {
 
 module.exports = {
   generateTicketPdfBuffer,
+  resolveAmountNaira,
 };

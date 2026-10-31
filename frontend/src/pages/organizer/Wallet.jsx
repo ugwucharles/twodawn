@@ -348,11 +348,10 @@ function OrganizerWallet() {
                 <Lock className="w-4 h-4 text-gray-400 shrink-0" />
                 <span>Account locked for security. To update your payout bank, please contact a 2DAWN administrator.</span>
               </div>
-              {payoutAccount.paystack_subaccount_code && (
-                <span className="font-mono text-gray-600 bg-white px-3 py-1 rounded-lg border border-gray-200 shrink-0">
-                  Subaccount: {payoutAccount.paystack_subaccount_code}
-                </span>
-              )}
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-emerald-800 bg-emerald-50 border border-emerald-200 shrink-0 font-bold">
+                <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                Automatic Splits Active
+              </span>
             </div>
           </div>
         ) : (
