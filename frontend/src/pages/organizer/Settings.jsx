@@ -418,115 +418,132 @@ function OrganizerSettings() {
           </div>
         </div>
 
-        {/* Payout Bank Account (Paystack Subaccount Split) */}
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 space-y-5">
-          <div className="flex items-center justify-between pb-1 border-b border-gray-100">
-            <h2 className="text-sm font-bold text-gray-500 uppercase tracking-wider flex items-center gap-2">
-              <Landmark className="w-4 h-4 text-purple-500" />
-              Payout Bank Account (Paystack Split)
-            </h2>
-            {payoutLocked && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                <ShieldCheck className="w-3.5 h-3.5" />
-                Verified &amp; Locked
-              </span>
-            )}
-          </div>
+        {/* Payout Bank Account (Paystack Split) */}
+        {(() => {
+          const isAccountSet = Boolean(
+            payoutLocked ||
+            subaccountCode ||
+            (formData.account_number && (formData.bank_name || formData.bank_code))
+          );
 
-          <p className="text-sm text-gray-500">
-            {payoutLocked
-              ? 'Your bank account is linked to a Paystack Subaccount. Ticket sales split automatically to this account. To change your settlement bank, please contact a 2DAWN administrator.'
-              : 'Set your settlement bank account once. Paystack will verify your account name and create a subaccount so your share of every ticket sale is settled directly to your bank.'}
-          </p>
-
-          {subaccountCode && (
-            <div className="p-3 bg-purple-50/60 border border-purple-200 rounded-xl text-xs text-purple-900 flex items-center justify-between">
-              <span className="font-semibold">Paystack Subaccount Code:</span>
-              <code className="font-mono font-bold bg-white px-2.5 py-1 rounded border border-purple-200">{subaccountCode}</code>
-            </div>
-          )}
-
-          <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-1.5">Bank Name</label>
-            {payoutLocked ? (
-              <div className="flex rounded-xl shadow-sm overflow-hidden border border-gray-200 bg-gray-50">
-                <input
-                  type="text"
-                  value={formData.bank_name || formData.bank_code}
-                  readOnly
-                  className="w-full px-4 py-3 bg-gray-50 text-gray-500 text-sm font-semibold cursor-not-allowed"
-                />
-                <span className="inline-flex items-center px-3 text-xs text-gray-400 bg-gray-50 border-l border-gray-200 whitespace-nowrap">
-                  <Lock className="w-4 h-4 mr-1" />
-                  Admin only
-                </span>
+          return (
+            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 space-y-5">
+              <div className="flex items-center justify-between pb-1 border-b border-gray-100">
+                <h2 className="text-sm font-bold text-gray-500 uppercase tracking-wider flex items-center gap-2">
+                  <Landmark className="w-4 h-4 text-purple-600" />
+                  Payout Bank Account (Paystack Split)
+                </h2>
+                {isAccountSet && (
+                  <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">
+                    <ShieldCheck className="w-3.5 h-3.5" />
+                    Verified &amp; Active
+                  </span>
+                )}
               </div>
-            ) : (
-              <select
-                value={formData.bank_code}
-                onChange={handleBankSelect}
-                className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-purple-400 transition"
-              >
-                <option value="">-- Select Bank --</option>
-                {banks.map((b, i) => (
-                  <option key={`${b.code}-${i}`} value={b.code}>
-                    {b.name}
-                  </option>
-                ))}
-              </select>
-            )}
-          </div>
 
-          <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-1.5">Account Number (10 Digits)</label>
-            <div className="flex rounded-xl shadow-sm overflow-hidden border border-gray-200">
-              <input
-                type="text"
-                inputMode="numeric"
-                maxLength={10}
-                value={formData.account_number}
-                onChange={handleAccountNumberInput}
-                readOnly={payoutLocked}
-                disabled={!payoutLocked && !formData.bank_code}
-                placeholder="e.g. 0123456789"
-                className={`w-full px-4 py-3 text-sm ${
-                  payoutLocked
-                    ? 'bg-gray-50 text-gray-500 font-semibold cursor-not-allowed'
-                    : 'bg-white text-gray-900 focus:outline-none focus:ring-2 focus:ring-purple-400'
-                }`}
-              />
-              {payoutLocked && (
-                <span className="inline-flex items-center px-3 text-xs text-gray-400 bg-gray-50 border-l border-gray-200 whitespace-nowrap">
-                  <Lock className="w-4 h-4 mr-1" />
-                  Admin only
-                </span>
+              <p className="text-sm text-gray-500">
+                {isAccountSet
+                  ? 'Your settlement bank account is verified and locked. Every ticket sale is automatically split to this account via Paystack.'
+                  : 'Set your settlement bank account once. Paystack will verify your account name and create a subaccount so your share of every ticket sale is settled directly to your bank.'}
+              </p>
+
+              {isAccountSet ? (
+                /* Clean Read-Only Display - No Select Box, No Input Boxes */
+                <div className="bg-gray-50/80 rounded-xl p-5 border border-gray-100">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+                    <div>
+                      <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-1">Bank Name</p>
+                      <p className="text-sm font-black text-gray-900">{formData.bank_name || 'Bank'}</p>
+                    </div>
+
+                    <div>
+                      <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-1">Account Number</p>
+                      <p className="text-sm font-black font-mono text-gray-900">{formData.account_number}</p>
+                    </div>
+
+                    <div>
+                      <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-1">Verified Account Name</p>
+                      <p className="text-sm font-black text-gray-900 flex items-center gap-1.5">
+                        <span>{formData.account_name || 'Verified Account'}</span>
+                        <CheckCircle className="w-3.5 h-3.5 text-emerald-600 inline shrink-0" />
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="mt-4 pt-3 border-t border-gray-200/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-gray-500">
+                    <span className="flex items-center gap-1.5">
+                      <Lock className="w-3 h-3 text-gray-400" />
+                      Locked for security (Contact 2DAWN admin to change)
+                    </span>
+                    {subaccountCode && (
+                      <span className="font-mono text-gray-600 bg-white px-2 py-0.5 rounded border border-gray-200">
+                        Subaccount: {subaccountCode}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                /* Initial Setup Form */
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-1.5">Bank Name</label>
+                    <select
+                      value={formData.bank_code}
+                      onChange={handleBankSelect}
+                      className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-purple-400 transition"
+                      required
+                    >
+                      <option value="">-- Select Bank --</option>
+                      {banks.map((b, i) => (
+                        <option key={`${b.code}-${i}`} value={b.code}>
+                          {b.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-1.5">Account Number (10 Digits)</label>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      maxLength={10}
+                      value={formData.account_number}
+                      onChange={handleAccountNumberInput}
+                      disabled={!formData.bank_code}
+                      placeholder="e.g. 0123456789"
+                      className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm bg-white text-gray-900 focus:outline-none focus:ring-2 focus:ring-purple-400"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <div className="flex items-center justify-between mb-1.5">
+                      <label className="block text-sm font-semibold text-gray-700">Verified Account Name</label>
+                      {resolvingBank && (
+                        <span className="flex items-center text-xs text-purple-600 font-medium">
+                          <Loader2 className="w-3.5 h-3.5 animate-spin mr-1" />
+                          Verifying with Paystack...
+                        </span>
+                      )}
+                    </div>
+                    <input
+                      type="text"
+                      value={formData.account_name}
+                      readOnly
+                      placeholder="Auto-filled from Paystack verification"
+                      className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm font-semibold text-gray-700 cursor-not-allowed"
+                    />
+                    {bankError && <p className="text-xs text-red-600 mt-1.5 font-medium">{bankError}</p>}
+                    {formData.account_name && !resolvingBank && !bankError && (
+                      <p className="text-xs text-emerald-600 mt-1.5 font-semibold">✓ Verified by Paystack</p>
+                    )}
+                  </div>
+                </div>
               )}
             </div>
-          </div>
-
-          <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <label className="block text-sm font-semibold text-gray-700">Verified Account Name</label>
-              {resolvingBank && (
-                <span className="flex items-center text-xs text-purple-600 font-medium">
-                  <Loader2 className="w-3.5 h-3.5 animate-spin mr-1" />
-                  Verifying with Paystack...
-                </span>
-              )}
-            </div>
-            <input
-              type="text"
-              value={formData.account_name}
-              readOnly
-              placeholder="Auto-filled from Paystack verification"
-              className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm font-semibold text-gray-700 cursor-not-allowed"
-            />
-            {bankError && <p className="text-xs text-red-600 mt-1.5 font-medium">{bankError}</p>}
-            {formData.account_name && !resolvingBank && !bankError && (
-              <p className="text-xs text-emerald-600 mt-1.5 font-semibold">✓ Verified by Paystack</p>
-            )}
-          </div>
-        </div>
+          );
+        })()}
 
         {/* Contact / Social Card */}
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 space-y-5">

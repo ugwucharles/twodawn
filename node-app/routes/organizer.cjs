@@ -390,7 +390,7 @@ function createOrganizerRouter() {
           account_number: user?.account_number || '',
           account_name: user?.account_name || '',
           paystack_subaccount_code: user?.paystack_subaccount_code || '',
-          payout_locked: Boolean(user?.paystack_subaccount_code && user?.account_number),
+          payout_locked: Boolean((user?.paystack_subaccount_code && user?.account_number) || (user?.bank_name && user?.account_number)),
         },
         transactions: recentOrders.filter(o => o.status === 'paid' || o.status === 'used' || o.status === 'confirmed'),
         withdrawals: withdrawals || []
@@ -484,7 +484,7 @@ function createOrganizerRouter() {
           account_number: user.account_number || '',
           account_name: user.account_name || '',
           paystack_subaccount_code: user.paystack_subaccount_code || '',
-          payout_locked: Boolean(user.paystack_subaccount_code && user.account_number),
+          payout_locked: Boolean((user.paystack_subaccount_code && user.account_number) || (user.bank_name && user.account_number)),
         }
       });
     } catch (error) {
@@ -567,7 +567,7 @@ function createOrganizerRouter() {
           account_number: updated.account_number || '',
           account_name: updated.account_name || '',
           paystack_subaccount_code: updated.paystack_subaccount_code || '',
-          payout_locked: Boolean(updated.paystack_subaccount_code && updated.account_number),
+          payout_locked: Boolean((updated.paystack_subaccount_code && updated.account_number) || (updated.bank_name && updated.account_number)),
         }
       });
     } catch (error) {

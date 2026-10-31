@@ -241,114 +241,150 @@ function OrganizerWallet() {
       </div>
 
       {/* Paystack Split Bank Account Card */}
-      <div className="bg-white rounded-3xl p-8 shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-purple-200 mb-10">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6">
-          <div>
-            <h2 className="text-xl font-black text-gray-900 flex items-center gap-2">
-              <Landmark className="w-5 h-5 text-purple-600" />
-              Paystack Split Settlement Account
-            </h2>
-            <p className="text-sm text-gray-500 mt-1">
-              {payoutAccount.payout_locked
-                ? 'Your settlement bank account is verified and locked. Every ticket purchase is automatically split to this account by Paystack. Contact a 2DAWN admin if you ever need to change it.'
-                : 'Enter your bank account once to create your Paystack Split subaccount. Once saved, only a 2DAWN administrator can modify it.'}
-            </p>
-          </div>
-          {payoutAccount.payout_locked && (
-            <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-gray-100 text-gray-700 shrink-0">
-              <Lock className="w-3.5 h-3.5" />
-              Locked (Admin Only)
-            </span>
-          )}
-        </div>
+      {(() => {
+        const isAccountSet = Boolean(
+          payoutAccount.payout_locked ||
+          payoutAccount.paystack_subaccount_code ||
+          (payoutAccount.account_number && (payoutAccount.bank_name || payoutAccount.bank_code))
+        );
 
-        <form onSubmit={handleSaveSplitAccount}>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div>
-              <label className="block text-sm font-bold text-gray-700 mb-1.5">Bank Name</label>
-              {payoutAccount.payout_locked ? (
-                <input
-                  type="text"
-                  value={bankForm.bank_name || bankForm.bank_code}
-                  readOnly
-                  className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 text-sm font-semibold text-gray-600 cursor-not-allowed"
-                />
-              ) : (
-                <select
-                  value={bankForm.bank_code}
-                  onChange={handleBankChange}
-                  className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-all text-sm bg-white"
-                  required
-                >
-                  <option value="">-- Choose Bank --</option>
-                  {banks.map((b, i) => (
-                    <option key={`${b.code}-${i}`} value={b.code}>
-                      {b.name}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </div>
-
-            <div>
-              <label className="block text-sm font-bold text-gray-700 mb-1.5">Account Number (10 Digits)</label>
-              <input
-                type="text"
-                pattern="[0-9]{10}"
-                value={bankForm.account_number}
-                onChange={handleAccountNumberChange}
-                readOnly={payoutAccount.payout_locked}
-                disabled={!payoutAccount.payout_locked && !bankForm.bank_code}
-                className={`w-full px-4 py-3 rounded-xl border border-gray-200 text-sm ${
-                  payoutAccount.payout_locked
-                    ? 'bg-gray-50 font-semibold text-gray-600 cursor-not-allowed'
-                    : 'bg-white focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-all'
-                }`}
-                placeholder="e.g. 0123456789"
-                required
-              />
-            </div>
-
-            <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <label className="block text-sm font-bold text-gray-700">Verified Account Name</label>
-                {resolvingAccount && (
-                  <span className="flex items-center text-xs text-purple-600 font-medium">
-                    <Loader2 className="w-3 h-3 animate-spin mr-1" />
-                    Verifying...
-                  </span>
-                )}
+        return (
+          <div className="bg-white rounded-3xl p-8 shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-purple-200 mb-10">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6">
+              <div>
+                <h2 className="text-xl font-black text-gray-900 flex items-center gap-2">
+                  <Landmark className="w-5 h-5 text-purple-600" />
+                  Paystack Split Settlement Account
+                </h2>
+                <p className="text-sm text-gray-500 mt-1">
+                  {isAccountSet
+                    ? 'Your payout bank account is linked and verified. All ticket earnings settle directly to this account via Paystack Split.'
+                    : 'Enter your bank account once to create your Paystack Split subaccount. Once saved, only a 2DAWN administrator can modify it.'}
+                </p>
               </div>
-              <input
-                type="text"
-                value={bankForm.account_name}
-                className={`w-full px-4 py-3 rounded-xl border transition-all text-sm font-semibold bg-gray-50 text-gray-700 cursor-not-allowed ${
-                  resolveError ? 'border-red-200' : 'border-gray-200'
-                }`}
-                placeholder={resolvingAccount ? 'Verifying...' : 'Auto-verified by Paystack'}
-                disabled
-                required
-              />
-              {resolveError && (
-                <p className="text-xs text-red-500 mt-1 font-semibold">{resolveError}</p>
-              )}
-              {bankForm.account_name && !resolvingAccount && (
-                <p className="text-xs text-emerald-600 mt-1 font-semibold">✓ Verified by Paystack</p>
+              {isAccountSet && (
+                <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 shrink-0">
+                  <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                  Active &amp; Verified
+                </span>
               )}
             </div>
-          </div>
 
-          {!payoutAccount.payout_locked && (
-            <button
-              type="submit"
-              disabled={submitting || resolvingAccount || !bankForm.account_name}
-              className="mt-6 px-8 py-3 bg-[#8b5cf6] hover:bg-[#7c3aed] text-white font-bold rounded-2xl shadow-lg shadow-purple-200 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {submitting ? 'Linking Paystack Subaccount...' : 'Save & Activate Split Account'}
-            </button>
-          )}
-        </form>
-      </div>
+            {isAccountSet ? (
+              /* Clean Read-Only Display - No Select Box, No Input Boxes */
+              <div className="bg-gray-50/80 rounded-2xl p-6 border border-gray-100">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+                  <div>
+                    <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-1">Bank Name</p>
+                    <p className="text-base font-black text-gray-900">
+                      {payoutAccount.bank_name || bankForm.bank_name || 'Bank'}
+                    </p>
+                  </div>
+
+                  <div>
+                    <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-1">Account Number</p>
+                    <p className="text-base font-black font-mono text-gray-900 tracking-wider">
+                      {payoutAccount.account_number || bankForm.account_number}
+                    </p>
+                  </div>
+
+                  <div>
+                    <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-1">Account Name</p>
+                    <p className="text-base font-black text-gray-900 flex items-center gap-1.5">
+                      <span>{payoutAccount.account_name || bankForm.account_name || 'Verified Account'}</span>
+                      <CheckCircle className="w-4 h-4 text-emerald-600 inline shrink-0" />
+                    </p>
+                  </div>
+                </div>
+
+                <div className="mt-5 pt-4 border-t border-gray-200/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-gray-500 font-medium">
+                  <div className="flex items-center gap-2">
+                    <Lock className="w-3.5 h-3.5 text-gray-400 shrink-0" />
+                    <span>Account locked for security. To update your payout bank, please contact a 2DAWN administrator.</span>
+                  </div>
+                  {payoutAccount.paystack_subaccount_code && (
+                    <span className="font-mono text-gray-600 bg-white px-2.5 py-1 rounded-md border border-gray-200 shrink-0">
+                      Subaccount: {payoutAccount.paystack_subaccount_code}
+                    </span>
+                  )}
+                </div>
+              </div>
+            ) : (
+              /* Initial Setup Form */
+              <form onSubmit={handleSaveSplitAccount}>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                  <div>
+                    <label className="block text-sm font-bold text-gray-700 mb-1.5">Bank Name</label>
+                    <select
+                      value={bankForm.bank_code}
+                      onChange={handleBankChange}
+                      className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-all text-sm bg-white"
+                      required
+                    >
+                      <option value="">-- Choose Bank --</option>
+                      {banks.map((b, i) => (
+                        <option key={`${b.code}-${i}`} value={b.code}>
+                          {b.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-bold text-gray-700 mb-1.5">Account Number (10 Digits)</label>
+                    <input
+                      type="text"
+                      pattern="[0-9]{10}"
+                      value={bankForm.account_number}
+                      onChange={handleAccountNumberChange}
+                      disabled={!bankForm.bank_code}
+                      className="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm bg-white focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-all"
+                      placeholder="e.g. 0123456789"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <div className="flex items-center justify-between mb-1.5">
+                      <label className="block text-sm font-bold text-gray-700">Verified Account Name</label>
+                      {resolvingAccount && (
+                        <span className="flex items-center text-xs text-purple-600 font-medium">
+                          <Loader2 className="w-3 h-3 animate-spin mr-1" />
+                          Verifying...
+                        </span>
+                      )}
+                    </div>
+                    <input
+                      type="text"
+                      value={bankForm.account_name}
+                      className={`w-full px-4 py-3 rounded-xl border transition-all text-sm font-semibold bg-gray-50 text-gray-700 cursor-not-allowed ${
+                        resolveError ? 'border-red-200' : 'border-gray-200'
+                      }`}
+                      placeholder={resolvingAccount ? 'Verifying...' : 'Auto-verified by Paystack'}
+                      disabled
+                      required
+                    />
+                    {resolveError && (
+                      <p className="text-xs text-red-500 mt-1 font-semibold">{resolveError}</p>
+                    )}
+                    {bankForm.account_name && !resolvingAccount && (
+                      <p className="text-xs text-emerald-600 mt-1 font-semibold">✓ Verified by Paystack</p>
+                    )}
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={submitting || resolvingAccount || !bankForm.account_name}
+                  className="mt-6 px-8 py-3 bg-[#8b5cf6] hover:bg-[#7c3aed] text-white font-bold rounded-2xl shadow-lg shadow-purple-200 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {submitting ? 'Linking Paystack Subaccount...' : 'Save & Activate Split Account'}
+                </button>
+              </form>
+            )}
+          </div>
+        );
+      })()}
 
       {/* Ticket Sales & Split Transactions Table */}
       <div className="bg-white rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-purple-200 overflow-hidden">
