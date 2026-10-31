@@ -135,7 +135,81 @@ async function getOrganizerSubaccountForEvent(event) {
   }
 }
 
+const FALLBACK_BANKS = [
+  { name: 'Access Bank', code: '044' },
+  { name: 'Access Bank (Diamond)', code: '063' },
+  { name: 'Ecobank Nigeria', code: '050' },
+  { name: 'Fidelity Bank', code: '070' },
+  { name: 'First Bank of Nigeria', code: '011' },
+  { name: 'First City Monument Bank (FCMB)', code: '214' },
+  { name: 'Guaranty Trust Bank (GTBank)', code: '058' },
+  { name: 'Heritage Bank', code: '030' },
+  { name: 'Jaiz Bank', code: '301' },
+  { name: 'Keystone Bank', code: '082' },
+  { name: 'Kuda Bank', code: '50211' },
+  { name: 'Moniepoint MFB', code: '50515' },
+  { name: 'OPay Digital Services Limited (PayCom)', code: '999992' },
+  { name: 'Optimus Bank', code: '107' },
+  { name: 'PalmPay', code: '999991' },
+  { name: 'Parallex Bank', code: '104' },
+  { name: 'Polaris Bank', code: '076' },
+  { name: 'Premium Trust Bank', code: '105' },
+  { name: 'Providus Bank', code: '101' },
+  { name: 'Rubies MFB', code: '125' },
+  { name: 'Signature Bank', code: '106' },
+  { name: 'Stanbic IBTC Bank', code: '221' },
+  { name: 'Standard Chartered Bank', code: '068' },
+  { name: 'Sterling Bank', code: '232' },
+  { name: 'Suntrust Bank', code: '100' },
+  { name: 'TAJ Bank', code: '302' },
+  { name: 'Titan Trust Bank', code: '102' },
+  { name: 'Union Bank of Nigeria', code: '032' },
+  { name: 'United Bank For Africa (UBA)', code: '033' },
+  { name: 'Unity Bank', code: '215' },
+  { name: 'VFD Microfinance Bank', code: '566' },
+  { name: 'Wema Bank', code: '035' },
+  { name: 'Zenith Bank', code: '057' },
+];
+
+let bankCache = {
+  banks: null,
+  cachedAt: 0,
+};
+
+async function getNigerianBankList() {
+  const now = Date.now();
+  if (bankCache.banks && bankCache.banks.length > 0 && now - bankCache.cachedAt < 24 * 60 * 60 * 1000) {
+    return bankCache.banks;
+  }
+
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 8000);
+    const res = await fetch('https://api.paystack.co/bank?currency=NGN', {
+      headers: process.env.PAYSTACK_SECRET_KEY ? { Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}` } : {},
+      signal: controller.signal,
+    });
+    clearTimeout(timeout);
+
+    const json = await res.json();
+    if (json?.status && Array.isArray(json.data) && json.data.length > 0) {
+      const mapped = json.data
+        .map((b) => ({ name: String(b.name || '').trim(), code: String(b.code || '').trim() }))
+        .filter((b) => b.name && b.code)
+        .sort((a, b) => a.name.localeCompare(b.name));
+
+      bankCache = { banks: mapped, cachedAt: now };
+      return mapped;
+    }
+  } catch (err) {
+    console.warn('Paystack bank list fetch warning, falling back to static list:', err.message);
+  }
+
+  return FALLBACK_BANKS;
+}
+
 module.exports = {
   syncOrganizerSubaccount,
   getOrganizerSubaccountForEvent,
+  getNigerianBankList,
 };

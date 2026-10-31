@@ -1,9 +1,16 @@
 import axios from 'axios'
 
-export const API_BASE_URL =
-  import.meta.env.VITE_API_URL ||
-  import.meta.env.VITE_BACKEND_URL ||
-  'https://api.twodawn.com.ng'
+function resolveBaseUrl() {
+  if (typeof window !== 'undefined') {
+    const host = window.location.hostname
+    if (host === 'localhost' || host === '127.0.0.1' || host === '::1') {
+      return import.meta.env.VITE_API_URL || import.meta.env.VITE_BACKEND_URL || 'http://localhost:3001'
+    }
+  }
+  return 'https://api.twodawn.com.ng'
+}
+
+export const API_BASE_URL = resolveBaseUrl()
 
 axios.defaults.baseURL = API_BASE_URL
 axios.defaults.timeout = 15000

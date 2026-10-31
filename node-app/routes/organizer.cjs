@@ -413,25 +413,8 @@ function createOrganizerRouter() {
   // GET /organizer/bank/list - fetch NGN banks
   router.get('/bank/list', async (req, res) => {
     try {
-      if (!req.auth || !req.auth.isAuthenticated) {
-        return res.status(401).json({ ok: false, error: 'unauthenticated', message: 'Authentication required.' });
-      }
-
-      const response = await fetch('https://api.paystack.co/bank?currency=NGN', {
-        headers: {
-          Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY || ''}`
-        }
-      });
-      const data = await response.json();
-      if (!data.status) {
-        return res.status(400).json({ ok: false, message: data.message || 'Failed to fetch banks' });
-      }
-
-      // Return simplified list
-      const banks = data.data.map(b => ({
-        name: b.name,
-        code: b.code
-      }));
+      const { getNigerianBankList } = require('../services/paystackSubaccountService.cjs');
+      const banks = await getNigerianBankList();
       return res.json({ ok: true, banks });
     } catch (error) {
       console.error('Fetch banks error:', error);

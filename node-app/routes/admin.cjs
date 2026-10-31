@@ -207,17 +207,11 @@ function createAdminRouter() {
   // GET /admin/bank/list - fetch NGN banks for admin payout management
   router.get('/bank/list', async (req, res) => {
     try {
-      const response = await fetch('https://api.paystack.co/bank?currency=NGN', {
-        headers: { Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY || ''}` }
-      });
-      const data = await response.json();
-      if (!data.status) {
-        return res.status(400).json({ ok: false, message: data.message || 'Failed to fetch banks' });
-      }
-      const banks = data.data.map(b => ({ name: b.name, code: b.code }));
+      const { getNigerianBankList } = require('../services/paystackSubaccountService.cjs');
+      const banks = await getNigerianBankList();
       return res.json({ ok: true, banks });
     } catch (error) {
-      console.error('Admin fetch banks error:', error);
+      console.error('Fetch banks error:', error);
       return res.status(500).json({ ok: false, message: 'Failed to retrieve banks' });
     }
   });
