@@ -456,6 +456,75 @@ function createOrganizerRouter() {
     }
   });
 
+  // GET /organizer/bank/lookup - auto-detect bank from account number across top banks
+  router.get('/bank/lookup', async (req, res) => {
+    try {
+      const { account_number } = req.query;
+      if (!account_number || String(account_number).trim().length !== 10) {
+        return res.status(400).json({ ok: false, message: 'A 10-digit account number is required' });
+      }
+      const { lookupAccountByNumber } = require('../services/paystackSubaccountService.cjs');
+      const result = await lookupAccountByNumber(account_number);
+      return res.json(result);
+    } catch (error) {
+      console.error('Bank lookup error:', error);
+      return res.json({ ok: true, found: false });
+    }
+  });
+
+  // POST /organizer/payout-account - save payout bank account (dedicated endpoint for Wallet)
+  router.post('/payout-account', async (req, res) => {
+    try {
+      if (!req.auth || !req.auth.isAuthenticated) {
+        return res.status(401).json({ ok: false, error: 'unauthenticated', message: 'Authentication required.' });
+      }
+
+      const { ensureUsersSchema } = require('../db/ensureUsersSchema.cjs');
+      await ensureUsersSchema();
+
+      const { bank_code, account_number, bank_name } = req.body;
+      const userId = req.auth.user.id;
+      const { findAuthUserById } = require('../models/authUserModel.cjs');
+      const currentUser = await findAuthUserById(userId);
+
+      const alreadyHasSubaccount = Boolean(currentUser.paystack_subaccount_code && currentUser.account_number);
+      if (alreadyHasSubaccount) {
+        return res.status(403).json({
+          ok: false,
+          error: 'payout_locked',
+          message: 'Your payout bank account is already locked. Only an administrator can change it.',
+        });
+      }
+
+      const { syncOrganizerSubaccount } = require('../services/paystackSubaccountService.cjs');
+      const syncResult = await syncOrganizerSubaccount(currentUser, { bank_code, account_number, bank_name });
+      if (!syncResult.ok) {
+        return res.status(400).json({
+          ok: false,
+          error: 'subaccount_error',
+          message: syncResult.error,
+        });
+      }
+
+      const updated = await findAuthUserById(userId);
+      return res.json({
+        ok: true,
+        message: 'Payout account linked successfully',
+        payout_account: {
+          bank_name: updated.bank_name || '',
+          bank_code: updated.bank_code || '',
+          account_number: updated.account_number || '',
+          account_name: updated.account_name || '',
+          paystack_subaccount_code: updated.paystack_subaccount_code || '',
+          payout_locked: true,
+        }
+      });
+    } catch (error) {
+      console.error('Save payout account error:', error);
+      return res.status(500).json({ ok: false, error: 'Failed to save payout account' });
+    }
+  });
+
   // GET /organizer/settings - settings data
   router.get('/settings', async (req, res) => {
     try {
