@@ -40,16 +40,32 @@ async function getOrganizerStats(userId) {
     totalRevenue = Number(orderRows[0]?.revenue || 0);
   }
 
-  // Calculate wallet balance (only money 2DAWN actually holds for the organizer;
-  // orders settled via Paystack subaccount split have already paid the organizer directly,
-  // matching JMB's PaystackController::settle logic).
-  // Platform fee is 7% + NGN 150 (15000 kobo) per ticket.
+  // Calculate Current Balance:
+  // With Paystack Split, ticket sales settle directly to the organizer's bank account.
+  // Current Balance is 0 on normal days and only holds funds that have not been credited
+  // immediately by Paystack (such as sales during the current weekend before Monday settlement,
+  // or orders paid before a split subaccount was linked).
   let heldNetKobo = 0;
   let splitSettledKobo = 0;
   let totalServiceFeeKobo = 0;
+
+  // Determine if today is a weekend (Saturday = 6, Sunday = 0) and find the start of this weekend
+  const now = new Date();
+  const dayOfWeek = now.getDay();
+  const isCurrentlyWeekend = dayOfWeek === 0 || dayOfWeek === 6;
+  let currentWeekendStartMs = 0;
+  if (isCurrentlyWeekend) {
+    const saturdayStart = new Date(now);
+    if (dayOfWeek === 0) {
+      saturdayStart.setDate(now.getDate() - 1);
+    }
+    saturdayStart.setHours(0, 0, 0, 0);
+    currentWeekendStartMs = saturdayStart.getTime();
+  }
+
   if (totalEvents > 0) {
     const orderRows = await query(`
-      SELECT amount, quantity, service_fee, organizer_payout, used_split FROM orders 
+      SELECT amount, quantity, service_fee, organizer_payout, used_split, created_at FROM orders 
       WHERE event_id IN (SELECT id FROM events WHERE user_id = ? AND (deleted_at IS NULL OR deleted_at = '')) AND status IN ('paid', 'used')
     `, [id]);
 
@@ -64,7 +80,10 @@ async function getOrganizerStats(userId) {
       const netKobo = recordedPayout > 0 ? recordedPayout : Math.max(0, amt - fee);
 
       totalServiceFeeKobo += fee;
-      if (row.used_split) {
+      const createdAtMs = row.created_at ? new Date(row.created_at).getTime() : 0;
+      const isUnsettledWeekendOrder = isCurrentlyWeekend && createdAtMs >= currentWeekendStartMs;
+
+      if (row.used_split && !isUnsettledWeekendOrder) {
         splitSettledKobo += netKobo;
       } else {
         heldNetKobo += netKobo;
@@ -72,25 +91,20 @@ async function getOrganizerStats(userId) {
     }
   }
 
-  // Get withdrawals sum
+  // Subtract any past approved withdrawals for non-split legacy orders
   let approvedWithdrawals = 0;
-  let pendingWithdrawals = 0;
   try {
     const wRows = await query(`
-      SELECT 
-        COALESCE(SUM(CASE WHEN status = 'approved' THEN amount ELSE 0 END), 0) as approved,
-        COALESCE(SUM(CASE WHEN status = 'pending' THEN amount ELSE 0 END), 0) as pending
+      SELECT COALESCE(SUM(CASE WHEN status = 'approved' THEN amount ELSE 0 END), 0) as approved
       FROM withdrawals
       WHERE user_id = ?
     `, [id]);
     approvedWithdrawals = Number(wRows[0]?.approved || 0);
-    pendingWithdrawals = Number(wRows[0]?.pending || 0);
   } catch (err) {
     console.error('Failed to fetch withdrawals sum:', err);
   }
 
-  const walletBalance = Math.max(0, (heldNetKobo / 100) - approvedWithdrawals - pendingWithdrawals);
-  const availableForWithdrawal = walletBalance;
+  const walletBalance = Math.max(0, (heldNetKobo / 100) - approvedWithdrawals);
 
   // Revenue Statistics (Monthly for the current year)
   const revenueStats = [];
@@ -127,8 +141,6 @@ async function getOrganizerStats(userId) {
     total_tickets_sold: totalTicketsSold,
     total_revenue: totalRevenue,
     wallet_balance: walletBalance,
-    available_for_withdrawal: availableForWithdrawal,
-    pending_withdrawals: pendingWithdrawals,
     split_settled: splitSettledKobo / 100,
     net_earnings: (heldNetKobo + splitSettledKobo) / 100,
     total_service_fees: totalServiceFeeKobo / 100,

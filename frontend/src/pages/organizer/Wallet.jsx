@@ -5,7 +5,6 @@ import { Landmark, Loader2, ShieldCheck, Lock, CheckCircle, AlertCircle } from '
 function OrganizerWallet() {
   const [wallet, setWallet] = useState({
     balance: 0,
-    available_for_withdrawal: 0,
     split_settled: 0,
     net_earnings: 0,
     total_revenue: 0,
@@ -173,58 +172,33 @@ function OrganizerWallet() {
         </div>
       )}
 
-      {/* Earnings & Split Summary Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
-        {/* Net Organizer Earnings */}
-        <div className="bg-white rounded-3xl p-6 shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-purple-200 flex flex-col justify-between">
+      {/* Current Balance Card Only */}
+      <div className="mb-10">
+        <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-purple-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <p className="text-sm font-bold text-gray-500 uppercase tracking-widest mb-2">Total Net Earnings</p>
-            <div className="flex items-baseline gap-1">
-              <span className="text-2xl font-black text-emerald-600">₦</span>
-              <p className="text-4xl font-black text-emerald-600">{(wallet.net_earnings || 0).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
-            </div>
-          </div>
-          <p className="text-xs text-gray-400 mt-4 font-medium">Your share after 2DAWN fee (7% + ₦150/ticket)</p>
-        </div>
-
-        {/* Gross Ticket Sales */}
-        <div className="bg-white rounded-3xl p-6 shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-purple-200 flex flex-col justify-between">
-          <div>
-            <p className="text-sm font-bold text-gray-500 uppercase tracking-widest mb-2">Gross Ticket Volume</p>
+            <p className="text-sm font-bold text-gray-500 uppercase tracking-widest mb-2">Current Balance</p>
             <div className="flex items-baseline gap-1">
               <span className="text-2xl font-black text-gray-900">₦</span>
-              <p className="text-4xl font-black text-gray-900">{(wallet.total_revenue || 0).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+              <p className="text-4xl font-black text-gray-900">
+                {(wallet.balance || 0).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              </p>
             </div>
+            <p className="text-xs text-gray-400 mt-3 font-medium">
+              After 2DAWN fees (7% + ₦150/ticket) — ticket sales settle directly to your bank account via Paystack Split; this balance only holds funds on days Paystack does not credit immediately (such as weekends).
+            </p>
           </div>
-          <p className="text-xs text-gray-400 mt-4 font-medium">Total paid by ticket buyers</p>
-        </div>
-
-        {/* Settlement Mode */}
-        <div className="bg-white rounded-3xl p-6 shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-purple-200 flex flex-col justify-between">
-          <div>
-            <p className="text-sm font-bold text-gray-500 uppercase tracking-widest mb-2">Paystack Split Status</p>
+          <div className="shrink-0">
             {payoutAccount.paystack_subaccount_code ? (
-              <div>
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
-                  <ShieldCheck className="w-4 h-4" />
-                  Active Direct Split
-                </span>
-                <p className="text-xs font-mono text-gray-500 mt-2">
-                  Subaccount: <strong>{payoutAccount.paystack_subaccount_code}</strong>
-                </p>
-              </div>
+              <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
+                <ShieldCheck className="w-4 h-4" />
+                Active Direct Split ({payoutAccount.paystack_subaccount_code})
+              </span>
             ) : (
-              <div>
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">
-                  Setup Required Below
-                </span>
-                <p className="text-xs text-gray-500 mt-2">
-                  Link your bank account below to receive automatic Paystack split settlements.
-                </p>
-              </div>
+              <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800">
+                Split Account Setup Required Below
+              </span>
             )}
           </div>
-          <p className="text-xs text-gray-400 mt-4 font-medium">Automatic bank settlement on every sale</p>
         </div>
       </div>
 

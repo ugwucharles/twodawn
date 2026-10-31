@@ -54,7 +54,7 @@ function OrganizerDashboard() {
   const totalEvents = stats?.stats?.total_events || 0;
   const upcomingEvents = stats?.stats?.upcoming_events || 0;
   const totalTicketsSold = stats?.stats?.total_tickets_sold || 0;
-  const netEarnings = stats?.stats?.net_earnings ?? stats?.stats?.wallet_balance ?? 0;
+  const walletBalance = stats?.stats?.wallet_balance || 0;
   const totalRevenue = stats?.stats?.total_revenue || 0;
   const events = stats?.events || [];
   const recentOrders = stats?.recent_orders || [];
@@ -94,13 +94,13 @@ function OrganizerDashboard() {
           </div>
         </div>
 
-        {/* Net Earnings (Direct Split) */}
+        {/* Current Balance */}
         <Link to="/organizer/wallet" className="bg-white rounded-3xl p-6 shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-purple-200 flex flex-col justify-between min-h-[140px] hover:shadow-md transition-shadow cursor-pointer">
           <div>
-            <p className="text-sm font-medium text-gray-500 mb-2">Net Payouts</p>
+            <p className="text-sm font-medium text-gray-500 mb-2">Current Balance</p>
             <div className="flex items-baseline gap-1">
               <span className="text-xl font-bold text-gray-900">₦</span>
-              <p className="text-3xl font-bold text-gray-900">{netEarnings.toFixed(2)}</p>
+              <p className="text-3xl font-bold text-gray-900">{walletBalance.toFixed(2)}</p>
             </div>
           </div>
           <div className="mt-4">
