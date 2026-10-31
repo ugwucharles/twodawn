@@ -351,16 +351,24 @@ function createOrganizerRouter() {
     }
   });
 
-  // GET /organizer/wallet - wallet data
+  // GET /organizer/wallet - wallet & split payout data
   router.get('/wallet', async (req, res) => {
     try {
       if (!req.auth || !req.auth.isAuthenticated) {
         return res.status(401).json({ ok: false, error: 'unauthenticated', message: 'Authentication required.' });
       }
 
+      const { ensureUsersSchema } = require('../db/ensureUsersSchema.cjs');
+      await ensureUsersSchema();
+
       const userId = req.auth.user.id;
-      const { getOrganizerStats } = require('../models/organizerModel.cjs');
-      const stats = await getOrganizerStats(userId);
+      const { getOrganizerStats, getOrganizerOrders } = require('../models/organizerModel.cjs');
+      const { findAuthUserById } = require('../models/authUserModel.cjs');
+      const [stats, user, recentOrders] = await Promise.all([
+        getOrganizerStats(userId),
+        findAuthUserById(userId),
+        getOrganizerOrders(userId, { limit: 50, offset: 0 }),
+      ]);
       const withdrawals = await query(`
         SELECT * FROM withdrawals
         WHERE user_id = ?
@@ -372,8 +380,21 @@ function createOrganizerRouter() {
         wallet: {
           balance: stats.wallet_balance || 0,
           available_for_withdrawal: stats.available_for_withdrawal || 0,
-          pending_withdrawals: stats.pending_withdrawals || 0
+          pending_withdrawals: stats.pending_withdrawals || 0,
+          split_settled: stats.split_settled || 0,
+          net_earnings: stats.net_earnings || 0,
+          total_revenue: (stats.total_revenue || 0) / 100,
+          total_service_fees: stats.total_service_fees || 0,
         },
+        payout_account: {
+          bank_name: user?.bank_name || '',
+          bank_code: user?.bank_code || '',
+          account_number: user?.account_number || '',
+          account_name: user?.account_name || '',
+          paystack_subaccount_code: user?.paystack_subaccount_code || '',
+          payout_locked: Boolean(user?.paystack_subaccount_code && user?.account_number),
+        },
+        transactions: recentOrders.filter(o => o.status === 'paid' || o.status === 'used' || o.status === 'confirmed'),
         withdrawals: withdrawals || []
       });
     } catch (error) {
@@ -382,53 +403,13 @@ function createOrganizerRouter() {
     }
   });
 
-  // POST /organizer/wallet/withdraw - withdrawal request
+  // POST /organizer/wallet/withdraw - manual withdrawals disabled; payouts settle automatically via Paystack Split
   router.post('/wallet/withdraw', async (req, res) => {
-    try {
-      if (!req.auth || !req.auth.isAuthenticated) {
-        return res.status(401).json({ ok: false, error: 'unauthenticated', message: 'Authentication required.' });
-      }
-
-      const userId = req.auth.user.id;
-      let { amount, bank_name, account_number, account_name, bank_details, bank_code } = req.body;
-
-      if (bank_details && (!bank_name || !account_number || !account_name)) {
-        const parts = bank_details.split(',').map(p => p.trim());
-        account_name = parts[0] || '';
-        account_number = parts[1] || '';
-        bank_name = parts[2] || '';
-      }
-
-      if (!amount || !bank_name || !account_number || !account_name) {
-        return res.status(400).json({ ok: false, error: 'Missing required fields' });
-      }
-
-      const amountNumber = parseFloat(amount);
-      if (isNaN(amountNumber) || amountNumber <= 0) {
-        return res.status(400).json({ ok: false, error: 'validation', message: 'Amount must be greater than 0' });
-      }
-
-      const { getOrganizerStats } = require('../models/organizerModel.cjs');
-      const stats = await getOrganizerStats(userId);
-
-      if (amountNumber > stats.available_for_withdrawal) {
-        return res.status(400).json({ ok: false, error: 'insufficient_funds', message: 'Insufficient funds available for withdrawal' });
-      }
-
-      const now = new Date().toISOString();
-      await query(`
-        INSERT INTO withdrawals (user_id, amount, bank_name, bank_code, account_number, account_name, status, created_at, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, 'pending', ?, ?)
-      `, [userId, amountNumber, bank_name, bank_code || null, account_number, account_name, now, now]);
-
-      return res.json({
-        ok: true,
-        message: 'Withdrawal request submitted successfully'
-      });
-    } catch (error) {
-      console.error('Withdrawal error:', error);
-      return res.status(500).json({ ok: false, error: 'Failed to process withdrawal' });
-    }
+    return res.status(400).json({
+      ok: false,
+      error: 'split_enabled',
+      message: 'Manual withdrawal requests are disabled. All ticket sales are settled directly to your bank account via Paystack Split.',
+    });
   });
 
   // GET /organizer/bank/list - fetch NGN banks
@@ -501,6 +482,9 @@ function createOrganizerRouter() {
         return res.status(401).json({ ok: false, error: 'unauthenticated', message: 'Authentication required.' });
       }
 
+      const { ensureUsersSchema } = require('../db/ensureUsersSchema.cjs');
+      await ensureUsersSchema();
+
       const { findAuthUserById } = require('../models/authUserModel.cjs');
       const user = await findAuthUserById(req.auth.user.id);
 
@@ -513,7 +497,13 @@ function createOrganizerRouter() {
           instagram_handle: user.instagram_handle || '',
           whatsapp_number: user.whatsapp_number || '',
           twitter_handle: user.twitter_handle || '',
-          profile_picture: user.profile_picture || ''
+          profile_picture: user.profile_picture || '',
+          bank_name: user.bank_name || '',
+          bank_code: user.bank_code || '',
+          account_number: user.account_number || '',
+          account_name: user.account_name || '',
+          paystack_subaccount_code: user.paystack_subaccount_code || '',
+          payout_locked: Boolean(user.paystack_subaccount_code && user.account_number),
         }
       });
     } catch (error) {
@@ -529,8 +519,46 @@ function createOrganizerRouter() {
         return res.status(401).json({ ok: false, error: 'unauthenticated', message: 'Authentication required.' });
       }
 
-      const { instagram_handle, whatsapp_number, twitter_handle, name } = req.body;
+      const { ensureUsersSchema } = require('../db/ensureUsersSchema.cjs');
+      await ensureUsersSchema();
+
+      const { instagram_handle, whatsapp_number, twitter_handle, name, bank_code, account_number, bank_name } = req.body;
       const userId = req.auth.user.id;
+
+      const { findAuthUserById } = require('../models/authUserModel.cjs');
+      const currentUser = await findAuthUserById(userId);
+
+      // Organizer can set their payout bank account ONCE; after a Paystack subaccount is created,
+      // only an admin can change it.
+      const hasBankInput = (bank_code && String(bank_code).trim() !== '') || (account_number && String(account_number).trim() !== '');
+      const alreadyHasSubaccount = Boolean(currentUser.paystack_subaccount_code && currentUser.account_number);
+
+      if (hasBankInput) {
+        const tryingToChangeLockedAccount =
+          alreadyHasSubaccount &&
+          (String(bank_code || '').trim() !== String(currentUser.bank_code || '').trim() ||
+           String(account_number || '').trim() !== String(currentUser.account_number || '').trim());
+
+        if (tryingToChangeLockedAccount) {
+          return res.status(403).json({
+            ok: false,
+            error: 'payout_locked',
+            message: 'Your payout bank account is already linked to Paystack. Only an administrator can change it.',
+          });
+        }
+
+        if (!alreadyHasSubaccount) {
+          const { syncOrganizerSubaccount } = require('../services/paystackSubaccountService.cjs');
+          const syncResult = await syncOrganizerSubaccount(currentUser, { bank_code, account_number, bank_name });
+          if (!syncResult.ok) {
+            return res.status(400).json({
+              ok: false,
+              error: 'subaccount_error',
+              message: syncResult.error,
+            });
+          }
+        }
+      }
 
       await query(`
         UPDATE users 
@@ -540,7 +568,6 @@ function createOrganizerRouter() {
         WHERE id = ?
       `, [name || null, instagram_handle || null, whatsapp_number || null, twitter_handle || null, userId]);
 
-      const { findAuthUserById } = require('../models/authUserModel.cjs');
       const updated = await findAuthUserById(userId);
 
       return res.json({
@@ -553,7 +580,13 @@ function createOrganizerRouter() {
           instagram_handle: updated.instagram_handle || '',
           whatsapp_number: updated.whatsapp_number || '',
           twitter_handle: updated.twitter_handle || '',
-          profile_picture: updated.profile_picture || ''
+          profile_picture: updated.profile_picture || '',
+          bank_name: updated.bank_name || '',
+          bank_code: updated.bank_code || '',
+          account_number: updated.account_number || '',
+          account_name: updated.account_name || '',
+          paystack_subaccount_code: updated.paystack_subaccount_code || '',
+          payout_locked: Boolean(updated.paystack_subaccount_code && updated.account_number),
         }
       });
     } catch (error) {

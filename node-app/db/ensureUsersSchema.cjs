@@ -17,6 +17,11 @@ const USERS_TABLE_SQL = `
     twitter_handle TEXT,
     avatar_url TEXT,
     profile_picture TEXT,
+    bank_name TEXT,
+    bank_code TEXT,
+    account_number TEXT,
+    account_name TEXT,
+    paystack_subaccount_code TEXT,
     created_at TEXT,
     updated_at TEXT
   )
@@ -34,6 +39,11 @@ const COLUMN_MIGRATIONS = [
   { column: 'twitter_handle', sql: 'ALTER TABLE users ADD COLUMN twitter_handle TEXT' },
   { column: 'avatar_url', sql: 'ALTER TABLE users ADD COLUMN avatar_url TEXT' },
   { column: 'profile_picture', sql: 'ALTER TABLE users ADD COLUMN profile_picture TEXT' },
+  { column: 'bank_name', sql: 'ALTER TABLE users ADD COLUMN bank_name TEXT' },
+  { column: 'bank_code', sql: 'ALTER TABLE users ADD COLUMN bank_code TEXT' },
+  { column: 'account_number', sql: 'ALTER TABLE users ADD COLUMN account_number TEXT' },
+  { column: 'account_name', sql: 'ALTER TABLE users ADD COLUMN account_name TEXT' },
+  { column: 'paystack_subaccount_code', sql: 'ALTER TABLE users ADD COLUMN paystack_subaccount_code TEXT' },
   { column: 'created_at', sql: 'ALTER TABLE users ADD COLUMN created_at TEXT' },
   { column: 'updated_at', sql: 'ALTER TABLE users ADD COLUMN updated_at TEXT' },
 ];

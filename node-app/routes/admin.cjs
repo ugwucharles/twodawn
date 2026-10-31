@@ -204,9 +204,55 @@ function createAdminRouter() {
     }
   });
 
+  // GET /admin/bank/list - fetch NGN banks for admin payout management
+  router.get('/bank/list', async (req, res) => {
+    try {
+      const response = await fetch('https://api.paystack.co/bank?currency=NGN', {
+        headers: { Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY || ''}` }
+      });
+      const data = await response.json();
+      if (!data.status) {
+        return res.status(400).json({ ok: false, message: data.message || 'Failed to fetch banks' });
+      }
+      const banks = data.data.map(b => ({ name: b.name, code: b.code }));
+      return res.json({ ok: true, banks });
+    } catch (error) {
+      console.error('Admin fetch banks error:', error);
+      return res.status(500).json({ ok: false, message: 'Failed to retrieve banks' });
+    }
+  });
+
+  // GET /admin/bank/resolve - resolve bank account name for admin
+  router.get('/bank/resolve', async (req, res) => {
+    try {
+      const { account_number, bank_code } = req.query;
+      if (!account_number || !bank_code) {
+        return res.status(400).json({ ok: false, message: 'Account number and bank code are required' });
+      }
+      const url = `https://api.paystack.co/bank/resolve?account_number=${encodeURIComponent(account_number)}&bank_code=${encodeURIComponent(bank_code)}`;
+      const response = await fetch(url, {
+        headers: { Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY || ''}` }
+      });
+      const data = await response.json();
+      if (!data.status) {
+        return res.status(400).json({ ok: false, message: data.message || 'Could not resolve account name' });
+      }
+      return res.json({
+        ok: true,
+        account_name: data.data.account_name,
+        account_number: data.data.account_number
+      });
+    } catch (error) {
+      console.error('Admin resolve bank error:', error);
+      return res.status(500).json({ ok: false, message: 'Failed to resolve account' });
+    }
+  });
+
   // GET /admin/organizers - list organizers
   router.get('/organizers', async (req, res) => {
     try {
+      const { ensureUsersSchema } = require('../db/ensureUsersSchema.cjs');
+      await ensureUsersSchema();
       const limit = parseInt(req.query.limit || '50', 10);
       const offset = parseInt(req.query.offset || '0', 10);
       const organizers = await getOrganizers({ limit, offset });
@@ -232,14 +278,30 @@ function createAdminRouter() {
     }
   });
 
-  // PATCH /admin/organizers/:id - update organizer
+  // PATCH /admin/organizers/:id - update organizer (including Paystack subaccount payout details)
   router.patch('/organizers/:id', async (req, res) => {
     try {
+      const { ensureUsersSchema } = require('../db/ensureUsersSchema.cjs');
+      await ensureUsersSchema();
+
       const organizerId = parseInt(req.params.id, 10);
-      const organizer = await updateOrganizerStatus(organizerId, req.body);
-      if (!organizer) {
+      const existing = await getOrganizerDetails(organizerId);
+      if (!existing) {
         return res.status(404).json({ ok: false, error: 'Organizer not found' });
       }
+
+      const { bank_code, account_number, bank_name } = req.body || {};
+      const hasBankInput = (bank_code && String(bank_code).trim() !== '') || (account_number && String(account_number).trim() !== '');
+
+      if (hasBankInput) {
+        const { syncOrganizerSubaccount } = require('../services/paystackSubaccountService.cjs');
+        const syncResult = await syncOrganizerSubaccount(existing, { bank_code, account_number, bank_name });
+        if (!syncResult.ok) {
+          return res.status(400).json({ ok: false, error: syncResult.error });
+        }
+      }
+
+      const organizer = await updateOrganizerStatus(organizerId, req.body);
       return res.json({ ok: true, organizer });
     } catch (error) {
       console.error('Update organizer error:', error);
@@ -250,7 +312,10 @@ function createAdminRouter() {
   // POST /admin/organizers - create organizer
   router.post('/organizers', async (req, res) => {
     try {
-      const { name, email, username, password } = req.body;
+      const { ensureUsersSchema } = require('../db/ensureUsersSchema.cjs');
+      await ensureUsersSchema();
+
+      const { name, email, username, password, bank_code, account_number, bank_name } = req.body;
       if (!name || !email || !username || !password) {
         return res.status(400).json({ ok: false, error: 'All fields are required' });
       }
@@ -264,12 +329,21 @@ function createAdminRouter() {
         VALUES (?, ?, ?, ?, 1, datetime('now'), datetime('now'))
       `, [name, email, username, hashedPassword]);
 
-      const newId = Number(result.lastInsertRowid);
+      const newId = Number(result.lastInsertRowid || result.insertId);
+      const { logActivity } = require('../models/adminModel.cjs');
       await logActivity('create_organizer', 'user', newId);
+
+      const hasBankInput = (bank_code && String(bank_code).trim() !== '') || (account_number && String(account_number).trim() !== '');
+      if (hasBankInput) {
+        const { syncOrganizerSubaccount } = require('../services/paystackSubaccountService.cjs');
+        await syncOrganizerSubaccount({ id: newId, name }, { bank_code, account_number, bank_name });
+      }
+
+      const createdOrganizer = await getOrganizerDetails(newId);
 
       return res.json({
         ok: true,
-        organizer: {
+        organizer: createdOrganizer || {
           id: newId,
           name,
           email,

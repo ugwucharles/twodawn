@@ -15,6 +15,11 @@ const AUTH_USER_SELECT = `
   twitter_handle,
   avatar_url,
   profile_picture,
+  bank_name,
+  bank_code,
+  account_number,
+  account_name,
+  paystack_subaccount_code,
   created_at,
   updated_at
 `;

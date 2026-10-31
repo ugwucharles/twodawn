@@ -376,6 +376,15 @@ function FindTickets() {
                             )}
                           </button>
 
+                          <a
+                            href={`${import.meta.env.VITE_API_URL || ''}/orders/${encodeURIComponent(t.paystack_reference)}/download`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-xs font-semibold text-emerald-300 transition"
+                          >
+                            <span>Download PDF</span>
+                          </a>
+
                           {t.event_slug && (
                             <Link
                               to={`/event/${t.event_slug}`}

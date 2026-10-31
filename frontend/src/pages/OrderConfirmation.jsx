@@ -136,7 +136,17 @@ function OrderConfirmation() {
                 </div>
               )}
 
-              <div className="mt-8 text-center">
+              <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
+                {order.status === 'paid' && (
+                  <a
+                    href={`${import.meta.env.VITE_API_URL || ''}/orders/${encodeURIComponent(order.paystack_reference)}/download`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="bg-gray-900 text-white px-8 py-3 rounded-lg font-medium hover:bg-gray-800"
+                  >
+                    Download PDF Ticket
+                  </a>
+                )}
                 <button
                   onClick={() => navigate('/')}
                   className="bg-[#8b5cf6] text-white px-8 py-3 rounded-lg font-medium hover:bg-[#7c3aed]"

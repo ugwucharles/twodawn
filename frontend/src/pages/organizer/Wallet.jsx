@@ -1,17 +1,38 @@
 import { useEffect, useState } from 'react';
 import api from '../../services/api';
-import { Wallet as WalletIcon, Loader2 } from 'lucide-react';
+import { Landmark, Loader2, ShieldCheck, Lock, CheckCircle, AlertCircle } from 'lucide-react';
 
 function OrganizerWallet() {
-  const [wallet, setWallet] = useState({ balance: 0, available_for_withdrawal: 0 });
-  const [withdrawals, setWithdrawals] = useState([]);
+  const [wallet, setWallet] = useState({
+    balance: 0,
+    available_for_withdrawal: 0,
+    split_settled: 0,
+    net_earnings: 0,
+    total_revenue: 0,
+    total_service_fees: 0,
+  });
+  const [payoutAccount, setPayoutAccount] = useState({
+    bank_name: '',
+    bank_code: '',
+    account_number: '',
+    account_name: '',
+    paystack_subaccount_code: '',
+    payout_locked: false,
+  });
+  const [transactions, setTransactions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [banks, setBanks] = useState([]);
-  const [withdrawalForm, setWithdrawalForm] = useState({ amount: '', bank_name: '', bank_code: '', account_number: '', account_name: '' });
+  const [bankForm, setBankForm] = useState({
+    bank_name: '',
+    bank_code: '',
+    account_number: '',
+    account_name: '',
+  });
   const [submitting, setSubmitting] = useState(false);
   const [resolvingAccount, setResolvingAccount] = useState(false);
   const [resolveError, setResolveError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
+  const [errorMessage, setErrorMessage] = useState('');
 
   useEffect(() => {
     fetchWalletData();
@@ -21,8 +42,16 @@ function OrganizerWallet() {
   const fetchWalletData = async () => {
     try {
       const response = await api.get('/organizer/wallet');
-      setWallet(response.data.wallet || { balance: 0, available_for_withdrawal: 0 });
-      setWithdrawals(response.data.withdrawals || []);
+      setWallet(response.data.wallet || {});
+      const pa = response.data.payout_account || {};
+      setPayoutAccount(pa);
+      setBankForm({
+        bank_name: pa.bank_name || '',
+        bank_code: pa.bank_code || '',
+        account_number: pa.account_number || '',
+        account_name: pa.account_name || '',
+      });
+      setTransactions(response.data.transactions || []);
       setLoading(false);
     } catch (err) {
       console.error('Failed to load wallet data', err);
@@ -46,152 +75,197 @@ function OrganizerWallet() {
     try {
       const response = await api.get(`/organizer/bank/resolve?account_number=${accountNum}&bank_code=${bankCode}`);
       if (response.data.ok) {
-        setWithdrawalForm(prev => ({
+        setBankForm(prev => ({
           ...prev,
-          account_name: response.data.account_name
+          account_name: response.data.account_name,
         }));
       } else {
         setResolveError('Could not verify account name');
-        setWithdrawalForm(prev => ({ ...prev, account_name: '' }));
+        setBankForm(prev => ({ ...prev, account_name: '' }));
       }
     } catch (err) {
       console.error('Failed to resolve bank account', err);
       setResolveError(err.response?.data?.message || 'Could not verify account name');
-      setWithdrawalForm(prev => ({ ...prev, account_name: '' }));
+      setBankForm(prev => ({ ...prev, account_name: '' }));
     } finally {
       setResolvingAccount(false);
     }
   };
 
   const handleBankChange = (e) => {
+    if (payoutAccount.payout_locked) return;
     const code = e.target.value;
     const selectedBank = banks.find(b => b.code === code);
     const bankName = selectedBank ? selectedBank.name : '';
-    setWithdrawalForm(prev => {
+    setBankForm(prev => {
       const updated = { ...prev, bank_code: code, bank_name: bankName, account_name: '' };
-      resolveAccount(prev.account_number, code);
+      if (prev.account_number.length === 10 && code) {
+        resolveAccount(prev.account_number, code);
+      }
       return updated;
     });
   };
 
   const handleAccountNumberChange = (e) => {
+    if (payoutAccount.payout_locked) return;
     const val = e.target.value.replace(/\D/g, '').substring(0, 10);
-    setWithdrawalForm(prev => {
+    setBankForm(prev => {
       const updated = { ...prev, account_number: val, account_name: '' };
-      if (val.length === 10) {
+      if (val.length === 10 && prev.bank_code) {
         resolveAccount(val, prev.bank_code);
       }
       return updated;
     });
   };
 
-  const handleWithdrawalSubmit = async (e) => {
+  const handleSaveSplitAccount = async (e) => {
     e.preventDefault();
-    if (!withdrawalForm.account_name) {
-      alert('Please resolve and verify your account details first.');
+    if (payoutAccount.payout_locked) return;
+    if (!bankForm.account_name) {
+      setErrorMessage('Please enter a valid 10-digit account number so Paystack can verify your account name.');
       return;
     }
     setSubmitting(true);
+    setErrorMessage('');
+    setSuccessMessage('');
     try {
-      await api.post('/organizer/wallet/withdraw', withdrawalForm);
-      setSuccessMessage('Withdrawal request submitted successfully!');
-      setWithdrawalForm({ amount: '', bank_name: '', bank_code: '', account_number: '', account_name: '' });
-      fetchWalletData();
-      setTimeout(() => setSuccessMessage(''), 5000);
+      await api.patch('/organizer/settings', {
+        bank_code: bankForm.bank_code,
+        bank_name: bankForm.bank_name,
+        account_number: bankForm.account_number,
+      });
+      setSuccessMessage('Paystack Split payout account linked! All future ticket purchases will settle directly to your bank account.');
+      await fetchWalletData();
+      setTimeout(() => setSuccessMessage(''), 6000);
     } catch (err) {
-      console.error('Failed to submit withdrawal', err);
-      alert('Failed to submit withdrawal request');
+      console.error('Failed to link payout account', err);
+      setErrorMessage(err.response?.data?.message || 'Failed to link payout account with Paystack.');
     } finally {
       setSubmitting(false);
     }
   };
 
   if (loading) {
-    return <div className="text-center py-12">Loading wallet...</div>;
+    return <div className="text-center py-12">Loading payouts &amp; transactions...</div>;
   }
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 animate-fade-in">
       {/* Header */}
       <div className="mb-10">
-        <h1 className="text-3xl font-black text-gray-900 tracking-tight">Wallet</h1>
-        <p className="text-gray-500 mt-1 font-medium">Manage your earnings and withdrawals</p>
+        <h1 className="text-3xl font-black text-gray-900 tracking-tight">Payouts &amp; Split Settlement</h1>
+        <p className="text-gray-500 mt-1 font-medium">
+          Ticket sales are split automatically at checkout via Paystack and sent directly to your bank account — no manual withdrawal requests needed.
+        </p>
       </div>
 
       {successMessage && (
-        <div className="mb-8 p-5 bg-green-50 text-green-700 rounded-2xl text-sm border border-green-200 font-medium">
+        <div className="mb-8 flex items-center gap-3 p-5 bg-green-50 text-green-700 rounded-2xl text-sm border border-green-200 font-medium">
+          <CheckCircle className="w-5 h-5 shrink-0" />
           {successMessage}
         </div>
       )}
 
-      {/* Wallet Balance Cards */}
+      {errorMessage && (
+        <div className="mb-8 flex items-center gap-3 p-5 bg-red-50 text-red-700 rounded-2xl text-sm border border-red-200 font-medium">
+          <AlertCircle className="w-5 h-5 shrink-0" />
+          {errorMessage}
+        </div>
+      )}
+
+      {/* Earnings & Split Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
-        {/* Current Balance */}
+        {/* Net Organizer Earnings */}
         <div className="bg-white rounded-3xl p-6 shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-purple-200 flex flex-col justify-between">
           <div>
-            <p className="text-sm font-bold text-gray-500 uppercase tracking-widest mb-2">Current Balance</p>
-            <div className="flex items-baseline gap-1">
-              <span className="text-2xl font-black text-gray-900">₦</span>
-              <p className="text-4xl font-black text-gray-900">{wallet.balance.toFixed(2)}</p>
-            </div>
-          </div>
-          <p className="text-xs text-gray-400 mt-4 font-medium">After 2DAWN fees</p>
-        </div>
-
-        {/* Pending Withdrawals */}
-        <div className="bg-white rounded-3xl p-6 shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-purple-200 flex flex-col justify-between">
-          <div>
-            <p className="text-sm font-bold text-gray-500 uppercase tracking-widest mb-2">Pending Withdrawals</p>
-            <div className="flex items-baseline gap-1">
-              <span className="text-2xl font-black text-yellow-600">₦</span>
-              <p className="text-4xl font-black text-yellow-600">{(wallet.pending_withdrawals || 0).toFixed(2)}</p>
-            </div>
-          </div>
-          <p className="text-xs text-gray-400 mt-4 font-medium">Awaiting approval</p>
-        </div>
-
-        {/* Available for Withdrawal */}
-        <div className="bg-white rounded-3xl p-6 shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-purple-200 flex flex-col justify-between">
-          <div>
-            <p className="text-sm font-bold text-gray-500 uppercase tracking-widest mb-2">Available for Withdrawal</p>
+            <p className="text-sm font-bold text-gray-500 uppercase tracking-widest mb-2">Total Net Earnings</p>
             <div className="flex items-baseline gap-1">
               <span className="text-2xl font-black text-emerald-600">₦</span>
-              <p className="text-4xl font-black text-emerald-600">{wallet.available_for_withdrawal.toFixed(2)}</p>
+              <p className="text-4xl font-black text-emerald-600">{(wallet.net_earnings || 0).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
             </div>
           </div>
-          <p className="text-xs text-gray-400 mt-4 font-medium">Net of pending requests</p>
+          <p className="text-xs text-gray-400 mt-4 font-medium">Your share after 2DAWN fee (7% + ₦150/ticket)</p>
+        </div>
+
+        {/* Gross Ticket Sales */}
+        <div className="bg-white rounded-3xl p-6 shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-purple-200 flex flex-col justify-between">
+          <div>
+            <p className="text-sm font-bold text-gray-500 uppercase tracking-widest mb-2">Gross Ticket Volume</p>
+            <div className="flex items-baseline gap-1">
+              <span className="text-2xl font-black text-gray-900">₦</span>
+              <p className="text-4xl font-black text-gray-900">{(wallet.total_revenue || 0).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+            </div>
+          </div>
+          <p className="text-xs text-gray-400 mt-4 font-medium">Total paid by ticket buyers</p>
+        </div>
+
+        {/* Settlement Mode */}
+        <div className="bg-white rounded-3xl p-6 shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-purple-200 flex flex-col justify-between">
+          <div>
+            <p className="text-sm font-bold text-gray-500 uppercase tracking-widest mb-2">Paystack Split Status</p>
+            {payoutAccount.paystack_subaccount_code ? (
+              <div>
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
+                  <ShieldCheck className="w-4 h-4" />
+                  Active Direct Split
+                </span>
+                <p className="text-xs font-mono text-gray-500 mt-2">
+                  Subaccount: <strong>{payoutAccount.paystack_subaccount_code}</strong>
+                </p>
+              </div>
+            ) : (
+              <div>
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">
+                  Setup Required Below
+                </span>
+                <p className="text-xs text-gray-500 mt-2">
+                  Link your bank account below to receive automatic Paystack split settlements.
+                </p>
+              </div>
+            )}
+          </div>
+          <p className="text-xs text-gray-400 mt-4 font-medium">Automatic bank settlement on every sale</p>
         </div>
       </div>
 
-      {/* Withdrawal Form */}
+      {/* Paystack Split Bank Account Card */}
       <div className="bg-white rounded-3xl p-8 shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-purple-200 mb-10">
-        <h2 className="text-xl font-black text-gray-900 mb-6">Request Withdrawal</h2>
-        
-        <form onSubmit={handleWithdrawalSubmit}>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6">
+          <div>
+            <h2 className="text-xl font-black text-gray-900 flex items-center gap-2">
+              <Landmark className="w-5 h-5 text-purple-600" />
+              Paystack Split Settlement Account
+            </h2>
+            <p className="text-sm text-gray-500 mt-1">
+              {payoutAccount.payout_locked
+                ? 'Your settlement bank account is verified and locked. Every ticket purchase is automatically split to this account by Paystack. Contact a 2DAWN admin if you ever need to change it.'
+                : 'Enter your bank account once to create your Paystack Split subaccount. Once saved, only a 2DAWN administrator can modify it.'}
+            </p>
+          </div>
+          {payoutAccount.payout_locked && (
+            <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-gray-100 text-gray-700 shrink-0">
+              <Lock className="w-3.5 h-3.5" />
+              Locked (Admin Only)
+            </span>
+          )}
+        </div>
+
+        <form onSubmit={handleSaveSplitAccount}>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div>
-              <label className="block text-sm font-bold text-gray-700 mb-2">Amount (₦)</label>
-              <input
-                type="number"
-                value={withdrawalForm.amount}
-                onChange={(e) => setWithdrawalForm({ ...withdrawalForm, amount: e.target.value })}
-                min="0.01"
-                max={wallet.available_for_withdrawal}
-                step="0.01"
-                className="w-full px-4 py-3 rounded-2xl border border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all"
-                placeholder="Enter amount"
-                required
-              />
-              <p className="text-xs text-gray-500 mt-1">Maximum: ₦{wallet.available_for_withdrawal.toFixed(2)}</p>
-            </div>
-            
-            <div className="space-y-4">
-              <div>
-                <label className="block text-sm font-bold text-gray-700 mb-1">Select Bank</label>
+              <label className="block text-sm font-bold text-gray-700 mb-1.5">Bank Name</label>
+              {payoutAccount.payout_locked ? (
+                <input
+                  type="text"
+                  value={bankForm.bank_name || bankForm.bank_code}
+                  readOnly
+                  className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 text-sm font-semibold text-gray-600 cursor-not-allowed"
+                />
+              ) : (
                 <select
-                  value={withdrawalForm.bank_code}
+                  value={bankForm.bank_code}
                   onChange={handleBankChange}
-                  className="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all text-sm bg-white"
+                  className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-all text-sm bg-white"
                   required
                 >
                   <option value="">-- Choose Bank --</option>
@@ -201,95 +275,123 @@ function OrganizerWallet() {
                     </option>
                   ))}
                 </select>
-              </div>
-              <div>
-                <label className="block text-sm font-bold text-gray-700 mb-1">Account Number (10 Digits)</label>
-                <input
-                  type="text"
-                  pattern="[0-9]{10}"
-                  value={withdrawalForm.account_number}
-                  onChange={handleAccountNumberChange}
-                  className="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all text-sm"
-                  placeholder="e.g. 0123456789"
-                  disabled={!withdrawalForm.bank_code}
-                  required
-                />
-              </div>
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label className="block text-sm font-bold text-gray-700">Account Name</label>
-                  {resolvingAccount && (
-                    <span className="flex items-center text-xs text-blue-600 font-medium">
-                      <Loader2 className="w-3 h-3 animate-spin mr-1" />
-                      Resolving...
-                    </span>
-                  )}
-                </div>
-                <input
-                  type="text"
-                  value={withdrawalForm.account_name}
-                  className={`w-full px-4 py-2.5 rounded-xl border transition-all text-sm font-semibold bg-gray-50 text-gray-700 cursor-not-allowed ${
-                    resolveError ? 'border-red-200 focus:border-red-500' : 'border-gray-200'
-                  }`}
-                  placeholder={resolvingAccount ? "Verifying..." : "Auto-resolved from bank details"}
-                  disabled
-                  required
-                />
-                {resolveError && (
-                  <p className="text-xs text-red-500 mt-1 font-semibold">{resolveError}</p>
-                )}
-                {withdrawalForm.account_name && !resolvingAccount && (
-                  <p className="text-xs text-green-600 mt-1 font-semibold">✓ Verified Account Name</p>
+              )}
+            </div>
+
+            <div>
+              <label className="block text-sm font-bold text-gray-700 mb-1.5">Account Number (10 Digits)</label>
+              <input
+                type="text"
+                pattern="[0-9]{10}"
+                value={bankForm.account_number}
+                onChange={handleAccountNumberChange}
+                readOnly={payoutAccount.payout_locked}
+                disabled={!payoutAccount.payout_locked && !bankForm.bank_code}
+                className={`w-full px-4 py-3 rounded-xl border border-gray-200 text-sm ${
+                  payoutAccount.payout_locked
+                    ? 'bg-gray-50 font-semibold text-gray-600 cursor-not-allowed'
+                    : 'bg-white focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-all'
+                }`}
+                placeholder="e.g. 0123456789"
+                required
+              />
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="block text-sm font-bold text-gray-700">Verified Account Name</label>
+                {resolvingAccount && (
+                  <span className="flex items-center text-xs text-purple-600 font-medium">
+                    <Loader2 className="w-3 h-3 animate-spin mr-1" />
+                    Verifying...
+                  </span>
                 )}
               </div>
+              <input
+                type="text"
+                value={bankForm.account_name}
+                className={`w-full px-4 py-3 rounded-xl border transition-all text-sm font-semibold bg-gray-50 text-gray-700 cursor-not-allowed ${
+                  resolveError ? 'border-red-200' : 'border-gray-200'
+                }`}
+                placeholder={resolvingAccount ? 'Verifying...' : 'Auto-verified by Paystack'}
+                disabled
+                required
+              />
+              {resolveError && (
+                <p className="text-xs text-red-500 mt-1 font-semibold">{resolveError}</p>
+              )}
+              {bankForm.account_name && !resolvingAccount && (
+                <p className="text-xs text-emerald-600 mt-1 font-semibold">✓ Verified by Paystack</p>
+              )}
             </div>
           </div>
-          <button
-            type="submit"
-            disabled={submitting}
-            className="mt-6 px-8 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-2xl shadow-lg shadow-emerald-200 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {submitting ? 'Submitting...' : 'Submit Withdrawal Request'}
-          </button>
+
+          {!payoutAccount.payout_locked && (
+            <button
+              type="submit"
+              disabled={submitting || resolvingAccount || !bankForm.account_name}
+              className="mt-6 px-8 py-3 bg-[#8b5cf6] hover:bg-[#7c3aed] text-white font-bold rounded-2xl shadow-lg shadow-purple-200 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {submitting ? 'Linking Paystack Subaccount...' : 'Save & Activate Split Account'}
+            </button>
+          )}
         </form>
       </div>
 
-      {/* Withdrawal History */}
+      {/* Ticket Sales & Split Transactions Table */}
       <div className="bg-white rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-purple-200 overflow-hidden">
         <div className="p-8 border-b border-gray-50">
-          <h2 className="text-xl font-black text-gray-900">Withdrawal History</h2>
+          <h2 className="text-xl font-black text-gray-900">Ticket Transactions &amp; Split Payouts</h2>
+          <p className="text-xs text-gray-500 mt-1">Every paid ticket order and the net amount settled to your account</p>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left">
             <thead>
               <tr className="text-[11px] font-black text-gray-400 uppercase tracking-widest border-b border-gray-50">
-                <th className="px-8 py-5">Date</th>
-                <th className="px-8 py-5">Amount</th>
-                <th className="px-8 py-5">Status</th>
+                <th className="px-6 py-5">Date</th>
+                <th className="px-6 py-5">Reference</th>
+                <th className="px-6 py-5">Event &amp; Buyer</th>
+                <th className="px-6 py-5">Gross Paid</th>
+                <th className="px-6 py-5">2DAWN Fee</th>
+                <th className="px-6 py-5">Your Net Payout</th>
+                <th className="px-6 py-5">Settlement</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-50">
-              {withdrawals.length > 0 ? (
-                withdrawals.map((withdrawal) => (
-                  <tr key={withdrawal.id} className="hover:bg-gray-50/50 transition-colors">
-                    <td className="px-8 py-6 text-sm font-semibold text-gray-500">
-                      {new Date(withdrawal.created_at).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' })}
+              {transactions.length > 0 ? (
+                transactions.map((txn) => (
+                  <tr key={txn.id} className="hover:bg-gray-50/50 transition-colors">
+                    <td className="px-6 py-5 text-xs font-semibold text-gray-500 whitespace-nowrap">
+                      {txn.created_at ? new Date(txn.created_at).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : ''}
                     </td>
-                    <td className="px-8 py-6 text-sm font-black text-gray-900">₦{withdrawal.amount.toFixed(2)}</td>
-                    <td className="px-8 py-6">
-                      {withdrawal.status === 'pending' && (
-                        <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-yellow-100 text-yellow-700">
-                          Pending
+                    <td className="px-6 py-5 text-xs font-mono font-bold text-gray-700">
+                      {txn.paystack_reference}
+                    </td>
+                    <td className="px-6 py-5">
+                      <div className="text-sm font-black text-gray-900">{txn.event_title || 'Event'}</div>
+                      <div className="text-xs text-gray-400 font-medium">{txn.buyer_name} ({txn.quantity}x)</div>
+                    </td>
+                    <td className="px-6 py-5 text-sm font-bold text-gray-900">
+                      ₦{((txn.amount || 0) / 100).toFixed(2)}
+                    </td>
+                    <td className="px-6 py-5 text-xs font-semibold text-gray-500">
+                      ₦{((txn.service_fee || 0) / 100).toFixed(2)}
+                    </td>
+                    <td className="px-6 py-5 text-sm font-black text-emerald-600">
+                      ₦{((txn.organizer_payout || 0) / 100).toFixed(2)}
+                    </td>
+                    <td className="px-6 py-5">
+                      {txn.used_split ? (
+                        <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">
+                          Direct Split
                         </span>
-                      )}
-                      {withdrawal.status === 'approved' && (
-                        <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-green-100 text-green-700">
-                          Approved
+                      ) : Number(txn.amount || 0) <= 0 ? (
+                        <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-gray-100 text-gray-600">
+                          Free Ticket
                         </span>
-                      )}
-                      {withdrawal.status === 'rejected' && (
-                        <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-red-100 text-red-700">
-                          Rejected
+                      ) : (
+                        <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-purple-100 text-purple-700">
+                          Paid
                         </span>
                       )}
                     </td>
@@ -297,7 +399,9 @@ function OrganizerWallet() {
                 ))
               ) : (
                 <tr>
-                  <td colSpan="3" className="px-8 py-20 text-center text-gray-400 font-medium italic">No withdrawal history yet.</td>
+                  <td colSpan="7" className="px-8 py-20 text-center text-gray-400 font-medium italic">
+                    No ticket transactions yet.
+                  </td>
                 </tr>
               )}
             </tbody>

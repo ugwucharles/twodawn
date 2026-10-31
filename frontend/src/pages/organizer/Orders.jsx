@@ -45,7 +45,8 @@ function Orders() {
                   <th className="px-8 py-5">Customer</th>
                   <th className="px-8 py-5">Referral</th>
                   <th className="px-8 py-5">Tickets</th>
-                  <th className="px-8 py-5">Amount</th>
+                  <th className="px-8 py-5">Gross Paid</th>
+                  <th className="px-8 py-5">Your Net</th>
                   <th className="px-8 py-5">Date</th>
                   <th className="px-8 py-5">Status</th>
                 </tr>
@@ -70,12 +71,13 @@ function Orders() {
                     </td>
                     <td className="px-8 py-6 text-sm font-black text-gray-900">{order.quantity}</td>
                     <td className="px-8 py-6 text-sm font-black text-gray-900">₦{((order.amount || 0) / 100).toFixed(2)}</td>
+                    <td className="px-8 py-6 text-sm font-black text-emerald-600">₦{((order.organizer_payout ?? order.amount ?? 0) / 100).toFixed(2)}</td>
                     <td className="px-8 py-6 text-sm font-semibold text-gray-500">
                       {order.created_at ? new Date(order.created_at).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : ''}
                     </td>
                     <td className="px-8 py-6">
                       <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-green-100 text-green-700">
-                        Paid
+                        {order.used_split ? 'Paid (Split)' : 'Paid'}
                       </span>
                     </td>
                   </tr>

@@ -225,6 +225,13 @@ function createCheckoutRouter() {
       }
 
       const finalAmount = isFreeTicketPromo ? 0 : quote.total_kobo;
+      const serviceFeeKobo = isFreeTicketPromo ? 0 : (quote.service_fee_kobo || 0);
+      const organizerPayoutKobo = isFreeTicketPromo ? 0 : (quote.organizer_payout_kobo || 0);
+
+      // Look up organizer's Paystack subaccount for split payment
+      const { getOrganizerSubaccountForEvent } = require('../services/paystackSubaccountService.cjs');
+      const subaccountCode = finalAmount > 0 ? await getOrganizerSubaccountForEvent(event) : null;
+      const usedSplit = Boolean(subaccountCode && finalAmount > serviceFeeKobo);
 
       // For zero-cost orders, check rate limiting
       if (finalAmount <= 0) {
@@ -264,6 +271,10 @@ function createCheckoutRouter() {
         paystack_reference: reference,
         created_ip: req.ip || req.connection.remoteAddress,
         referral_source: referral_source || null,
+        service_fee: serviceFeeKobo,
+        organizer_payout: organizerPayoutKobo,
+        used_split: usedSplit,
+        subaccount_code: subaccountCode,
       });
 
       // If zero cost, finalize immediately
@@ -284,7 +295,7 @@ function createCheckoutRouter() {
 
       // Initialize Paystack payment
       const callbackUrl = resolvePaystackCallbackUrl(req);
-      const authUrl = await initializePaystackPayment(order, callbackUrl);
+      const authUrl = await initializePaystackPayment(order, callbackUrl, event);
 
       if (isJsonRequest(req)) {
         return res.json({ ok: true, reference, authorization_url: authUrl });
@@ -334,12 +345,27 @@ function createCheckoutRouter() {
     }
   });
 
-  // POST /paystack/webhook - Paystack webhook
+  // POST /paystack/webhook - Paystack webhook (HMAC-SHA512 verified like JMB)
   router.post('/paystack/webhook', async (req, res) => {
     try {
-      const { event, data } = req.body;
+      const signature = req.headers['x-paystack-signature'];
+      const secret = process.env.PAYSTACK_SECRET_KEY;
+
+      if (secret && signature) {
+        const crypto = require('crypto');
+        const expected = crypto
+          .createHmac('sha512', secret)
+          .update(JSON.stringify(req.body))
+          .digest('hex');
+        if (expected !== signature) {
+          console.warn('⚠️ Paystack webhook: invalid signature');
+          return res.status(400).json({ ok: false, error: 'Invalid signature' });
+        }
+      }
+
+      const { event, data } = req.body || {};
       
-      if (event === 'charge.success') {
+      if (event === 'charge.success' && data?.reference) {
         const reference = data.reference;
         if (String(reference).startsWith('PR_')) await finalizeProductPayment(reference);
         else await finalizePayment(reference);
@@ -472,11 +498,34 @@ function createCheckoutRouter() {
     }
   });
 
-  // GET /orders/:reference/download - PDF download (proxied to Laravel for now)
+  // GET /orders/:reference/download - PDF ticket download
   router.get('/orders/:reference/download', async (req, res) => {
-    // PDF generation requires dompdf and other dependencies
-    // For now, proxy to Laravel to maintain functionality
-    return proxyRequest(req, res);
+    try {
+      await ensureOrdersSchema();
+      const reference = String(req.params.reference || '').trim();
+      const order = await findOrderByReference(reference);
+
+      if (!order || (order.status !== 'paid' && order.status !== 'confirmed' && order.status !== 'used')) {
+        return res.status(404).json({ ok: false, message: 'Paid ticket not found' });
+      }
+
+      const event = await findEventById(order.event_id);
+      if (!event) {
+        return res.status(404).json({ ok: false, message: 'Event not found' });
+      }
+
+      const { generateTicketPdfBuffer } = require('../services/ticketPdfService.cjs');
+      const pdfBuffer = await generateTicketPdfBuffer(order, event);
+      const filename = `2DAWN-Ticket-${order.ticket_code || order.paystack_reference}.pdf`;
+
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+      res.setHeader('Content-Length', pdfBuffer.length);
+      return res.send(pdfBuffer);
+    } catch (error) {
+      console.error('Ticket PDF download error:', error);
+      return res.status(500).json({ ok: false, message: 'Failed to generate ticket PDF' });
+    }
   });
 
   // POST /test-email - Send test email (for testing email configuration)

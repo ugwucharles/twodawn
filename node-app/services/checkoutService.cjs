@@ -9,18 +9,36 @@ const {
   sumPaidQuantityForEvent,
 } = require('../models/orderModel.cjs');
 const { sendTicketEmail } = require('./emailService.cjs');
+const { getOrganizerSubaccountForEvent } = require('./paystackSubaccountService.cjs');
+const { query } = require('../db/client.cjs');
 const crypto = require('crypto');
+
+// Platform fee constants: 7% + NGN 150 (15000 kobo) per ticket
+const FEE_PERCENT = 0.07;
+const FEE_FIXED_KOBO = 15000;
 
 function generateReference() {
   return 'PA_' + crypto.randomBytes(8).toString('hex');
 }
 
+/**
+ * Calculates pricing and platform service fee breakdown.
+ *
+ * Like JMB's ServiceFeeCalculator:
+ * - Platform service fee is always 7% + NGN 150 per paid ticket.
+ * - If pass_fees_to_buyer is true (attendee bears fee):
+ *     buyer pays subtotal + service_fee, organizer nets subtotal.
+ * - If pass_fees_to_buyer is false (organizer bears fee):
+ *     buyer pays subtotal, organizer nets subtotal - service_fee.
+ *     (Edge case: if service_fee >= subtotal, falls back to buyer paying fee so
+ *      organizer nets > 0 and Paystack accepts transaction_charge < amount.)
+ */
 function calculateQuote(event, quantity, selectedTicketType = null) {
   const now = new Date();
-  
+
   // Base/early-bird unit price or Custom Ticket Type
   let unitPrice = event.price ? Number(event.price) : 0;
-  
+
   if (selectedTicketType && Array.isArray(event.ticket_types)) {
     for (const type of event.ticket_types) {
       if (type.name && String(type.name).toLowerCase() === String(selectedTicketType).toLowerCase()) {
@@ -34,21 +52,36 @@ function calculateQuote(event, quantity, selectedTicketType = null) {
       unitPrice = Number(event.early_bird_price);
     }
   }
-  
+
   const subtotalKobo = Math.round(unitPrice * quantity * 100);
-  
-  // Fees (never add fees for free events)
-  let feesKobo = 0;
-  if (unitPrice > 0 && event.pass_fees_to_buyer) {
-    const perTicketFeeKobo = Math.round(unitPrice * 0.10 * 100) + 10000; // 10% + NGN 100
-    feesKobo = Math.max(0, perTicketFeeKobo * quantity);
+
+  if (subtotalKobo <= 0) {
+    return {
+      subtotal_kobo: 0,
+      fees_kobo: 0,
+      service_fee_kobo: 0,
+      organizer_payout_kobo: 0,
+      discount_kobo: 0,
+      total_kobo: 0,
+      unit_price_kobo: 0,
+    };
   }
-  
-  const totalKobo = Math.max(0, subtotalKobo + feesKobo);
-  
+
+  const perTicketFeeKobo = Math.round(unitPrice * FEE_PERCENT * 100) + FEE_FIXED_KOBO;
+  const serviceFeeKobo = Math.max(0, perTicketFeeKobo * quantity);
+
+  // If organizer bears fee but fee >= subtotal, fall back to buyer bearing fee
+  const passFeesToBuyer = Boolean(event.pass_fees_to_buyer) || serviceFeeKobo >= subtotalKobo;
+
+  const buyerVisibleFeeKobo = passFeesToBuyer ? serviceFeeKobo : 0;
+  const totalKobo = Math.max(0, subtotalKobo + buyerVisibleFeeKobo);
+  const organizerPayoutKobo = Math.max(0, totalKobo - serviceFeeKobo);
+
   return {
     subtotal_kobo: subtotalKobo,
-    fees_kobo: feesKobo,
+    fees_kobo: buyerVisibleFeeKobo,
+    service_fee_kobo: serviceFeeKobo,
+    organizer_payout_kobo: organizerPayoutKobo,
     discount_kobo: 0,
     total_kobo: totalKobo,
     unit_price_kobo: Math.round(unitPrice * 100),
@@ -56,45 +89,66 @@ function calculateQuote(event, quantity, selectedTicketType = null) {
 }
 
 async function validateCoupon(couponCode, eventId) {
-  // Simplified coupon validation - in production, query the coupons table
   if (!couponCode) return null;
-  
-  // This would be a database query in production
-  // For now, return null to indicate no valid coupon
   return null;
 }
 
-async function initializePaystackPayment(order, callbackUrl) {
+async function initializePaystackPayment(order, callbackUrl, event = null) {
   const secret = process.env.PAYSTACK_SECRET_KEY;
   if (!secret) {
     throw new Error('Paystack secret key not configured');
   }
-  
-  // Use environment variable if set, otherwise fallback to hardcoded Vercel URL
+
   const finalCallbackUrl = callbackUrl || 'https://api.twodawn.com.ng/paystack/callback';
-  
+
+  // Resolve organizer subaccount for split payment (like JMB's PaystackController)
+  const resolvedEvent = event || (order.event_id ? await findEventById(order.event_id) : null);
+  const subaccount = order.subaccount_code || (await getOrganizerSubaccountForEvent(resolvedEvent));
+
+  const payload = {
+    email: order.buyer_email,
+    amount: order.amount,
+    reference: order.paystack_reference,
+    callback_url: finalCallbackUrl,
+    currency: 'NGN',
+    metadata: {
+      event_id: order.event_id,
+      order_id: order.id,
+      service_fee: order.service_fee || 0,
+      organizer_payout: order.organizer_payout || 0,
+      buyer_name: order.buyer_name,
+      buyer_phone: order.buyer_phone,
+      quantity: order.quantity,
+      ticket_type: order.ticket_type,
+    },
+  };
+
+  // Paystack split: 2DAWN takes transaction_charge (service_fee in kobo),
+  // organizer's subaccount gets the rest, and bearer='account' means 2DAWN
+  // absorbs Paystack's own processing fee (same as JMB).
+  const serviceFeeKobo = Number(order.service_fee || 0);
+  if (subaccount && order.amount > serviceFeeKobo) {
+    payload.subaccount = subaccount;
+    payload.transaction_charge = serviceFeeKobo;
+    payload.bearer = 'account';
+  }
+
   const response = await fetch('https://api.paystack.co/transaction/initialize', {
     method: 'POST',
     headers: {
-      'Authorization': `Bearer ${secret}`,
+      Authorization: `Bearer ${secret}`,
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({
-      email: order.buyer_email,
-      amount: order.amount,
-      reference: order.paystack_reference,
-      callback_url: finalCallbackUrl,
-      currency: 'NGN',
-    }),
+    body: JSON.stringify(payload),
   });
-  
+
   const data = await response.json();
-  
+
   if (!response.ok || !data.status) {
     const paystackMessage = data?.message || 'Paystack initialization failed';
     throw new Error(paystackMessage);
   }
-  
+
   return data.data.authorization_url;
 }
 
@@ -103,20 +157,20 @@ async function verifyPaystackTransaction(reference) {
   if (!secret) {
     throw new Error('Paystack secret key not configured');
   }
-  
-  const response = await fetch(`https://api.paystack.co/transaction/verify/${reference}`, {
+
+  const response = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`, {
     method: 'GET',
     headers: {
-      'Authorization': `Bearer ${secret}`,
+      Authorization: `Bearer ${secret}`,
     },
   });
-  
+
   const data = await response.json();
-  
+
   if (!response.ok) {
     throw new Error('Paystack verification failed');
   }
-  
+
   return data.data;
 }
 
@@ -127,7 +181,6 @@ async function finalizePayment(reference) {
   }
 
   // Idempotency: if already paid, still try to send email in case it failed before
-  // (serverless functions can be killed mid-flight before email sends)
   if (order.status === 'paid' || order.status === 'confirmed') {
     try {
       const event = await findEventById(order.event_id);
@@ -145,35 +198,46 @@ async function finalizePayment(reference) {
     const paidAmount = transaction.amount; // in kobo
     const currency = transaction.currency;
 
-    // Only verify status and currency — don't block on amount mismatch
-    // (Paystack may charge slightly different due to rounding, or order.amount may be 0 for promo orders)
     if (status !== 'success' || currency !== 'NGN') {
       await updateOrderStatusByReference(reference, 'failed');
       return { success: false, error: `Payment verification failed: status=${status}, currency=${currency}` };
     }
 
-    // If order.amount is set but paid amount is significantly less, that's fraud
     if (order.amount > 0 && paidAmount < order.amount * 0.99) {
       console.error(`⚠️ Amount mismatch: expected ${order.amount} kobo, got ${paidAmount} kobo for ${reference}`);
       await updateOrderStatusByReference(reference, 'failed');
       return { success: false, error: 'Payment amount mismatch' };
     }
 
-    // Safely mark paid and reduce capacity without overselling
     await decrementEventCapacity(order.event_id, order.quantity);
 
     if (order.coupon_code) {
       await incrementCouponUses(order.coupon_code);
     }
 
-    const updatedOrder = await updateOrderStatusByReference(reference, 'paid');
+    // Record whether Paystack actually split this transaction to a subaccount
+    const hasPaystackSplit = Boolean(
+      (transaction.subaccount && transaction.subaccount.subaccount_code) ||
+      order.used_split
+    );
+    const subaccountCode =
+      (transaction.subaccount && transaction.subaccount.subaccount_code) ||
+      order.subaccount_code ||
+      null;
 
-    // Send ticket email — wrap in try/catch so a mail failure never blocks payment confirmation
+    await query(
+      `UPDATE orders SET status = 'paid', used_split = ?, subaccount_code = COALESCE(?, subaccount_code), updated_at = datetime('now') WHERE paystack_reference = ?`,
+      [hasPaystackSplit ? 1 : 0, subaccountCode, reference]
+    );
+
+    const updatedOrder = await findOrderByReference(reference);
+
+    // Send ticket email with PDF attachment — wrap in try/catch so a mail failure never blocks payment confirmation
     try {
       const event = await findEventById(order.event_id);
       if (event && updatedOrder.buyer_email) {
         await sendTicketEmail(updatedOrder, event);
-        console.log(`✉️ Ticket email sent for ${updatedOrder.buyer_email} (${reference})`);
+        console.log(`✉️ Ticket email with PDF sent for ${updatedOrder.buyer_email} (${reference})`);
       }
     } catch (mailError) {
       console.error(`⚠️ Failed to send ticket email for ${reference}:`, mailError.message);
@@ -197,12 +261,11 @@ async function finalizeZeroCostOrder(order) {
 
     const updatedOrder = await updateOrderStatusByReference(order.paystack_reference, 'paid');
 
-    // Send ticket email for free orders
     const event = await findEventById(order.event_id);
     if (event) {
       try {
         await sendTicketEmail(updatedOrder, event);
-        console.log(`✉️ Ticket email sent for free order ${updatedOrder.buyer_email} (${order.paystack_reference})`);
+        console.log(`✉️ Ticket email with PDF sent for free order ${updatedOrder.buyer_email} (${order.paystack_reference})`);
       } catch (mailError) {
         console.error(`⚠️ Failed to send ticket email for free order ${order.paystack_reference}:`, mailError.message);
       }
@@ -216,6 +279,8 @@ async function finalizeZeroCostOrder(order) {
 }
 
 module.exports = {
+  FEE_PERCENT,
+  FEE_FIXED_KOBO,
   generateReference,
   calculateQuote,
   validateCoupon,
@@ -223,5 +288,4 @@ module.exports = {
   verifyPaystackTransaction,
   finalizePayment,
   finalizeZeroCostOrder,
-  verifyPaystackTransaction,
 };

@@ -1,26 +1,35 @@
 import { useState, useEffect } from 'react';
 import api from '../../services/api';
-import { Users, Plus, Edit2, Trash2, Shield, Search, Mail, Calendar, DollarSign, X } from 'lucide-react';
+import { Users, Plus, Edit2, Trash2, Shield, Search, Landmark, Loader2, X } from 'lucide-react';
 
 function AdminOrganizers() {
   const [organizers, setOrganizers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
-  
+  const [banks, setBanks] = useState([]);
+
   // Modal states
   const [modalOpen, setModalOpen] = useState(false);
   const [editingOrganizer, setEditingOrganizer] = useState(null);
-  
+  const [resolvingBank, setResolvingBank] = useState(false);
+  const [bankError, setBankError] = useState('');
+  const [saving, setSaving] = useState(false);
+
   // Form states
   const [formData, setFormData] = useState({
     name: '',
     email: '',
     username: '',
     password: '',
+    bank_code: '',
+    bank_name: '',
+    account_number: '',
+    account_name: '',
   });
 
   useEffect(() => {
     fetchOrganizers();
+    fetchBanks();
   }, []);
 
   const fetchOrganizers = async () => {
@@ -32,6 +41,59 @@ function AdminOrganizers() {
       console.error('Failed to load organizers', err);
       setLoading(false);
     }
+  };
+
+  const fetchBanks = async () => {
+    try {
+      const response = await api.get('/ucc/bank/list');
+      setBanks(response.data.banks || []);
+    } catch (err) {
+      console.error('Failed to load bank list', err);
+    }
+  };
+
+  const resolveBankAccount = async (accountNum, bankCode) => {
+    if (!accountNum || accountNum.length !== 10 || !bankCode) return;
+    setResolvingBank(true);
+    setBankError('');
+    try {
+      const res = await api.get(`/ucc/bank/resolve?account_number=${accountNum}&bank_code=${bankCode}`);
+      if (res.data?.ok) {
+        setFormData(prev => ({ ...prev, account_name: res.data.account_name || '' }));
+      } else {
+        setBankError('Could not verify account name');
+        setFormData(prev => ({ ...prev, account_name: '' }));
+      }
+    } catch (err) {
+      setBankError(err.response?.data?.message || 'Could not verify account name');
+      setFormData(prev => ({ ...prev, account_name: '' }));
+    } finally {
+      setResolvingBank(false);
+    }
+  };
+
+  const handleBankChange = (e) => {
+    const code = e.target.value;
+    const selected = banks.find(b => b.code === code);
+    const bankName = selected ? selected.name : '';
+    setFormData(prev => {
+      const next = { ...prev, bank_code: code, bank_name: bankName, account_name: '' };
+      if (prev.account_number.length === 10 && code) {
+        resolveBankAccount(prev.account_number, code);
+      }
+      return next;
+    });
+  };
+
+  const handleAccountNumberChange = (e) => {
+    const digits = e.target.value.replace(/\D/g, '').slice(0, 10);
+    setFormData(prev => {
+      const next = { ...prev, account_number: digits, account_name: '' };
+      if (digits.length === 10 && prev.bank_code) {
+        resolveBankAccount(digits, prev.bank_code);
+      }
+      return next;
+    });
   };
 
   const handleDeleteOrganizer = async (organizerId) => {
@@ -49,34 +111,48 @@ function AdminOrganizers() {
 
   const openCreateModal = () => {
     setEditingOrganizer(null);
+    setBankError('');
     setFormData({
       name: '',
       email: '',
       username: '',
       password: '',
+      bank_code: '',
+      bank_name: '',
+      account_number: '',
+      account_name: '',
     });
     setModalOpen(true);
   };
 
   const openEditModal = (organizer) => {
     setEditingOrganizer(organizer);
+    setBankError('');
     setFormData({
       name: organizer.name || '',
       email: organizer.email || '',
       username: organizer.username || '',
       password: '',
+      bank_code: organizer.bank_code || '',
+      bank_name: organizer.bank_name || '',
+      account_number: organizer.account_number || '',
+      account_name: organizer.account_name || '',
     });
     setModalOpen(true);
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setSaving(true);
     try {
       if (editingOrganizer) {
         const payload = {
           name: formData.name,
           email: formData.email,
           username: formData.username,
+          bank_code: formData.bank_code,
+          bank_name: formData.bank_name,
+          account_number: formData.account_number,
         };
         const res = await api.patch(`/ucc/organizers/${editingOrganizer.id}`, payload);
         if (res.data.ok) {
@@ -93,6 +169,8 @@ function AdminOrganizers() {
     } catch (err) {
       console.error('Failed to save organizer', err);
       alert(err.response?.data?.error || 'Failed to save organizer');
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -124,7 +202,7 @@ function AdminOrganizers() {
             Promoter Registry
           </h1>
           <p className="text-zinc-400 text-xs sm:text-sm mt-1">
-            Verified organizers, event creators, and seller accounts on 2DAWN
+            Verified organizers, event creators, and Paystack split subaccounts on 2DAWN
           </p>
         </div>
         <button
@@ -168,16 +246,27 @@ function AdminOrganizers() {
                     {org.name?.slice(0, 2).toUpperCase() || 'OG'}
                   </div>
                   <div>
-                    <div className="flex items-center space-x-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <p className="text-base font-bold text-white group-hover:text-purple-300 transition-colors">{org.name}</p>
                       <span className="flex items-center space-x-1 px-2.5 py-0.5 rounded-full bg-purple-500/10 text-purple-400 text-[10px] border border-purple-500/20 font-mono font-bold uppercase tracking-wider">
                         <Shield className="w-2.5 h-2.5" />
                         <span>Verified</span>
                       </span>
+                      {org.paystack_subaccount_code && (
+                        <span className="flex items-center space-x-1 px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 text-[10px] border border-emerald-500/20 font-mono font-bold tracking-wider">
+                          <Landmark className="w-2.5 h-2.5" />
+                          <span>Split: {org.paystack_subaccount_code}</span>
+                        </span>
+                      )}
                     </div>
                     <p className="text-xs text-zinc-400 mt-1 font-mono">
                       @{org.username} • {org.email}
                     </p>
+                    {org.account_number && (
+                      <p className="text-[11px] text-zinc-500 mt-0.5 font-mono">
+                        Payout: {org.bank_name || org.bank_code} • {org.account_number} ({org.account_name})
+                      </p>
+                    )}
                     <div className="flex items-center gap-4 mt-3">
                       <span className="text-xs font-mono text-zinc-300 bg-zinc-900/80 px-2.5 py-1 rounded-xl border border-zinc-800">
                         Events: <strong className="text-white">{org.events_count || 0}</strong>
@@ -193,7 +282,7 @@ function AdminOrganizers() {
                   <button
                     onClick={() => openEditModal(org)}
                     className="p-2.5 text-zinc-400 hover:text-white hover:bg-zinc-800/80 rounded-xl transition-colors border border-zinc-800"
-                    title="Edit account"
+                    title="Edit account & payout bank"
                   >
                     <Edit2 className="w-4 h-4" />
                   </button>
@@ -218,14 +307,14 @@ function AdminOrganizers() {
 
       {/* Create / Edit Organizer Modal */}
       {modalOpen && (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4">
-          <div className="w-full max-w-lg bg-zinc-950 border border-zinc-800 rounded-3xl shadow-2xl p-8 space-y-6 relative overflow-hidden">
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4 overflow-y-auto">
+          <div className="w-full max-w-lg bg-zinc-950 border border-zinc-800 rounded-3xl shadow-2xl p-8 space-y-6 relative overflow-hidden my-8">
             <div className="flex items-center justify-between border-b border-zinc-800/80 pb-4">
               <div>
                 <h2 className="text-xl font-bold text-white">
                   {editingOrganizer ? 'Edit Promoter Account' : 'Register New Promoter'}
                 </h2>
-                <p className="text-xs text-zinc-500 font-mono mt-0.5">// UCC ACCOUNT CONTROLLER</p>
+                <p className="text-xs text-zinc-500 font-mono mt-0.5">// UCC ACCOUNT &amp; PAYSTACK SUBACCOUNT CONTROLLER</p>
               </div>
               <button 
                 onClick={() => setModalOpen(false)} 
@@ -294,6 +383,78 @@ function AdminOrganizers() {
                 </div>
               )}
 
+              {/* Paystack Payout Bank Details (Admin Override) */}
+              <div className="pt-4 border-t border-zinc-800/80 space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold font-mono text-purple-400 uppercase tracking-wider">
+                    Paystack Split Payout Account
+                  </span>
+                  {editingOrganizer?.paystack_subaccount_code && (
+                    <code className="text-[11px] font-mono text-emerald-400 bg-emerald-950/50 px-2 py-0.5 rounded border border-emerald-500/30">
+                      {editingOrganizer.paystack_subaccount_code}
+                    </code>
+                  )}
+                </div>
+                <p className="text-[11px] text-zinc-400">
+                  Verified with Paystack on save. Updating this updates the organizer&apos;s Paystack subaccount in place.
+                </p>
+
+                <div>
+                  <label className="block text-xs font-bold font-mono text-zinc-300 uppercase tracking-wider mb-1">
+                    Bank Name
+                  </label>
+                  <select
+                    value={formData.bank_code}
+                    onChange={handleBankChange}
+                    className="w-full px-4 py-3 bg-black/60 border border-zinc-700 rounded-2xl text-sm text-white focus:outline-none focus:border-purple-500 font-medium"
+                  >
+                    <option value="">-- Select Settlement Bank --</option>
+                    {banks.map((b, i) => (
+                      <option key={`${b.code}-${i}`} value={b.code}>
+                        {b.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold font-mono text-zinc-300 uppercase tracking-wider mb-1">
+                    Account Number (10 digits)
+                  </label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={10}
+                    value={formData.account_number}
+                    onChange={handleAccountNumberChange}
+                    placeholder="0123456789"
+                    className="w-full px-4 py-3 bg-black/60 border border-zinc-700 rounded-2xl text-sm text-white focus:outline-none focus:border-purple-500 font-medium"
+                  />
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-xs font-bold font-mono text-zinc-300 uppercase tracking-wider">
+                      Resolved Account Name
+                    </label>
+                    {resolvingBank && (
+                      <span className="flex items-center text-[11px] text-purple-400 font-mono">
+                        <Loader2 className="w-3 h-3 animate-spin mr-1" />
+                        Resolving...
+                      </span>
+                    )}
+                  </div>
+                  <input
+                    type="text"
+                    readOnly
+                    value={formData.account_name}
+                    placeholder="Auto-resolved via Paystack"
+                    className="w-full px-4 py-2.5 bg-zinc-900 border border-zinc-800 rounded-2xl text-xs font-mono text-emerald-400 cursor-not-allowed"
+                  />
+                  {bankError && <p className="text-xs text-rose-400 mt-1">{bankError}</p>}
+                </div>
+              </div>
+
               <div className="flex items-center justify-end space-x-3 pt-4 border-t border-zinc-800/80">
                 <button
                   type="button"
@@ -304,9 +465,10 @@ function AdminOrganizers() {
                 </button>
                 <button
                   type="submit"
-                  className="px-6 py-3 bg-[#7c3aed] hover:bg-[#6d28d9] text-white rounded-2xl text-xs font-bold uppercase tracking-wider transition-all shadow-lg shadow-purple-900/40"
+                  disabled={saving || resolvingBank}
+                  className="px-6 py-3 bg-[#7c3aed] hover:bg-[#6d28d9] disabled:opacity-50 text-white rounded-2xl text-xs font-bold uppercase tracking-wider transition-all shadow-lg shadow-purple-900/40"
                 >
-                  Save Promoter
+                  {saving ? 'Saving...' : 'Save Promoter'}
                 </button>
               </div>
             </form>
@@ -318,4 +480,3 @@ function AdminOrganizers() {
 }
 
 export default AdminOrganizers;
-

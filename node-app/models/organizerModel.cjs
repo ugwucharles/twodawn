@@ -40,21 +40,34 @@ async function getOrganizerStats(userId) {
     totalRevenue = Number(orderRows[0]?.revenue || 0);
   }
 
-  // Calculate wallet balance (total revenue minus 2DAWN fee)
-  // Assuming 2DAWN takes a 10% fee + NGN 100 per transaction
-  let twoDawnFee = 0;
+  // Calculate wallet balance (only money 2DAWN actually holds for the organizer;
+  // orders settled via Paystack subaccount split have already paid the organizer directly,
+  // matching JMB's PaystackController::settle logic).
+  // Platform fee is 7% + NGN 150 (15000 kobo) per ticket.
+  let heldNetKobo = 0;
+  let splitSettledKobo = 0;
+  let totalServiceFeeKobo = 0;
   if (totalEvents > 0) {
     const orderRows = await query(`
-      SELECT amount, quantity FROM orders 
+      SELECT amount, quantity, service_fee, organizer_payout, used_split FROM orders 
       WHERE event_id IN (SELECT id FROM events WHERE user_id = ? AND (deleted_at IS NULL OR deleted_at = '')) AND status IN ('paid', 'used')
     `, [id]);
 
     for (const row of orderRows) {
-      const amt = Number(row.amount);
+      const amt = Number(row.amount) || 0;
       const qty = Number(row.quantity) || 1;
-      if (amt > 0) {
-        const fee = (amt * 0.10) + (10000 * qty); // 10% + NGN 100 per ticket (in kobo)
-        twoDawnFee += fee;
+      if (amt <= 0) continue;
+
+      const recordedFee = Number(row.service_fee || 0);
+      const fee = recordedFee > 0 ? recordedFee : Math.round(amt * 0.07) + (15000 * qty);
+      const recordedPayout = Number(row.organizer_payout || 0);
+      const netKobo = recordedPayout > 0 ? recordedPayout : Math.max(0, amt - fee);
+
+      totalServiceFeeKobo += fee;
+      if (row.used_split) {
+        splitSettledKobo += netKobo;
+      } else {
+        heldNetKobo += netKobo;
       }
     }
   }
@@ -76,7 +89,7 @@ async function getOrganizerStats(userId) {
     console.error('Failed to fetch withdrawals sum:', err);
   }
 
-  const walletBalance = Math.max(0, ((totalRevenue - twoDawnFee) / 100) - approvedWithdrawals - pendingWithdrawals);
+  const walletBalance = Math.max(0, (heldNetKobo / 100) - approvedWithdrawals - pendingWithdrawals);
   const availableForWithdrawal = walletBalance;
 
   // Revenue Statistics (Monthly for the current year)
@@ -116,6 +129,9 @@ async function getOrganizerStats(userId) {
     wallet_balance: walletBalance,
     available_for_withdrawal: availableForWithdrawal,
     pending_withdrawals: pendingWithdrawals,
+    split_settled: splitSettledKobo / 100,
+    net_earnings: (heldNetKobo + splitSettledKobo) / 100,
+    total_service_fees: totalServiceFeeKobo / 100,
     revenue_stats: revenueStats,
     total_capacity: totalCapacity,
     left_tickets: leftTickets,
@@ -183,10 +199,19 @@ async function getOrganizerOrders(userId, page = {}) {
     LIMIT ? OFFSET ?
   `, [id, limit, offset]);
 
-  return rows.map(row => ({
-    ...row,
-    referral_source: row.referral_source || null
-  }));
+  return rows.map(row => {
+    const amt = Number(row.amount || 0);
+    const qty = Number(row.quantity || 1);
+    const fee = amt > 0 ? (Number(row.service_fee) > 0 ? Number(row.service_fee) : Math.round(amt * 0.07) + (15000 * qty)) : 0;
+    const payout = amt > 0 ? (Number(row.organizer_payout) > 0 ? Number(row.organizer_payout) : Math.max(0, amt - fee)) : 0;
+    return {
+      ...row,
+      service_fee: fee,
+      organizer_payout: payout,
+      used_split: Boolean(row.used_split),
+      referral_source: row.referral_source || null
+    };
+  });
 }
 
 module.exports = {

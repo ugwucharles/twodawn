@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { User, MessageCircle, AtSign, CheckCircle, AlertCircle, Lock, Camera, Upload, Mail } from 'lucide-react';
+import { User, MessageCircle, AtSign, CheckCircle, AlertCircle, Lock, Camera, Upload, Mail, Landmark, Loader2, ShieldCheck } from 'lucide-react';
 import api from '../../services/api';
 import useAuthStore from '../../store/authStore';
 
@@ -10,9 +10,18 @@ function OrganizerSettings() {
     whatsapp_number: '',
     twitter_handle: '',
     profile_picture: '',
+    bank_code: '',
+    bank_name: '',
+    account_number: '',
+    account_name: '',
   });
   const [username, setUsername] = useState('');
   const [accountEmail, setAccountEmail] = useState('');
+  const [subaccountCode, setSubaccountCode] = useState('');
+  const [payoutLocked, setPayoutLocked] = useState(false);
+  const [banks, setBanks] = useState([]);
+  const [resolvingBank, setResolvingBank] = useState(false);
+  const [bankError, setBankError] = useState('');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -21,6 +30,7 @@ function OrganizerSettings() {
 
   useEffect(() => {
     fetchSettings();
+    fetchBanks();
   }, []);
 
   const fetchSettings = async () => {
@@ -29,12 +39,18 @@ function OrganizerSettings() {
       const s = response.data.settings || {};
       setUsername(s.username || '');
       setAccountEmail(s.email || '');
+      setSubaccountCode(s.paystack_subaccount_code || '');
+      setPayoutLocked(Boolean(s.payout_locked));
       setFormData({
         name: s.name || '',
         instagram_handle: s.instagram_handle || '',
         whatsapp_number: s.whatsapp_number || '',
         twitter_handle: s.twitter_handle || '',
         profile_picture: s.profile_picture || '',
+        bank_code: s.bank_code || '',
+        bank_name: s.bank_name || '',
+        account_number: s.account_number || '',
+        account_name: s.account_name || '',
       });
     } catch (err) {
       console.error('Failed to load settings', err);
@@ -42,6 +58,61 @@ function OrganizerSettings() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const fetchBanks = async () => {
+    try {
+      const response = await api.get('/organizer/bank/list');
+      setBanks(response.data.banks || []);
+    } catch (err) {
+      console.error('Failed to load bank list', err);
+    }
+  };
+
+  const resolveBankAccount = async (accountNum, bankCode) => {
+    if (!accountNum || accountNum.length !== 10 || !bankCode) return;
+    setResolvingBank(true);
+    setBankError('');
+    try {
+      const res = await api.get(`/organizer/bank/resolve?account_number=${accountNum}&bank_code=${bankCode}`);
+      if (res.data?.ok) {
+        setFormData(prev => ({ ...prev, account_name: res.data.account_name || '' }));
+      } else {
+        setBankError('Could not verify account name');
+        setFormData(prev => ({ ...prev, account_name: '' }));
+      }
+    } catch (err) {
+      setBankError(err.response?.data?.message || 'Could not verify account name');
+      setFormData(prev => ({ ...prev, account_name: '' }));
+    } finally {
+      setResolvingBank(false);
+    }
+  };
+
+  const handleBankSelect = (e) => {
+    if (payoutLocked) return;
+    const code = e.target.value;
+    const selected = banks.find(b => b.code === code);
+    const bankName = selected ? selected.name : '';
+    setFormData(prev => {
+      const next = { ...prev, bank_code: code, bank_name: bankName, account_name: '' };
+      if (prev.account_number.length === 10 && code) {
+        resolveBankAccount(prev.account_number, code);
+      }
+      return next;
+    });
+  };
+
+  const handleAccountNumberInput = (e) => {
+    if (payoutLocked) return;
+    const digits = e.target.value.replace(/\D/g, '').slice(0, 10);
+    setFormData(prev => {
+      const next = { ...prev, account_number: digits, account_name: '' };
+      if (digits.length === 10 && prev.bank_code) {
+        resolveBankAccount(digits, prev.bank_code);
+      }
+      return next;
+    });
   };
 
   const handleChange = (field, value) => {
@@ -53,13 +124,11 @@ function OrganizerSettings() {
     const file = e.target.files[0];
     if (!file) return;
 
-    // Validate file type
     if (!file.type.startsWith('image/')) {
       setErrors(['Please select an image file.']);
       return;
     }
 
-    // Validate file size (max 5MB)
     if (file.size > 5 * 1024 * 1024) {
       setErrors(['Image must be less than 5MB.']);
       return;
@@ -69,10 +138,10 @@ function OrganizerSettings() {
     setErrors([]);
 
     try {
-      const formData = new FormData();
-      formData.append('profile_picture', file);
+      const uploadData = new FormData();
+      uploadData.append('profile_picture', file);
 
-      const response = await api.post('/organizer/settings/profile-picture', formData, {
+      const response = await api.post('/organizer/settings/profile-picture', uploadData, {
         headers: {
           'Content-Type': 'multipart/form-data',
         },
@@ -100,16 +169,33 @@ function OrganizerSettings() {
     setErrors([]);
     setSuccessMessage('');
     try {
-      const response = await api.patch('/organizer/settings', formData);
+      const payload = {
+        name: formData.name,
+        instagram_handle: formData.instagram_handle,
+        whatsapp_number: formData.whatsapp_number,
+        twitter_handle: formData.twitter_handle,
+      };
+      if (!payoutLocked && (formData.bank_code || formData.account_number)) {
+        payload.bank_code = formData.bank_code;
+        payload.bank_name = formData.bank_name;
+        payload.account_number = formData.account_number;
+      }
+
+      const response = await api.patch('/organizer/settings', payload);
       setSuccessMessage('Settings updated successfully!');
-      // Update form data with response
       const s = response.data.settings || {};
+      setSubaccountCode(s.paystack_subaccount_code || '');
+      setPayoutLocked(Boolean(s.payout_locked));
       setFormData({
         name: s.name || '',
         instagram_handle: s.instagram_handle || '',
         whatsapp_number: s.whatsapp_number || '',
         twitter_handle: s.twitter_handle || '',
         profile_picture: s.profile_picture || '',
+        bank_code: s.bank_code || '',
+        bank_name: s.bank_name || '',
+        account_number: s.account_number || '',
+        account_name: s.account_name || '',
       });
       const currentUser = useAuthStore.getState().user || {};
       useAuthStore.getState().setUser({
@@ -144,7 +230,7 @@ function OrganizerSettings() {
       {/* Header */}
       <div className="mb-8">
         <h1 className="text-2xl font-black text-gray-900">Organizer Settings</h1>
-        <p className="text-gray-500 text-sm mt-1">Manage your public profile and contact info</p>
+        <p className="text-gray-500 text-sm mt-1">Manage your public profile, contact info, and Paystack split payout account</p>
       </div>
 
       {/* Success */}
@@ -294,6 +380,116 @@ function OrganizerSettings() {
           </div>
         </div>
 
+        {/* Payout Bank Account (Paystack Subaccount Split) */}
+        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 space-y-5">
+          <div className="flex items-center justify-between pb-1 border-b border-gray-100">
+            <h2 className="text-sm font-bold text-gray-500 uppercase tracking-wider flex items-center gap-2">
+              <Landmark className="w-4 h-4 text-purple-500" />
+              Payout Bank Account (Paystack Split)
+            </h2>
+            {payoutLocked && (
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                <ShieldCheck className="w-3.5 h-3.5" />
+                Verified &amp; Locked
+              </span>
+            )}
+          </div>
+
+          <p className="text-sm text-gray-500">
+            {payoutLocked
+              ? 'Your bank account is linked to a Paystack Subaccount. Ticket sales split automatically to this account. To change your settlement bank, please contact a 2DAWN administrator.'
+              : 'Set your settlement bank account once. Paystack will verify your account name and create a subaccount so your share of every ticket sale is settled directly to your bank.'}
+          </p>
+
+          {subaccountCode && (
+            <div className="p-3 bg-purple-50/60 border border-purple-200 rounded-xl text-xs text-purple-900 flex items-center justify-between">
+              <span className="font-semibold">Paystack Subaccount Code:</span>
+              <code className="font-mono font-bold bg-white px-2.5 py-1 rounded border border-purple-200">{subaccountCode}</code>
+            </div>
+          )}
+
+          <div>
+            <label className="block text-sm font-semibold text-gray-700 mb-1.5">Bank Name</label>
+            {payoutLocked ? (
+              <div className="flex rounded-xl shadow-sm overflow-hidden border border-gray-200 bg-gray-50">
+                <input
+                  type="text"
+                  value={formData.bank_name || formData.bank_code}
+                  readOnly
+                  className="w-full px-4 py-3 bg-gray-50 text-gray-500 text-sm font-semibold cursor-not-allowed"
+                />
+                <span className="inline-flex items-center px-3 text-xs text-gray-400 bg-gray-50 border-l border-gray-200 whitespace-nowrap">
+                  <Lock className="w-4 h-4 mr-1" />
+                  Admin only
+                </span>
+              </div>
+            ) : (
+              <select
+                value={formData.bank_code}
+                onChange={handleBankSelect}
+                className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-purple-400 transition"
+              >
+                <option value="">-- Select Bank --</option>
+                {banks.map((b, i) => (
+                  <option key={`${b.code}-${i}`} value={b.code}>
+                    {b.name}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
+
+          <div>
+            <label className="block text-sm font-semibold text-gray-700 mb-1.5">Account Number (10 Digits)</label>
+            <div className="flex rounded-xl shadow-sm overflow-hidden border border-gray-200">
+              <input
+                type="text"
+                inputMode="numeric"
+                maxLength={10}
+                value={formData.account_number}
+                onChange={handleAccountNumberInput}
+                readOnly={payoutLocked}
+                disabled={!payoutLocked && !formData.bank_code}
+                placeholder="e.g. 0123456789"
+                className={`w-full px-4 py-3 text-sm ${
+                  payoutLocked
+                    ? 'bg-gray-50 text-gray-500 font-semibold cursor-not-allowed'
+                    : 'bg-white text-gray-900 focus:outline-none focus:ring-2 focus:ring-purple-400'
+                }`}
+              />
+              {payoutLocked && (
+                <span className="inline-flex items-center px-3 text-xs text-gray-400 bg-gray-50 border-l border-gray-200 whitespace-nowrap">
+                  <Lock className="w-4 h-4 mr-1" />
+                  Admin only
+                </span>
+              )}
+            </div>
+          </div>
+
+          <div>
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="block text-sm font-semibold text-gray-700">Verified Account Name</label>
+              {resolvingBank && (
+                <span className="flex items-center text-xs text-purple-600 font-medium">
+                  <Loader2 className="w-3.5 h-3.5 animate-spin mr-1" />
+                  Verifying with Paystack...
+                </span>
+              )}
+            </div>
+            <input
+              type="text"
+              value={formData.account_name}
+              readOnly
+              placeholder="Auto-filled from Paystack verification"
+              className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm font-semibold text-gray-700 cursor-not-allowed"
+            />
+            {bankError && <p className="text-xs text-red-600 mt-1.5 font-medium">{bankError}</p>}
+            {formData.account_name && !resolvingBank && !bankError && (
+              <p className="text-xs text-emerald-600 mt-1.5 font-semibold">✓ Verified by Paystack</p>
+            )}
+          </div>
+        </div>
+
         {/* Contact / Social Card */}
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 space-y-5">
           <h2 className="text-sm font-bold text-gray-500 uppercase tracking-wider pb-1 border-b border-gray-100">
@@ -377,7 +573,7 @@ function OrganizerSettings() {
           </a>
           <button
             type="submit"
-            disabled={saving}
+            disabled={saving || resolvingBank}
             className="flex-1 flex justify-center items-center py-3.5 px-6 bg-[#8b5cf6] rounded-xl text-sm font-bold text-white hover:bg-[#7c3aed] focus:outline-none transition disabled:opacity-50"
           >
             {saving ? (
