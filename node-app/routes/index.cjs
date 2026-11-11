@@ -10,9 +10,11 @@ const { createOrganizerRouter } = require('./organizer.cjs');
 const { createHostPanelRouter } = require('./hostPanel.cjs');
 const { createProductsRouter } = require('./products.cjs');
 const { createCourierRouter } = require('./courier.cjs');
+const { createCypherRouter } = require('./cypher.cjs');
 
 function registerRoutes(app) {
   app.use(createSystemRouter());
+  app.use(createCypherRouter());
   app.use(createEventsRouter());
   app.use(createSitemapRouter());
   app.use('/api/v1', createApiRouter());

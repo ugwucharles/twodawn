@@ -32,6 +32,7 @@ import Products from './pages/organizer/Products'
 import CreateProduct from './pages/organizer/CreateProduct'
 import Shop from './pages/Shop'
 import ProductDetail from './pages/ProductDetail'
+import EkoCypherRegistration from './pages/EkoCypherRegistration'
 import HostPanel from './pages/HostPanel'
 import Onboarding from './pages/Onboarding'
 import Debug from './pages/Debug'
@@ -70,6 +71,9 @@ function App() {
         <Route path="/events" element={<Events />} />
         <Route path="/events/recent" element={<Events recent={true} />} />
         <Route path="/find-tickets" element={<FindTickets />} />
+        <Route path="/eko-cypher" element={<Navigate to="/event/bars-and-bruises" replace />} />
+        <Route path="/bars-and-bruises" element={<Navigate to="/event/bars-and-bruises" replace />} />
+        <Route path="/events/19" element={<Navigate to="/event/bars-and-bruises" replace />} />
         <Route path="/event/:slug" element={<EventDetail />} />
         <Route path="/events/11" element={<Navigate to="/event/afterdarkhouseparty" replace />} />
         <Route path="/events/:id" element={<EventDetail />} />

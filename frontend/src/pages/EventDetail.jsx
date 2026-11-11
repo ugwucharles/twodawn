@@ -13,6 +13,7 @@ function EventDetail() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [showReferralModal, setShowReferralModal] = useState(false)
+  const [showGoogleFormModal, setShowGoogleFormModal] = useState(false)
   const [referrerInput, setReferrerInput] = useState('')
   const [referrerError, setReferrerError] = useState('')
 
@@ -34,7 +35,7 @@ function EventDetail() {
       if (response.event) {
         updateMetaTags(response.event)
       }
-      
+
       // Redirect to custom slug if event has one and we're using the ID URL
       if (response.event && response.event.use_custom_slug && response.event.slug && id && !slug) {
         window.location.href = `/event/${response.event.slug}`
@@ -182,22 +183,36 @@ function EventDetail() {
   const isSoldOut = event.capacity !== null && event.capacity <= 0
   const isEnded = event.ends_at ? new Date(event.ends_at) < new Date() : false
   const hasTicketTypes = event.ticket_types && event.ticket_types.length > 0
+  const isCypherEvent = event && (
+    event.slug === 'bars-and-bruises' || 
+    event.slug === 'eko-cypher' || 
+    String(event.id) === '19' ||
+    (event.title && event.title.toLowerCase().includes('bars & bruises'))
+  )
   
   // Prepare images for carousel
-  const carouselImages = []
-  if (eventImage) {
-    carouselImages.push(eventImage)
-  }
-  if (event.gallery) {
-    try {
-      const gallery = typeof event.gallery === 'string' ? JSON.parse(event.gallery) : event.gallery
-      if (Array.isArray(gallery)) {
-        carouselImages.push(...gallery)
+  let carouselImages = []
+  if (isCypherEvent) {
+    carouselImages = [
+      'https://res.cloudinary.com/drrqignqq/image/upload/v1794411645/events/wcjhtm8zwy0w8xasc6d7.jpg',
+      'https://res.cloudinary.com/drrqignqq/image/upload/v1794411649/events/zg7x3egz1r04tjahiafq.jpg'
+    ]
+  } else {
+    if (eventImage) {
+      carouselImages.push(eventImage)
+    }
+    if (event.gallery) {
+      try {
+        const gallery = typeof event.gallery === 'string' ? JSON.parse(event.gallery) : event.gallery
+        if (Array.isArray(gallery)) {
+          carouselImages.push(...gallery)
+        }
+      } catch (e) {
+        console.error('Error parsing gallery:', e)
       }
-    } catch (e) {
-      console.error('Error parsing gallery:', e)
     }
   }
+  carouselImages = Array.from(new Set(carouselImages.filter(Boolean)))
 
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col">
@@ -357,68 +372,107 @@ function EventDetail() {
                 </div>
               </div>
 
-              {/* Ticket Types */}
-              {hasTicketTypes ? (
-                <div className="bg-white border border-gray-100 rounded-2xl shadow-sm p-5">
-                  <h2 className="text-sm font-bold uppercase tracking-widest text-gray-400 mb-4">Tickets</h2>
-                  <div className="flex flex-col gap-3">
-                    {event.ticket_types.map((type, i) => (
-                      <div key={i} className="flex items-center justify-between py-3 border-b border-gray-50 last:border-0">
-                        <div>
-                          <p className="font-bold text-gray-900">{type.name}</p>
-                          {type.description && (
-                            <p className="text-xs text-gray-500 mt-0.5">{type.description}</p>
-                          )}
-                        </div>
-                        <span className="font-extrabold text-[#8b5cf6] text-lg">
-                          {Number(type.price) === 0 ? 'Free' : `₦${Number(type.price).toLocaleString()}`}
+              {/* Ticket / Registration Box */}
+              {isCypherEvent ? (
+                <>
+                  <div className="bg-gradient-to-br from-amber-500/10 via-orange-500/10 to-purple-500/10 border-2 border-orange-500/30 rounded-2xl p-5 shadow-sm">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <span className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase tracking-wider bg-orange-500/20 text-orange-600 border border-orange-500/30 mb-1.5">
+                          Winner Takes All
                         </span>
+                        <p className="text-3xl sm:text-4xl font-black text-gray-900 tracking-tight">
+                          ₦1,500,000
+                        </p>
+                        <p className="text-xs text-gray-500 font-semibold mt-1">
+                          Official Rap Cypher Battle • Free Registration
+                        </p>
                       </div>
-                    ))}
-                  </div>
-                </div>
-              ) : (
-                <div className="bg-white border border-gray-100 rounded-2xl shadow-sm p-5">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-xs font-bold uppercase tracking-widest text-gray-400 mb-1">Ticket Price</p>
-                      <p className="text-3xl font-extrabold text-[#8b5cf6]">{formatPrice(event)}</p>
+                      <div className="text-4xl sm:text-5xl">🥊</div>
                     </div>
-                    <div className="text-4xl">🎟️</div>
                   </div>
-                </div>
+
+                  {/* CTA Button */}
+                  <div>
+                    <button
+                      type="button"
+                      onClick={() => setShowGoogleFormModal(true)}
+                      className="w-full bg-gradient-to-r from-orange-500 via-amber-500 to-yellow-500 hover:from-orange-600 hover:to-amber-600 text-black py-4 rounded-2xl text-lg font-black uppercase tracking-wider text-center shadow-lg shadow-orange-500/20 hover:shadow-orange-500/40 transition-all duration-200 active:scale-95 cursor-pointer flex items-center justify-center gap-2"
+                    >
+                      <span>Register</span>
+                      <span className="text-xl">🎤</span>
+                    </button>
+                    <p className="text-center text-xs text-gray-400 mt-2">
+                      Free registration • Complete official cypher entry form
+                    </p>
+                  </div>
+                </>
+              ) : (
+                <>
+                  {/* Ticket Types */}
+                  {hasTicketTypes ? (
+                    <div className="bg-white border border-gray-100 rounded-2xl shadow-sm p-5">
+                      <h2 className="text-sm font-bold uppercase tracking-widest text-gray-400 mb-4">Tickets</h2>
+                      <div className="flex flex-col gap-3">
+                        {event.ticket_types.map((type, i) => (
+                          <div key={i} className="flex items-center justify-between py-3 border-b border-gray-50 last:border-0">
+                            <div>
+                              <p className="font-bold text-gray-900">{type.name}</p>
+                              {type.description && (
+                                <p className="text-xs text-gray-500 mt-0.5">{type.description}</p>
+                              )}
+                            </div>
+                            <span className="font-extrabold text-[#8b5cf6] text-lg">
+                              {Number(type.price) === 0 ? 'Free' : `₦${Number(type.price).toLocaleString()}`}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="bg-white border border-gray-100 rounded-2xl shadow-sm p-5">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="text-xs font-bold uppercase tracking-widest text-gray-400 mb-1">Ticket Price</p>
+                          <p className="text-3xl font-extrabold text-[#8b5cf6]">{formatPrice(event)}</p>
+                        </div>
+                        <div className="text-4xl">🎟️</div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Standard CTA Button */}
+                  <div>
+                    {isEnded ? (
+                      <button
+                        disabled
+                        className="w-full bg-gray-300 text-gray-500 py-4 rounded-2xl text-lg font-bold cursor-not-allowed"
+                      >
+                        Sales Closed
+                      </button>
+                    ) : isSoldOut ? (
+                      <button
+                        disabled
+                        className="w-full bg-gray-300 text-gray-500 py-4 rounded-2xl text-lg font-bold cursor-not-allowed"
+                      >
+                        Sold Out
+                      </button>
+                    ) : (
+                      <Link
+                        to={`/events/${event.id}/checkout`}
+                        onClick={handleGetTicketsClick}
+                        className="block w-full bg-[#8b5cf6] hover:bg-[#7c3aed] text-white py-4 rounded-2xl text-lg font-extrabold text-center shadow-lg shadow-purple-200 hover:shadow-purple-300 transition-all duration-200 active:scale-95"
+                      >
+                        Get Tickets
+                      </Link>
+                    )}
+                    <p className="text-center text-xs text-gray-400 mt-2">Secure checkout powered by Paystack</p>
+                  </div>
+                </>
               )}
 
-              {/* CTA Button */}
-              <div>
-                {isEnded ? (
-                  <button
-                    disabled
-                    className="w-full bg-gray-300 text-gray-500 py-4 rounded-2xl text-lg font-bold cursor-not-allowed"
-                  >
-                    Sales Closed
-                  </button>
-                ) : isSoldOut ? (
-                  <button
-                    disabled
-                    className="w-full bg-gray-300 text-gray-500 py-4 rounded-2xl text-lg font-bold cursor-not-allowed"
-                  >
-                    Sold Out
-                  </button>
-                ) : (
-                  <Link
-                    to={`/events/${event.id}/checkout`}
-                    onClick={handleGetTicketsClick}
-                    className="block w-full bg-[#8b5cf6] hover:bg-[#7c3aed] text-white py-4 rounded-2xl text-lg font-extrabold text-center shadow-lg shadow-purple-200 hover:shadow-purple-300 transition-all duration-200 active:scale-95"
-                  >
-                    Get Tickets
-                  </Link>
-                )}
-                <p className="text-center text-xs text-gray-400 mt-2">Secure checkout powered by Paystack</p>
-              </div>
-
               {/* Description / Must Know */}
-              {event.must_know && (
+              {!isCypherEvent && event.must_know && (
                 <div className="bg-purple-50 border border-purple-200 rounded-2xl shadow-sm p-5">
                   <h2 className="text-sm font-bold uppercase tracking-widest text-purple-700 mb-3">MUST KNOW!</h2>
                   <div
@@ -428,12 +482,23 @@ function EventDetail() {
                 </div>
               )}
 
-              {event.description && (
-                <div className="bg-white border border-gray-100 rounded-2xl shadow-sm p-5">
+              {(event.description || isCypherEvent) && (
+                <div className="bg-white border border-gray-100 rounded-2xl shadow-sm p-5 sm:p-6">
                   <h2 className="text-sm font-bold uppercase tracking-widest text-gray-400 mb-3">About this Event</h2>
                   <div
-                    className="text-gray-700 text-sm leading-relaxed prose prose-sm max-w-none"
-                    dangerouslySetInnerHTML={{ __html: event.description }}
+                    className="text-gray-700 text-sm sm:text-base leading-relaxed prose prose-sm max-w-none space-y-3"
+                    dangerouslySetInnerHTML={{
+                      __html: event.description || `
+                        <p><strong>ATTENTION RAPPERS: REPORT HERE! TIME TO SHOW FACE</strong></p>
+                        <p>Welcome to <strong>BARS &amp; BRUISES</strong>, the ultimate live rap battle experience by <strong>Eko Cypher</strong> in partnership with <strong>TBWA \\ The Disruption Company</strong>!</p>
+                        <p>This is your chance to showcase your lyrical skills, go head to head with other talented rappers, earn your place in the competition, and make your mark on rap culture. Think you’ve got bars strong enough to leave bruises? Step into the ring!</p>
+                        <p><strong>RAP YOUR WAY TO STARDOM. LET THE BARS FLY.</strong></p>
+                        <p><strong>🏆 WINNER TAKES ALL: ₦1,500,000</strong></p>
+                        <p>📍 <strong>EbonyLife Place, Victoria Island, Lagos</strong><br />
+                        📅 <strong>26.12.2026 (Boxing Day) • 6:00 PM</strong><br />
+                        📱 <strong>Instagram:</strong> @barsandbruises</p>
+                      `
+                    }}
                   />
                 </div>
               )}
@@ -472,6 +537,52 @@ function EventDetail() {
               >
                 Continue
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Google Form Modal for Eko Cypher Registration */}
+      {showGoogleFormModal && (
+        <div className="fixed inset-0 bg-black/85 backdrop-blur-sm flex items-center justify-center z-50 p-2 sm:p-4 animate-fade-in">
+          <div className="bg-[#0f0c18] border border-orange-500/40 rounded-2xl sm:rounded-3xl max-w-3xl w-full h-[92vh] flex flex-col overflow-hidden shadow-2xl shadow-orange-500/20">
+            {/* Header */}
+            <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 border-b border-white/10 bg-[#161126] shrink-0">
+              <div className="flex items-center gap-2.5">
+                <span className="w-2.5 h-2.5 rounded-full bg-orange-500 animate-pulse" />
+                <div>
+                  <h3 className="text-sm sm:text-base font-black uppercase tracking-wide text-white">
+                    EKO CYPHER: Bars &amp; Bruises
+                  </h3>
+                  <p className="text-[11px] text-orange-400 font-bold uppercase tracking-wider">
+                    Official Rapper Registration Form
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowGoogleFormModal(false)}
+                className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors text-base font-bold cursor-pointer"
+                aria-label="Close registration form"
+              >
+                ✕
+              </button>
+            </div>
+
+            {/* Google Form Iframe */}
+            <div className="flex-1 w-full h-full bg-white relative">
+              <iframe
+                src="https://docs.google.com/forms/d/e/1FAIpQLSdJGPTcAWMC37o7LFKB1O1YVfVZ_lqn-o9WLoKhR-KzSUJiTg/viewform?embedded=true"
+                width="100%"
+                height="100%"
+                frameBorder="0"
+                marginHeight="0"
+                marginWidth="0"
+                className="w-full h-full border-0"
+                title="Eko Cypher Registration Google Form"
+              >
+                Loading registration form…
+              </iframe>
             </div>
           </div>
         </div>

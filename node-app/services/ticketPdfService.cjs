@@ -88,7 +88,33 @@ async function generateTicketPdfBuffer(order, event) {
 
   let flyerBuffer = null;
   if (flyerUrl) {
-    flyerBuffer = await fetchImageBuffer(flyerUrl, 3500);
+    if (flyerUrl.startsWith('http')) {
+      flyerBuffer = await fetchImageBuffer(flyerUrl, 3500);
+    } else {
+      try {
+        const fs = require('fs');
+        const path = require('path');
+        const cleanPath = flyerUrl.replace(/^\//, '');
+        const localCandidates = [
+          path.resolve(__dirname, '../../frontend/public', cleanPath),
+          path.resolve(__dirname, '../public', cleanPath),
+          path.resolve(__dirname, '../../', cleanPath),
+        ];
+        for (const cand of localCandidates) {
+          if (fs.existsSync(cand)) {
+            flyerBuffer = fs.readFileSync(cand);
+            break;
+          }
+        }
+      } catch (_) {}
+    }
+  }
+
+  let regData = null;
+  if (order.registration_data) {
+    try {
+      regData = typeof order.registration_data === 'string' ? JSON.parse(order.registration_data) : order.registration_data;
+    } catch (_) {}
   }
 
   const eventTitle = String(event?.title || '2DAWN Event').trim();
@@ -167,24 +193,26 @@ async function generateTicketPdfBuffer(order, event) {
       doc.roundedRect(cardX + 1, cardY + 1, cardW - 2, heroH, 15).fill('#0f0b1e');
 
       // Top Masthead bar
+      const isContestant = Boolean(regData?.stage_name || ticketType.toLowerCase().includes('contestant') || ticketType.toLowerCase().includes('rapper'));
+
       doc
-        .fillColor('#a855f7')
+        .fillColor(isContestant ? '#f97316' : '#a855f7')
         .font('Helvetica-Bold')
         .fontSize(9)
         .text('2DAWN', cardX + 24, cardY + 18, { continued: true })
         .fillColor('#94a3b8')
         .font('Helvetica')
         .fontSize(9)
-        .text('  |  OFFICIAL EVENT PASS', { characterSpacing: 1 });
+        .text(isContestant ? '  |  OFFICIAL CONTESTANT PASS' : '  |  OFFICIAL EVENT PASS', { characterSpacing: 1 });
 
       // Verified Badge (top right)
-      const badgeW = 104;
-      doc.roundedRect(cardX + cardW - badgeW - 24, cardY + 14, badgeW, 20, 10).fill('#064e3b');
+      const badgeW = isContestant ? 120 : 104;
+      doc.roundedRect(cardX + cardW - badgeW - 24, cardY + 14, badgeW, 20, 10).fill(isContestant ? '#7c2d12' : '#064e3b');
       doc
-        .fillColor('#34d399')
+        .fillColor(isContestant ? '#fed7aa' : '#34d399')
         .font('Helvetica-Bold')
         .fontSize(8)
-        .text('VERIFIED PASS', cardX + cardW - badgeW - 24, cardY + 19, {
+        .text(isContestant ? 'RAPPER CONTESTANT' : 'VERIFIED PASS', cardX + cardW - badgeW - 24, cardY + 19, {
           width: badgeW,
           align: 'center',
           characterSpacing: 0.5,
@@ -317,11 +345,29 @@ async function generateTicketPdfBuffer(order, event) {
       const midY = cardY + heroH + 18;
       const colW = (cardW - 48 - 20) / 3;
 
-      const infoCards = [
-        { label: 'TICKET HOLDER', val: buyerName, sub: `Admits ${quantity} ${quantity === 1 ? 'Person' : 'People'}` },
-        { label: 'CONTACT INFO', val: buyerEmail, sub: buyerPhone !== 'Not provided' ? buyerPhone : 'Digital Ticket Holder' },
-        { label: 'ORDER REFERENCE', val: reference || ticketCode, sub: 'Direct Split Verified' },
-      ];
+      const infoCards = isContestant
+        ? [
+            {
+              label: 'STAGE NAME',
+              val: regData?.stage_name || buyerName,
+              sub: `Real: ${buyerName}`,
+            },
+            {
+              label: 'REPPING / SIDE',
+              val: `${regData?.rep_side || 'Local'} (${regData?.rapping_duration || 'Rapper'})`,
+              sub: regData?.instagram ? `IG: ${regData.instagram}` : 'Verified Competitor',
+            },
+            {
+              label: 'CONTESTANT PASS REF',
+              val: reference || ticketCode,
+              sub: 'Eko Cypher Battle Ring',
+            },
+          ]
+        : [
+            { label: 'TICKET HOLDER', val: buyerName, sub: `Admits ${quantity} ${quantity === 1 ? 'Person' : 'People'}` },
+            { label: 'CONTACT INFO', val: buyerEmail, sub: buyerPhone !== 'Not provided' ? buyerPhone : 'Digital Ticket Holder' },
+            { label: 'ORDER REFERENCE', val: reference || ticketCode, sub: 'Direct Split Verified' },
+          ];
 
       infoCards.forEach((c, i) => {
         const bX = cardX + 24 + i * (colW + 10);
