@@ -885,7 +885,7 @@ function Home() {
                 {/* Price Header */}
                 <div className="px-8 pt-10 pb-8 text-center bg-gray-50/80 border-b border-gray-200">
                   <div className="flex items-baseline justify-center gap-1.5 mb-2">
-                    <span className="text-5xl sm:text-6xl font-bold text-gray-900 tracking-tight">7%</span>
+                    <span className="text-5xl sm:text-6xl font-bold text-gray-900 tracking-tight">5%</span>
                     <span className="text-2xl sm:text-3xl font-bold text-gray-400 mx-2">+</span>
                     <span className="text-5xl sm:text-6xl font-bold text-gray-900 tracking-tight">₦150</span>
                   </div>
@@ -897,24 +897,24 @@ function Home() {
                   <p className="text-xs font-bold uppercase tracking-widest text-gray-400 mb-4">Example Earnings</p>
                   <div className="space-y-0">
                     <div className="flex justify-between items-center py-3 border-b border-gray-100 text-xs font-semibold uppercase tracking-wider text-gray-400">
-                      <span>Ticket Price</span>
-                      <span>You Receive</span>
+                       <span>Ticket Price</span>
+                       <span>You Receive</span>
                     </div>
                     <div className="flex justify-between items-center py-3.5 border-b border-gray-100">
                       <span className="text-gray-800 text-sm font-medium">₦1,000</span>
-                      <span className="text-gray-900 text-sm font-bold">₦780</span>
+                      <span className="text-gray-900 text-sm font-bold">₦800</span>
                     </div>
                     <div className="flex justify-between items-center py-3.5 border-b border-gray-100">
                       <span className="text-gray-800 text-sm font-medium">₦5,000</span>
-                      <span className="text-gray-900 text-sm font-bold">₦4,500</span>
+                      <span className="text-gray-900 text-sm font-bold">₦4,600</span>
                     </div>
                     <div className="flex justify-between items-center py-3.5 border-b border-gray-100">
                       <span className="text-gray-800 text-sm font-medium">₦10,000</span>
-                      <span className="text-gray-900 text-sm font-bold">₦9,150</span>
+                      <span className="text-gray-900 text-sm font-bold">₦9,350</span>
                     </div>
                     <div className="flex justify-between items-center py-3.5">
                       <span className="text-gray-800 text-sm font-medium">₦50,000</span>
-                      <span className="text-gray-900 text-sm font-bold">₦46,350</span>
+                      <span className="text-gray-900 text-sm font-bold">₦47,350</span>
                     </div>
                   </div>
                 </div>

@@ -46,8 +46,8 @@ async function getAdminStats() {
       (SELECT COALESCE(SUM(quantity), 0) FROM orders WHERE status IN ('paid', 'used') AND date(created_at) = date('now')) as tickets_today,
       (SELECT COALESCE(SUM(amount), 0) FROM orders WHERE status IN ('paid', 'used')) as revenue_total,
       (SELECT COALESCE(SUM(amount), 0) FROM orders WHERE status IN ('paid', 'used') AND date(created_at) = date('now')) as revenue_today,
-      (SELECT COALESCE(SUM(CASE WHEN amount > 0 THEN CASE WHEN service_fee > 0 THEN service_fee ELSE (amount * 0.07) + (15000 * quantity) END ELSE 0 END), 0) FROM orders WHERE status IN ('paid', 'used')) as twodawn_earnings_total,
-      (SELECT COALESCE(SUM(CASE WHEN amount > 0 THEN CASE WHEN service_fee > 0 THEN service_fee ELSE (amount * 0.07) + (15000 * quantity) END ELSE 0 END), 0) FROM orders WHERE status IN ('paid', 'used') AND date(created_at) = date('now')) as twodawn_earnings_today,
+      (SELECT COALESCE(SUM(CASE WHEN amount > 0 THEN CASE WHEN service_fee > 0 THEN service_fee ELSE (amount * 0.05) + (15000 * quantity) END ELSE 0 END), 0) FROM orders WHERE status IN ('paid', 'used')) as twodawn_earnings_total,
+      (SELECT COALESCE(SUM(CASE WHEN amount > 0 THEN CASE WHEN service_fee > 0 THEN service_fee ELSE (amount * 0.05) + (15000 * quantity) END ELSE 0 END), 0) FROM orders WHERE status IN ('paid', 'used') AND date(created_at) = date('now')) as twodawn_earnings_today,
       (SELECT COUNT(*) FROM orders WHERE status = 'failed') as payments_failed
   `);
 

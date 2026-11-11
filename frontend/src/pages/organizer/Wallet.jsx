@@ -276,7 +276,7 @@ function OrganizerWallet() {
               </p>
             </div>
             <p className="text-xs text-gray-400 mt-3 font-medium">
-              After 2DAWN fees (7% + ₦150/ticket) — ticket sales settle directly to your bank account via Paystack Split; this balance only holds funds on days Paystack does not credit immediately (such as weekends).
+              After 2DAWN fees (5% + ₦150/ticket) — ticket sales settle directly to your bank account via Paystack Split; this balance only holds funds on days Paystack does not credit immediately (such as weekends).
             </p>
           </div>
           <div className="shrink-0">

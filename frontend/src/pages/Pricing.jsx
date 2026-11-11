@@ -41,7 +41,7 @@ function Pricing() {
           <div className="p-8">
             <div className="text-center mb-8">
               <div className="text-5xl font-bold text-gray-900 mb-2">
-                7% + ₦150
+                5% + ₦150
               </div>
               <p className="text-gray-600">of ticket price</p>
             </div>
@@ -51,15 +51,15 @@ function Pricing() {
               <div className="space-y-3">
                 <div className="flex justify-between items-center py-2 border-b border-purple-200">
                   <span className="text-gray-700">₦1,000 ticket</span>
-                  <span className="font-semibold text-gray-900">₦220 fee</span>
+                  <span className="font-semibold text-gray-900">₦200 fee</span>
                 </div>
                 <div className="flex justify-between items-center py-2 border-b border-purple-200">
                   <span className="text-gray-700">₦5,000 ticket</span>
-                  <span className="font-semibold text-gray-900">₦500 fee</span>
+                  <span className="font-semibold text-gray-900">₦400 fee</span>
                 </div>
                 <div className="flex justify-between items-center py-2">
                   <span className="text-gray-700">₦10,000 ticket</span>
-                  <span className="font-semibold text-gray-900">₦850 fee</span>
+                  <span className="font-semibold text-gray-900">₦650 fee</span>
                 </div>
               </div>
             </div>
@@ -69,7 +69,7 @@ function Pricing() {
               <div className="flex items-start gap-3">
                 <Check className="w-5 h-5 text-green-600 mt-0.5 flex-shrink-0" />
                 <p className="text-gray-700">
-                  <strong>Pass fee to buyers:</strong> Add the 7% + ₦150 fee to your ticket price. Customers pay the full amount.
+                  <strong>Pass fee to buyers:</strong> Add the 5% + ₦150 fee to your ticket price. Customers pay the full amount.
                 </p>
               </div>
               <div className="flex items-start gap-3">
