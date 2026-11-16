@@ -7,7 +7,7 @@ import DancingGirl from '../components/DancingGirl'
 import SteppedContourBackground from '../components/SteppedContourBackground'
 import PartyAudioPlayer from '../components/PartyAudioPlayer'
 import Footer from '../components/Footer'
-import { formatPrice } from '../utils/price'
+import { formatPrice, isFreeEvent } from '../utils/price'
 import { getEventImage } from '../utils/image'
 
 function Home() {
@@ -388,7 +388,9 @@ function Home() {
 
                         <div className="pt-3 border-t border-zinc-800/80 flex items-center justify-between font-mono-ra">
                           <span className="text-sm font-bold text-white">{formatPrice(event)}</span>
-                          <span className="text-xs font-bold text-[#a855f7] group-hover:translate-x-1 transition-transform">Buy Ticket →</span>
+                          <span className="text-xs font-bold text-[#a855f7] group-hover:translate-x-1 transition-transform">
+                            {isFreeEvent(event) ? 'Get Ticket for Free →' : 'Buy Ticket →'}
+                          </span>
                         </div>
                       </div>
                     </Link>
@@ -629,7 +631,9 @@ function Home() {
                             <span className="text-zinc-400">Tickets Available</span>
                           </div>
                           <div className="font-mono-ra text-sm font-bold text-white flex items-center gap-1.5">
-                            <span className="text-white font-extrabold">{formatPrice(event)}</span>
+                            <span className="text-white font-extrabold">
+                              {isFreeEvent(event) ? 'Get Ticket for Free' : formatPrice(event)}
+                            </span>
                             <span className="text-[#a855f7] group-hover:translate-x-1 transition-transform">→</span>
                           </div>
                         </div>
@@ -722,7 +726,7 @@ function Home() {
                             <span className="text-sm font-bold text-white">{formatPrice(event)}</span>
                           </div>
                           <span className="text-xs font-bold text-emerald-400 group-hover:translate-x-1 transition-transform">
-                            Buy Verified Ticket →
+                            {isFreeEvent(event) ? 'Get Ticket for Free →' : 'Buy Verified Ticket →'}
                           </span>
                         </div>
                       </div>

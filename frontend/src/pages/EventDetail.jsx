@@ -5,7 +5,7 @@ import Header from '../components/Header'
 import Footer from '../components/Footer'
 import ImageCarousel from '../components/ImageCarousel'
 import { getEventImage } from '../utils/image'
-import { formatPrice } from '../utils/price'
+import { formatPrice, isFreeEvent } from '../utils/price'
 
 function EventDetail() {
   const { id, slug } = useParams()
@@ -463,7 +463,7 @@ function EventDetail() {
                         onClick={handleGetTicketsClick}
                         className="block w-full bg-[#8b5cf6] hover:bg-[#7c3aed] text-white py-4 rounded-2xl text-lg font-extrabold text-center shadow-lg shadow-purple-200 hover:shadow-purple-300 transition-all duration-200 active:scale-95"
                       >
-                        Get Tickets
+                        {isFreeEvent(event) ? 'Get Ticket for Free' : 'Get Tickets'}
                       </Link>
                     )}
                     <p className="text-center text-xs text-gray-400 mt-2">Secure checkout powered by Paystack</p>

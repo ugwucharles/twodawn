@@ -1,4 +1,11 @@
 // src/utils/price.js
+export function isFreeEvent(event) {
+  if (!event) return false;
+  if (event.price && Number(event.price) > 0) return false;
+  const paidTypes = (event.ticket_types || []).filter(t => Number(t.price) > 0);
+  return paidTypes.length === 0;
+}
+
 export function formatPrice(event) {
   // If a direct price is set and greater than zero, use it
   if (event.price && event.price > 0) {

@@ -17,6 +17,7 @@ export function AudioProvider({ children }) {
   const audioRef = useRef(null);
   const currentIndexRef = useRef(0);
   const isPlayingRef = useRef(false);
+  const userPausedRef = useRef(false);
 
   const currentTrack = AFROBEAT_PLAYLIST[currentTrackIndex] || AFROBEAT_PLAYLIST[0];
 
@@ -40,11 +41,13 @@ export function AudioProvider({ children }) {
 
     audio.addEventListener('ended', handleEnded);
 
-    // One-time user gesture unlock
+    // If user previously allowed speakers, unlock audio on first gesture if browser blocked autoplay
     const handleGesture = () => {
-      if (audioRef.current && isPlayingRef.current) {
+      const choice = localStorage.getItem('twodawn_speaker_choice');
+      if (audioRef.current && !userPausedRef.current && (isPlayingRef.current || choice === 'allowed')) {
         audioRef.current.play().then(() => {
           setIsPlaying(true);
+          isPlayingRef.current = true;
         }).catch(() => {});
       }
       window.removeEventListener('click', handleGesture);
@@ -63,9 +66,27 @@ export function AudioProvider({ children }) {
     };
   }, []);
 
+  const startMusic = () => {
+    if (!audioRef.current) return Promise.resolve(false);
+    userPausedRef.current = false;
+    audioRef.current.muted = false;
+    setIsMuted(false);
+    return audioRef.current.play().then(() => {
+      setIsPlaying(true);
+      isPlayingRef.current = true;
+      return true;
+    }).catch((err) => {
+      console.warn('Audio playback error:', err);
+      setIsPlaying(false);
+      isPlayingRef.current = false;
+      return false;
+    });
+  };
+
   // When current track changes by user action
   const changeTrack = (index) => {
     if (!audioRef.current) return;
+    userPausedRef.current = false;
     currentIndexRef.current = index;
     setCurrentTrackIndex(index);
     audioRef.current.pause();
@@ -83,18 +104,12 @@ export function AudioProvider({ children }) {
   const togglePlay = () => {
     if (!audioRef.current) return;
     if (isPlaying) {
+      userPausedRef.current = true;
       audioRef.current.pause();
       setIsPlaying(false);
       isPlayingRef.current = false;
     } else {
-      audioRef.current.play().then(() => {
-        setIsPlaying(true);
-        isPlayingRef.current = true;
-      }).catch((err) => {
-        console.warn('Audio playback error:', err);
-        setIsPlaying(false);
-        isPlayingRef.current = false;
-      });
+      startMusic();
     }
   };
 
@@ -127,6 +142,7 @@ export function AudioProvider({ children }) {
         currentTrack,
         currentTrackIndex,
         playlist: AFROBEAT_PLAYLIST,
+        startMusic,
         togglePlay,
         toggleMute,
         nextTrack,

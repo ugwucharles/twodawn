@@ -5,6 +5,8 @@ import { getEventById } from '../services/events'
 import Header from '../components/Header'
 import Footer from '../components/Footer'
 import { getEventImage } from '../utils/image'
+import { isFreeEvent } from '../utils/price'
+import { Lock } from 'lucide-react'
 
 function Checkout() {
   const { id } = useParams()
@@ -346,10 +348,15 @@ function Checkout() {
                       Processing...
                     </span>
                   ) : (
-                    `Pay ${quote ? `₦${((quote.total_kobo || 0) / 100).toFixed(2)}` : 'Now'}`
+                    quote
+                      ? (Number(quote.total_kobo || 0) <= 0 ? 'Get Ticket for Free' : `Pay ₦${((quote.total_kobo || 0) / 100).toFixed(2)}`)
+                      : (isFreeEvent(event) ? 'Get Ticket for Free' : 'Pay Now')
                   )}
                 </button>
-                <p className="text-center text-xs text-gray-400">🔒 Secure checkout powered by Paystack</p>
+                <p className="flex items-center justify-center gap-1.5 text-xs font-medium text-gray-500">
+                  <Lock className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                  <span>Secure checkout powered by Paystack</span>
+                </p>
 
               </div>
             </div>

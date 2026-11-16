@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { getEvents, getRecentEvents } from '../services/events'
 import Header from '../components/Header'
 import Footer from '../components/Footer'
-import { formatPrice } from '../utils/price'
+import { formatPrice, isFreeEvent } from '../utils/price'
 import { getEventImage } from '../utils/image'
 
 function Events({ recent = false }) {
@@ -115,9 +115,12 @@ function Events({ recent = false }) {
                         </div>
                       )}
                     </div>
-                    <div>
+                    <div className="flex items-center justify-between">
                       <span className="text-[15px] font-black text-[#8b5cf6]">
                         {formatPrice(event)}
+                      </span>
+                      <span className="text-xs font-bold text-zinc-700 group-hover:text-[#8b5cf6] transition-colors">
+                        {isFreeEvent(event) ? 'Get Ticket for Free →' : 'Get Tickets →'}
                       </span>
                     </div>
                   </div>

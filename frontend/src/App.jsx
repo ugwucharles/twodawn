@@ -39,6 +39,7 @@ import Onboarding from './pages/Onboarding'
 import Debug from './pages/Debug'
 import { AudioProvider } from './context/AudioContext'
 import VisitorTracker from './components/VisitorTracker'
+import SpeakerPermissionModal from './components/SpeakerPermissionModal'
 
 import { useEffect } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
@@ -67,6 +68,7 @@ function App() {
       <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <NavigationPersist />
         <VisitorTracker />
+        <SpeakerPermissionModal />
         <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/events" element={<Events />} />
