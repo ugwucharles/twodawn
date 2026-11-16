@@ -37,6 +37,7 @@ function Register() {
         password_confirmation: passwordConfirmation,
       })
       localStorage.setItem('token', response.data.token)
+      sessionStorage.removeItem('org_bank_prompt_dismissed')
 
       const redirect = response.data.redirect || '/onboarding'
       setFeedback({

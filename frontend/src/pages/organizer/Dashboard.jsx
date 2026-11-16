@@ -69,31 +69,8 @@ function OrganizerDashboard() {
         <p className="text-gray-500 mt-1 font-medium">Welcome back! Here's what's happening with your events today.</p>
       </div>
 
-      {/* Stats Grid - 4 Cards Per Row */}
+      {/* Stats Grid - Balance above Total Events, followed by Gross Revenue */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
-        {/* Total Events */}
-        <div className="bg-white rounded-3xl p-6 shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-purple-200 flex flex-col justify-between min-h-[140px]">
-          <div>
-            <p className="text-sm font-medium text-gray-500 mb-2">Total Events</p>
-            <p className="text-3xl font-bold text-gray-900">{totalEvents}</p>
-          </div>
-          {upcomingEvents > 0 && (
-            <div className="mt-4">
-              <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700">
-                {upcomingEvents} Upcoming
-              </span>
-            </div>
-          )}
-        </div>
-
-        {/* Tickets Sold */}
-        <div className="bg-white rounded-3xl p-6 shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-purple-200 flex flex-col justify-between min-h-[140px]">
-          <div>
-            <p className="text-sm font-medium text-gray-500 mb-2">Tickets Sold</p>
-            <p className="text-3xl font-bold text-gray-900">{totalTicketsSold}</p>
-          </div>
-        </div>
-
         {/* Current Balance */}
         <Link to="/organizer/wallet" className="bg-white rounded-3xl p-6 shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-purple-200 flex flex-col justify-between min-h-[140px] hover:shadow-md transition-shadow cursor-pointer">
           <div>
@@ -110,6 +87,21 @@ function OrganizerDashboard() {
           </div>
         </Link>
 
+        {/* Total Events */}
+        <div className="bg-white rounded-3xl p-6 shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-purple-200 flex flex-col justify-between min-h-[140px]">
+          <div>
+            <p className="text-sm font-medium text-gray-500 mb-2">Total Events</p>
+            <p className="text-3xl font-bold text-gray-900">{totalEvents}</p>
+          </div>
+          {upcomingEvents > 0 && (
+            <div className="mt-4">
+              <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700">
+                {upcomingEvents} Upcoming
+              </span>
+            </div>
+          )}
+        </div>
+
         {/* Gross Revenue */}
         <div className="bg-white rounded-3xl p-6 shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-purple-200 flex flex-col justify-between min-h-[140px]">
           <div>
@@ -117,50 +109,13 @@ function OrganizerDashboard() {
             <p className="text-3xl font-bold text-gray-900">₦{(totalRevenue / 100).toFixed(2)}</p>
           </div>
         </div>
-      </div>
 
-      {/* Charts Central */}
-      <div className="mb-10">
-        {/* Capacity Pie Only */}
-        <div className="w-full bg-white rounded-3xl p-8 shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-purple-200 flex flex-col">
-          <h2 className="text-xl font-bold text-gray-900 mb-2">Ticket Analytics</h2>
-          <p className="text-sm text-gray-500 font-medium mb-8">Overall sales performance</p>
-
-          {(() => {
-            const totalCapacity = stats?.stats?.total_capacity || 0;
-            const leftTickets = stats?.stats?.left_tickets || 0;
-            const percentSold = totalCapacity > 0 ? Math.round((totalTicketsSold / totalCapacity) * 100) : 100;
-            return (
-              <>
-                <div className="flex-1 flex flex-col items-center justify-center relative">
-                  <div className="relative h-56 w-56 mx-auto flex items-center justify-center rounded-full" style={{
-                    background: `conic-gradient(#7c3aed ${percentSold}%, #f3f4f6 ${percentSold}%)`
-                  }}>
-                    <div className="absolute inset-4 bg-white rounded-full flex flex-col items-center justify-center pointer-events-none">
-                      <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Sold</span>
-                      <span className="text-3xl font-bold text-gray-900">
-                        {totalCapacity > 0 ? `${percentSold}%` : totalTicketsSold}
-                      </span>
-                      {totalCapacity === 0 && <span className="text-[9px] text-gray-500 font-bold uppercase tracking-wider mt-1">Total</span>}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-4 mt-8">
-                  <div className="p-4 bg-gray-50 rounded-xl border border-gray-100">
-                    <span className="text-xs font-semibold text-gray-500 block mb-1">Sold</span>
-                    <span className="text-lg font-bold text-gray-900">{totalTicketsSold}</span>
-                  </div>
-                  <div className="p-4 bg-gray-50 rounded-xl border border-gray-100">
-                    <span className="text-xs font-semibold text-gray-500 block mb-1">Left</span>
-                    <span className="text-lg font-bold text-gray-900">
-                      {totalCapacity > 0 ? leftTickets : 'Unlimited'}
-                    </span>
-                  </div>
-                </div>
-              </>
-            );
-          })()}
+        {/* Tickets Sold */}
+        <div className="bg-white rounded-3xl p-6 shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-purple-200 flex flex-col justify-between min-h-[140px]">
+          <div>
+            <p className="text-sm font-medium text-gray-500 mb-2">Tickets Sold</p>
+            <p className="text-3xl font-bold text-gray-900">{totalTicketsSold}</p>
+          </div>
         </div>
       </div>
 

@@ -22,6 +22,7 @@ function Login() {
 
     try {
       const response = await axios.post('/organizer/login', { email, password })
+      sessionStorage.removeItem('org_bank_prompt_dismissed')
       localStorage.setItem('token', response.data.token)
       navigate('/organizer/dashboard')
     } catch (err) {
