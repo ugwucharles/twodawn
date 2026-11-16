@@ -205,10 +205,10 @@ function AdminEvents() {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2.5 self-end md:self-center">
+                <div className="flex items-center justify-between sm:justify-end gap-2.5 w-full md:w-auto pt-3 md:pt-0 border-t md:border-t-0 border-zinc-900">
                   <button
                     onClick={() => handleTogglePublish(event)}
-                    className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-xs font-mono font-bold uppercase tracking-wider transition-all ${
+                    className={`flex-1 md:flex-initial flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl border text-xs font-mono font-bold uppercase tracking-wider transition-all ${
                       event.is_published
                         ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/20'
                         : 'bg-amber-500/10 text-amber-400 border-amber-500/30 hover:bg-amber-500/20'

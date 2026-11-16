@@ -14,6 +14,7 @@ import AdminOrganizers from './pages/admin/Organizers'
 import AdminTransactions from './pages/admin/Transactions'
 import AdminWithdrawals from './pages/admin/Withdrawals'
 import AdminAnalytics from './pages/admin/Analytics'
+import AdminActivity from './pages/admin/Activity'
 import AdminHealth from './pages/admin/Health'
 import AdminLogin from './pages/admin/Login'
 import AdminLayout from './components/admin/AdminLayout'
@@ -95,6 +96,7 @@ function App() {
           <Route path="transactions" element={<AdminTransactions />} />
           <Route path="withdrawals" element={<AdminWithdrawals />} />
           <Route path="analytics" element={<AdminAnalytics />} />
+          <Route path="activity" element={<AdminActivity />} />
           <Route path="health" element={<AdminHealth />} />
         </Route>
         <Route path="/organizer" element={<OrganizerLayout />}>

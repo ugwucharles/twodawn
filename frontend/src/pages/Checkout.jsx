@@ -143,7 +143,7 @@ function Checkout() {
   const eventImage = getEventImage(event)
   const hasTicketTypes = event.ticket_types && event.ticket_types.length > 0
 
-  const inputClass = "w-full px-4 py-3 border border-gray-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-[#8b5cf6]/40 focus:border-[#8b5cf6] text-gray-900 placeholder-gray-400 text-sm transition-all duration-200"
+  const inputClass = "w-full px-4 py-3 border border-gray-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-[#8b5cf6]/40 focus:border-[#8b5cf6] text-gray-900 placeholder-gray-400 text-base transition-all duration-200"
   const labelClass = "block text-xs font-bold uppercase tracking-widest text-gray-500 mb-1.5"
 
   return (

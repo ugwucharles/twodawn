@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import api from '../../services/api';
-import { DollarSign, Landmark, Check, X, Users, Calendar, ArrowUpRight, ShieldCheck, Clock } from 'lucide-react';
+import { DollarSign, Landmark, Check, X, Calendar, Clock } from 'lucide-react';
 
 function AdminWithdrawals() {
   const [withdrawals, setWithdrawals] = useState([]);
@@ -50,7 +50,7 @@ function AdminWithdrawals() {
     .reduce((acc, w) => acc + (w.amount || 0), 0);
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6 sm:space-y-8">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-zinc-800/80">
         <div>
@@ -58,7 +58,7 @@ function AdminWithdrawals() {
             <Landmark className="w-3 h-3 text-purple-400" />
             <span>// SETTLEMENT DESK</span>
           </div>
-          <h1 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
+          <h1 className="text-2xl sm:text-4xl font-extrabold text-white tracking-tight">
             Withdrawal Approvals
           </h1>
           <p className="text-zinc-400 text-xs sm:text-sm mt-1">
@@ -79,15 +79,91 @@ function AdminWithdrawals() {
         </div>
       </div>
 
-      {/* Withdrawals Table Container */}
-      <div className="bg-zinc-950/80 backdrop-blur-xl border border-zinc-800/90 rounded-3xl p-6 sm:p-8 shadow-2xl overflow-hidden">
-        <div className="flex items-center justify-between mb-6 pb-3 border-b border-zinc-800/80">
-          <h2 className="text-base font-bold text-white font-mono uppercase tracking-wider">
+      {/* Withdrawals Container */}
+      <div className="bg-zinc-950/80 backdrop-blur-xl border border-zinc-800/90 rounded-3xl p-4 sm:p-8 shadow-2xl overflow-hidden">
+        <div className="flex items-center justify-between mb-5 pb-3 border-b border-zinc-800/80">
+          <h2 className="text-sm sm:text-base font-bold text-white font-mono uppercase tracking-wider">
             Payout Queue ({withdrawals.length})
           </h2>
         </div>
 
-        <div className="overflow-x-auto">
+        {/* Mobile Stacked Cards (< md) */}
+        <div className="space-y-3 md:hidden">
+          {withdrawals.length > 0 ? (
+            withdrawals.map((w) => (
+              <div key={w.id} className="p-4 bg-black/60 border border-zinc-800/90 rounded-2xl space-y-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-10 h-10 rounded-2xl bg-purple-950/60 border border-purple-800/50 text-purple-300 flex items-center justify-center font-bold text-xs shrink-0">
+                      {w.organizer_name?.slice(0, 2).toUpperCase() || 'OG'}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-white truncate">{w.organizer_name || 'Organizer Host'}</p>
+                      <p className="text-xs text-zinc-500 font-mono truncate">{w.organizer_email}</p>
+                    </div>
+                  </div>
+                  <span className="font-black text-sm text-emerald-400 font-mono shrink-0">
+                    ₦{(w.amount || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </span>
+                </div>
+
+                <div className="p-3 rounded-xl bg-zinc-900/60 border border-zinc-800/80 text-xs space-y-1">
+                  <p className="font-bold text-white">{w.account_name}</p>
+                  <p className="text-zinc-400 font-mono">
+                    {w.account_number} · <strong className="text-zinc-300">{w.bank_name}</strong>
+                  </p>
+                  <p className="text-[11px] text-zinc-500 font-mono pt-1">
+                    {new Date(w.created_at).toLocaleDateString('en-GB', {
+                      day: 'numeric',
+                      month: 'short',
+                      hour: '2-digit',
+                      minute: '2-digit'
+                    })}
+                  </p>
+                </div>
+
+                {w.status === 'pending' ? (
+                  <div className="grid grid-cols-2 gap-2 pt-1">
+                    <button
+                      onClick={() => handleAction(w.id, 'approve')}
+                      disabled={actioningId !== null}
+                      className="flex items-center justify-center gap-1.5 py-2.5 bg-emerald-500/10 hover:bg-emerald-500 text-emerald-400 hover:text-white border border-emerald-500/30 rounded-xl text-xs font-bold font-mono transition-all disabled:opacity-50"
+                    >
+                      <Check className="w-3.5 h-3.5" />
+                      <span>Approve</span>
+                    </button>
+                    <button
+                      onClick={() => handleAction(w.id, 'reject')}
+                      disabled={actioningId !== null}
+                      className="flex items-center justify-center gap-1.5 py-2.5 bg-rose-500/10 hover:bg-rose-500 text-rose-400 hover:text-white border border-rose-500/30 rounded-xl text-xs font-bold font-mono transition-all disabled:opacity-50"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                      <span>Reject</span>
+                    </button>
+                  </div>
+                ) : (
+                  <div className="flex justify-end">
+                    <span className={`inline-flex items-center px-3 py-1 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider border ${
+                      w.status === 'approved'
+                        ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
+                        : 'bg-rose-500/10 text-rose-400 border-rose-500/30'
+                    }`}>
+                      {w.status}
+                    </span>
+                  </div>
+                )}
+              </div>
+            ))
+          ) : (
+            <div className="text-center py-14">
+              <DollarSign className="w-10 h-10 mx-auto text-zinc-600 mb-2" />
+              <p className="text-zinc-500 font-mono text-xs">No withdrawal requests recorded</p>
+            </div>
+          )}
+        </div>
+
+        {/* Desktop Table (md+) */}
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-zinc-800/80 text-[10px] font-mono font-bold text-zinc-400 uppercase tracking-widest">
@@ -197,4 +273,3 @@ function AdminWithdrawals() {
 }
 
 export default AdminWithdrawals;
-

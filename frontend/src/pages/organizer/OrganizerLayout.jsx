@@ -12,17 +12,30 @@ import {
   Settings, 
   LogOut,
   ChevronDown,
-  CheckCircle
+  CheckCircle,
+  Menu,
+  X,
+  PanelLeftClose
 } from 'lucide-react';
 
 export default function OrganizerLayout() {
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(() => {
+    if (typeof window === 'undefined') return true;
+    return window.innerWidth >= 1024;
+  });
   const authUser = useAuthStore((state) => state.user);
   const setAuthUser = useAuthStore((state) => state.setUser);
   const [sessionUser, setSessionUser] = useState(authUser);
   const location = useLocation();
   const navigate = useNavigate();
   const logout = useAuthStore((state) => state.logout);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+      setSidebarOpen(false);
+    }
+  }, [location.pathname]);
 
   // Fetch real user profile and settings data on mount
   useEffect(() => {
@@ -65,7 +78,6 @@ export default function OrganizerLayout() {
     };
   }, [setAuthUser]);
 
-  // Helper to ensure full URL for avatars stored relatively or on CDN
   const resolveImageUrl = (url) => {
     if (!url) return null;
     if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:')) {
@@ -75,7 +87,6 @@ export default function OrganizerLayout() {
     return `${baseUrl.replace(/\/$/, '')}/${url.replace(/^\//, '')}`;
   };
 
-  // Derive display strings from current user data
   const currentUser = sessionUser || authUser;
   const displayHandle = currentUser?.username ? `@${currentUser.username}` : '';
   const displayName = currentUser?.name || currentUser?.username || 'Organizer';
@@ -116,13 +127,115 @@ export default function OrganizerLayout() {
         <div className="absolute inset-0 bg-gradient-to-b from-black/[0.02] via-black/[0.04] to-black/[0.08]" />
       </div>
 
+      {/* Mobile Backdrop */}
+      {sidebarOpen && (
+        <div
+          onClick={() => setSidebarOpen(false)}
+          className="fixed inset-0 bg-black/60 backdrop-blur-xs z-40 lg:hidden"
+          aria-hidden="true"
+        />
+      )}
+
+      {/* Collapsible Sidebar */}
+      <aside
+        className={`fixed lg:static inset-y-0 left-0 z-50 bg-zinc-950 text-white flex flex-col border-r border-zinc-800 shrink-0 transition-all duration-300 ease-in-out shadow-2xl lg:shadow-none ${
+          sidebarOpen ? 'w-64 translate-x-0' : 'w-64 -translate-x-full lg:w-0 lg:overflow-hidden lg:border-r-0'
+        }`}
+      >
+        <div className="h-20 px-5 flex items-center justify-between border-b border-zinc-800 shrink-0">
+          <Link to="/" className="flex items-center">
+            <img src="/logo-white2.svg" alt="2DAWN" className="h-8 w-auto" />
+          </Link>
+          <button
+            type="button"
+            onClick={() => setSidebarOpen(false)}
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white border border-zinc-700 text-xs font-bold transition"
+            title="Close Sidebar"
+          >
+            <X className="w-4 h-4" />
+            <span className="text-[10px] uppercase">Close</span>
+          </button>
+        </div>
+
+        <nav className="flex-1 px-3 py-5 space-y-6 overflow-y-auto">
+          <div>
+            <p className="px-3 text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-2">Main Menu</p>
+            <ul className="space-y-1">
+              {navItems.map((item) => {
+                const active = isActive(item.path);
+                return (
+                  <li key={item.path}>
+                    <Link
+                      to={item.path}
+                      className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold transition-all ${
+                        active
+                          ? 'bg-[#7c3aed] text-white shadow-md shadow-purple-950/50'
+                          : 'text-zinc-400 hover:bg-white/5 hover:text-white'
+                      }`}
+                    >
+                      <item.icon className="w-4 h-4 shrink-0" />
+                      <span>{item.label}</span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+
+          <div>
+            <p className="px-3 text-[10px] font-bold text-zinc-500 uppercase tracking-widest mb-2">Account</p>
+            <ul className="space-y-1">
+              {otherItems.map((item) => {
+                const active = isActive(item.path);
+                return (
+                  <li key={item.path}>
+                    <Link
+                      to={item.path}
+                      className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold transition-all ${
+                        active
+                          ? 'bg-[#7c3aed] text-white shadow-md shadow-purple-950/50'
+                          : 'text-zinc-400 hover:bg-white/5 hover:text-white'
+                      }`}
+                    >
+                      <item.icon className="w-4 h-4 shrink-0" />
+                      <span>{item.label}</span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </nav>
+
+        <div className="p-4 border-t border-zinc-800 shrink-0">
+          <button
+            onClick={handleLogout}
+            className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-rose-500/10 hover:bg-rose-500 text-rose-400 hover:text-white border border-rose-500/20 text-xs font-bold uppercase tracking-wider transition"
+          >
+            <LogOut className="w-4 h-4" />
+            <span>Logout</span>
+          </button>
+        </div>
+      </aside>
+
       {/* Main Content Container */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden relative z-10">
         {/* Top Header */}
-        <header className="h-20 bg-black flex items-center justify-between px-4 lg:px-12 shrink-0">
+        <header className="h-20 bg-black flex items-center justify-between px-4 lg:px-10 shrink-0 gap-3">
           <div className="flex items-center gap-3">
+            {/* Always-Visible Sidebar Open/Close Button */}
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(!sidebarOpen)}
+              className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white border border-zinc-700 transition active:scale-95"
+              title="Toggle Sidebar Menu"
+            >
+              {sidebarOpen ? <PanelLeftClose className="w-4 h-4 text-purple-400" /> : <Menu className="w-4 h-4 text-purple-400" />}
+              <span className="text-xs font-bold uppercase tracking-wider">Menu</span>
+            </button>
+
             <Link to="/" className="flex items-center">
-              <img src="/logo-white2.svg" alt="2DAWN" className="h-10 w-auto" />
+              <img src="/logo-white2.svg" alt="2DAWN" className="h-8 sm:h-9 w-auto" />
             </Link>
           </div>
 
@@ -155,7 +268,6 @@ export default function OrganizerLayout() {
               {/* Dropdown Menu */}
               {profileDropdownOpen && (
                 <div className="absolute right-0 mt-2 w-48 bg-white rounded-2xl shadow-xl border border-gray-100 py-2 z-50">
-                  {/* Navigation links */}
                   {navItems.map((item) => (
                     <Link
                       key={item.path}

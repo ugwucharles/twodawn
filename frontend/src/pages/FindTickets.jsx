@@ -211,7 +211,7 @@ function FindTickets() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="e.g. yourname@gmail.com or 2DAWN-17882..."
-              className="flex-1 bg-black/60 border border-zinc-700 rounded-2xl px-5 py-3.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition font-medium"
+              className="flex-1 bg-black/60 border border-zinc-700 rounded-2xl px-5 py-3.5 text-base text-white placeholder-zinc-500 focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition font-medium"
             />
             <button
               type="submit"

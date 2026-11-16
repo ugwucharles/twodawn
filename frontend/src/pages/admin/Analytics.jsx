@@ -145,7 +145,31 @@ function AdminAnalytics() {
           </div>
         </div>
 
-        <div className="overflow-x-auto">
+        {/* Mobile Stacked Event Performance Cards (< md) */}
+        <div className="space-y-3 md:hidden">
+          {data.events.length > 0 ? (
+            data.events.map((event, idx) => (
+              <div key={idx} className="p-4 bg-black/60 border border-zinc-800/90 rounded-2xl space-y-2">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="font-bold text-white text-sm">{event.title}</div>
+                  <div className="text-emerald-400 font-mono font-black text-sm shrink-0">
+                    {formatCurrency(event.revenue || 0)}
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-zinc-400 pt-2 border-t border-zinc-900">
+                  <span>📍 {event.venue || 'TBA'}</span>
+                  <span>Sold: <strong className="text-white">{event.tickets_sold || 0}</strong> / {event.capacity || '∞'}</span>
+                </div>
+              </div>
+            ))
+          ) : (
+            <div className="text-center py-10 text-zinc-600 font-mono text-xs">
+              // NO PRODUCTION METRICS RECORDED
+            </div>
+          )}
+        </div>
+
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left text-sm text-zinc-400 border-collapse">
             <thead>
               <tr className="border-b border-zinc-800/80 text-[10px] font-mono font-bold text-zinc-400 uppercase tracking-widest">

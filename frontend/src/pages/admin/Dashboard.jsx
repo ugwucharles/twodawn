@@ -282,28 +282,28 @@ function AdminDashboard() {
       </div>
 
       {/* 8-Card KPI Matrix Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
         {statCards.map((stat, index) => {
           const Icon = stat.icon;
           return (
             <div
               key={index}
-              className={`bg-zinc-950/80 backdrop-blur-xl border border-zinc-800/90 rounded-3xl p-5 sm:p-6 transition-all duration-300 shadow-xl relative overflow-hidden group ${glowStyles[stat.glow]}`}
+              className={`bg-zinc-950/80 backdrop-blur-xl border border-zinc-800/90 rounded-2xl sm:rounded-3xl p-4 sm:p-6 transition-all duration-300 shadow-xl relative overflow-hidden group ${glowStyles[stat.glow]}`}
             >
-              <div className="flex items-start justify-between">
-                <div className="flex-1 pr-2">
-                  <p className="text-[11px] font-mono uppercase tracking-wider text-zinc-400 font-bold">
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex-1 min-w-0">
+                  <p className="text-[10px] sm:text-[11px] font-mono uppercase tracking-wider text-zinc-400 font-bold truncate">
                     {stat.title}
                   </p>
-                  <p className="text-2xl sm:text-3xl font-black text-white mt-2 tracking-tight">
+                  <p className="text-lg sm:text-2xl lg:text-3xl font-black text-white mt-1.5 sm:mt-2 tracking-tight truncate">
                     {stat.value}
                   </p>
-                  <p className="text-[10px] text-zinc-500 mt-1 font-mono">
+                  <p className="text-[10px] text-zinc-500 mt-1 font-mono truncate">
                     {stat.subtitle}
                   </p>
                 </div>
-                <div className={`p-3 rounded-2xl border border-white/5 shrink-0 ${glowStyles[stat.glow]}`}>
-                  <Icon className="w-5 h-5" />
+                <div className={`p-2 sm:p-3 rounded-xl sm:rounded-2xl border border-white/5 shrink-0 ${glowStyles[stat.glow]}`}>
+                  <Icon className="w-4 h-4 sm:w-5 sm:h-5" />
                 </div>
               </div>
             </div>
