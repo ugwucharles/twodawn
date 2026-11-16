@@ -6,7 +6,7 @@ import Header from '../components/Header'
 import Footer from '../components/Footer'
 import SteppedContourBackground from '../components/SteppedContourBackground'
 
-const inputClass = 'w-full rounded-xl border border-zinc-700 bg-black/60 px-4 py-3 text-sm text-white placeholder-zinc-500 outline-none transition focus:border-[#7c3aed] focus:ring-1 focus:ring-[#7c3aed]'
+const inputClass = 'w-full rounded-xl border border-zinc-700 bg-black/60 px-4 py-3 text-base text-white placeholder-zinc-500 outline-none transition focus:border-[#7c3aed] focus:ring-1 focus:ring-[#7c3aed]'
 
 export default function ProductDetail() {
   const { slug } = useParams()

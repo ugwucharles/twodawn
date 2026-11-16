@@ -519,7 +519,7 @@ function EventDetail() {
               value={referrerInput}
               onChange={(e) => setReferrerInput(e.target.value)}
               placeholder="Enter name (min 5 characters)"
-              className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-[#8b5cf6] focus:ring-2 focus:ring-[#8b5cf6]/20 outline-none transition-all"
+              className="w-full px-4 py-3 text-base rounded-xl border border-gray-200 focus:border-[#8b5cf6] focus:ring-2 focus:ring-[#8b5cf6]/20 outline-none transition-all"
             />
             {referrerError && (
               <p className="text-red-500 text-sm mt-2">{referrerError}</p>
