@@ -285,7 +285,7 @@ async function deleteEvent(eventId) {
   const id = asPositiveInt(eventId);
   if (!id) return false;
 
-  await query(`UPDATE events SET deleted_at = datetime('now') WHERE id = ?`, [id]);
+  await query(`UPDATE events SET deleted_at = datetime('now'), is_published = 0 WHERE id = ?`, [id]);
   return true;
 }
 
