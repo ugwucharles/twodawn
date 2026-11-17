@@ -5,7 +5,7 @@ import { getEventById } from '../services/events'
 import Header from '../components/Header'
 import Footer from '../components/Footer'
 import { getEventImage } from '../utils/image'
-import { isFreeEvent } from '../utils/price'
+import { isFreeEvent, getEventPath } from '../utils/price'
 import { Lock } from 'lucide-react'
 
 function Checkout() {
@@ -31,7 +31,7 @@ function Checkout() {
       const referrer = localStorage.getItem('event_11_referrer')
       if (!referrer) {
         // Redirect to event detail page to show referral popup
-        navigate(`/events/${event.id}`)
+        navigate(getEventPath(event))
       }
     }
   }, [event, navigate])
@@ -158,7 +158,7 @@ function Checkout() {
           <div className="flex items-center gap-2 text-sm text-gray-500 mb-6">
             <Link to="/" className="hover:text-[#8b5cf6] transition-colors">Home</Link>
             <span>/</span>
-            <Link to={`/events/${event.id}`} className="hover:text-[#8b5cf6] transition-colors">{event.title}</Link>
+            <Link to={getEventPath(event)} className="hover:text-[#8b5cf6] transition-colors">{event.title}</Link>
             <span>/</span>
             <span className="text-gray-900 font-medium">Checkout</span>
           </div>

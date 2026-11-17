@@ -5,7 +5,7 @@ import Header from '../components/Header'
 import Footer from '../components/Footer'
 import ImageCarousel from '../components/ImageCarousel'
 import { getEventImage } from '../utils/image'
-import { formatPrice, isFreeEvent } from '../utils/price'
+import { formatPrice, isFreeEvent, getEventPath } from '../utils/price'
 
 function EventDetail() {
   const { id, slug } = useParams()
@@ -37,8 +37,9 @@ function EventDetail() {
       }
 
       // Redirect to custom slug if event has one and we're using the ID URL
-      if (response.event && response.event.use_custom_slug && response.event.slug && id && !slug) {
-        window.location.href = `/event/${response.event.slug}`
+      const targetPath = response.event ? getEventPath(response.event) : null;
+      if (targetPath && targetPath.startsWith('/event/') && id && !slug) {
+        window.location.replace(targetPath)
         return
       }
       

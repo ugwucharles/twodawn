@@ -7,7 +7,7 @@ import DancingGirl from '../components/DancingGirl'
 import SteppedContourBackground from '../components/SteppedContourBackground'
 import PartyAudioPlayer from '../components/PartyAudioPlayer'
 import Footer from '../components/Footer'
-import { formatPrice, isFreeEvent } from '../utils/price'
+import { formatPrice, isFreeEvent, getEventPath } from '../utils/price'
 import { getEventImage } from '../utils/image'
 
 function Home() {
@@ -334,7 +334,7 @@ function Home() {
                   {topSellingEvents.map((event) => (
                     <Link
                       key={event.id}
-                      to={`/events/${event.id}`}
+                      to={getEventPath(event)}
                       className="group shrink-0 w-[18rem] bg-[#0d0d10] hover:bg-[#141419] border border-zinc-800 hover:border-[#7c3aed]/60 rounded-xl overflow-hidden transition-all duration-300 shadow-sm hover:shadow-xl hover:shadow-purple-950/20 flex flex-col"
                     >
                       {/* 1:1 Poster Artwork with Date Badge Overlay */}
@@ -549,7 +549,7 @@ function Home() {
                   filteredEvents.map((event) => (
                     <Link
                       key={event.id}
-                      to={`/events/${event.id}`}
+                      to={getEventPath(event)}
                       className="group flex flex-col sm:flex-row bg-[#0d0d10] hover:bg-[#141419] border border-zinc-800 hover:border-[#7c3aed]/60 rounded-xl overflow-hidden transition-all duration-300 shadow-sm hover:shadow-xl hover:shadow-purple-950/20"
                     >
                       {/* Left: Square Poster Artwork */}
@@ -670,7 +670,7 @@ function Home() {
                   events.slice(0, 2).map((event) => (
                     <Link
                       key={`resale-${event.id}`}
-                      to={`/events/${event.id}`}
+                      to={getEventPath(event)}
                       className="group flex flex-col sm:flex-row bg-[#0c0d10] hover:bg-[#12141a] border border-emerald-900/40 hover:border-emerald-500/50 rounded-xl overflow-hidden transition-all duration-300 shadow-sm hover:shadow-xl hover:shadow-emerald-950/20"
                     >
                       {/* Left: Square Poster Artwork with Verified Badge */}
@@ -788,7 +788,7 @@ function Home() {
                   {recentEvents.map((event) => (
                     <Link
                       key={event.id}
-                      to={`/events/${event.id}`}
+                      to={getEventPath(event)}
                       className="group shrink-0 w-[18rem] bg-[#0d0d10] hover:bg-[#141419] border border-zinc-800/80 hover:border-zinc-700 rounded-xl overflow-hidden transition-all duration-300 flex flex-col opacity-90 hover:opacity-100"
                     >
                       <div className="aspect-[4/3] w-full relative bg-zinc-950 overflow-hidden shrink-0">

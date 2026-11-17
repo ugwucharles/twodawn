@@ -1,4 +1,22 @@
 // src/utils/price.js
+export function getEventPath(event) {
+  if (!event) return '/events';
+  if (event.use_custom_slug && event.slug) {
+    return `/event/${event.slug}`;
+  }
+  if (event.url) {
+    try {
+      const parsed = new URL(event.url);
+      if (parsed.pathname && parsed.pathname !== '/') {
+        return parsed.pathname;
+      }
+    } catch (_) {
+      if (String(event.url).startsWith('/')) return event.url;
+    }
+  }
+  return `/events/${event.id}`;
+}
+
 export function isFreeEvent(event) {
   if (!event) return false;
   if (event.price && Number(event.price) > 0) return false;

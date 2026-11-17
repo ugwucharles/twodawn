@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { getEvents, getRecentEvents } from '../services/events'
 import Header from '../components/Header'
 import Footer from '../components/Footer'
-import { formatPrice, isFreeEvent } from '../utils/price'
+import { formatPrice, isFreeEvent, getEventPath } from '../utils/price'
 import { getEventImage } from '../utils/image'
 
 function Events({ recent = false }) {
@@ -68,7 +68,7 @@ function Events({ recent = false }) {
               {events.map((event) => (
                 <Link
                   key={event.id}
-                  to={`/events/${event.id}`}
+                  to={getEventPath(event)}
                   className="flex items-center rounded-2xl border border-gray-100 bg-white hover:shadow-xl hover:border-gray-200 transition-all duration-300 overflow-hidden group h-44"
                 >
                   {/* Left: Image */}
