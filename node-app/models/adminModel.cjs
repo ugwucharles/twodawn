@@ -414,7 +414,32 @@ async function getAllTransactions(limit = 50, offset = 0, status = null) {
     LIMIT ? OFFSET ?
   `, [...params, limit, offset]);
 
-  return rows;
+  const nowMs = Date.now();
+  return rows.map((o) => {
+    const rawStatus = String(o.status || '').toLowerCase();
+    const createdMs = o.created_at ? new Date(o.created_at).getTime() : 0;
+    const isAbandoned = rawStatus === 'pending' && createdMs > 0 && (nowMs - createdMs > 15 * 60 * 1000);
+
+    let display_status = rawStatus;
+    let failure_reason = null;
+
+    if (rawStatus === 'failed') {
+      display_status = 'failed';
+      failure_reason = 'Payment declined or failed Paystack verification';
+    } else if (isAbandoned) {
+      display_status = 'failed';
+      failure_reason = 'No payment made — checkout abandoned before completion';
+    } else if (rawStatus === 'pending') {
+      display_status = 'failed';
+      failure_reason = 'Payment not completed yet (pending checkout attempt)';
+    }
+
+    return {
+      ...o,
+      display_status,
+      failure_reason,
+    };
+  });
 }
 
 // System health

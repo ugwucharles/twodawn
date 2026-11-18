@@ -30,11 +30,25 @@ function AdminTransactions() {
     setTimeout(() => setCopiedRef(null), 2000);
   };
 
+  const getEffectiveStatus = (txn) => {
+    if (txn.display_status) return txn.display_status;
+    if (txn.status === 'paid' || txn.status === 'used') return 'paid';
+    return 'failed';
+  };
+
+  const getFailureReason = (txn) => {
+    if (txn.failure_reason) return txn.failure_reason;
+    if (txn.status === 'pending') return 'No payment made — checkout abandoned before completion';
+    if (txn.status === 'failed') return 'Payment declined or failed Paystack verification';
+    return null;
+  };
+
   const filtered = transactions.filter(txn => {
     const matchesSearch = 
       (txn.paystack_reference && txn.paystack_reference.toLowerCase().includes(searchTerm.toLowerCase())) ||
       (txn.event_title && txn.event_title.toLowerCase().includes(searchTerm.toLowerCase()));
-    const matchesStatus = statusFilter === 'all' || txn.status === statusFilter;
+    const effective = getEffectiveStatus(txn);
+    const matchesStatus = statusFilter === 'all' || effective === statusFilter;
     return matchesSearch && matchesStatus;
   });
 
@@ -48,7 +62,7 @@ function AdminTransactions() {
   }
 
   const totalVolume = transactions
-    .filter(t => t.status === 'paid')
+    .filter(t => t.status === 'paid' || t.status === 'used')
     .reduce((acc, t) => acc + (t.amount || 0), 0);
 
   return (
@@ -122,7 +136,9 @@ function AdminTransactions() {
         <div className="space-y-3">
           {filtered.length > 0 ? (
             filtered.map((txn, index) => {
-              const isPaid = txn.status === 'paid';
+              const effectiveStatus = getEffectiveStatus(txn);
+              const isPaid = effectiveStatus === 'paid';
+              const failureReason = !isPaid ? getFailureReason(txn) : null;
               return (
                 <div 
                   key={index} 
@@ -157,6 +173,11 @@ function AdminTransactions() {
                       <p className="text-xs text-zinc-400 mt-0.5 line-clamp-1">
                         {txn.event_title || 'Direct Gate Settlement'}
                       </p>
+                      {failureReason && (
+                        <p className="text-[11px] font-mono text-rose-400/90 mt-1">
+                          Reason: {failureReason}
+                        </p>
+                      )}
                     </div>
                   </div>
 
@@ -166,7 +187,7 @@ function AdminTransactions() {
                         ₦{((txn.amount || 0) / 100).toLocaleString('en-NG', { minimumFractionDigits: 2 })}
                       </p>
                       <p className="text-[10px] font-mono text-zinc-500">
-                        Processed via Paystack
+                        {isPaid ? 'Processed via Paystack' : 'Unsettled Attempt'}
                       </p>
                     </div>
 
@@ -175,7 +196,7 @@ function AdminTransactions() {
                         ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
                         : 'bg-rose-500/10 text-rose-400 border-rose-500/30'
                     }`}>
-                      {txn.status}
+                      {isPaid ? 'paid' : 'failed'}
                     </span>
                   </div>
                 </div>
