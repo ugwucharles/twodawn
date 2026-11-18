@@ -75,7 +75,7 @@ async function getOrganizerStats(userId) {
       if (amt <= 0) continue;
 
       const recordedFee = Number(row.service_fee || 0);
-      const fee = recordedFee > 0 ? recordedFee : Math.round(amt * 0.05) + (15000 * qty);
+      const fee = recordedFee > 0 ? recordedFee : Math.round(amt * 0.05) + (10000 * qty);
       const recordedPayout = Number(row.organizer_payout || 0);
       const netKobo = recordedPayout > 0 ? recordedPayout : Math.max(0, amt - fee);
 
@@ -214,7 +214,7 @@ async function getOrganizerOrders(userId, page = {}) {
   return rows.map(row => {
     const amt = Number(row.amount || 0);
     const qty = Number(row.quantity || 1);
-    const fee = amt > 0 ? (Number(row.service_fee) > 0 ? Number(row.service_fee) : Math.round(amt * 0.05) + (15000 * qty)) : 0;
+    const fee = amt > 0 ? (Number(row.service_fee) > 0 ? Number(row.service_fee) : Math.round(amt * 0.05) + (10000 * qty)) : 0;
     const payout = amt > 0 ? (Number(row.organizer_payout) > 0 ? Number(row.organizer_payout) : Math.max(0, amt - fee)) : 0;
     return {
       ...row,

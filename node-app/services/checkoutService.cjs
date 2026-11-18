@@ -13,9 +13,9 @@ const { getOrganizerSubaccountForEvent } = require('./paystackSubaccountService.
 const { query } = require('../db/client.cjs');
 const crypto = require('crypto');
 
-// Platform fee constants: 5% + NGN 150 (15000 kobo) per ticket
+// Platform fee constants: 5% + NGN 100 (10000 kobo) per ticket
 const FEE_PERCENT = 0.05;
-const FEE_FIXED_KOBO = 15000;
+const FEE_FIXED_KOBO = 10000;
 
 function generateReference() {
   return 'PA_' + crypto.randomBytes(8).toString('hex');
@@ -25,7 +25,7 @@ function generateReference() {
  * Calculates pricing and platform service fee breakdown.
  *
  * Like JMB's ServiceFeeCalculator:
- * - Platform service fee is always 5% + NGN 150 per paid ticket.
+ * - Platform service fee is always 5% + NGN 100 per paid ticket.
  * - If pass_fees_to_buyer is true (attendee bears fee):
  *     buyer pays subtotal + service_fee, organizer nets subtotal.
  * - If pass_fees_to_buyer is false (organizer bears fee):
