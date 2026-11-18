@@ -19,28 +19,31 @@ export function getEventPath(event) {
 
 export function isFreeEvent(event) {
   if (!event) return false;
-  if (event.price && Number(event.price) > 0) return false;
-  const paidTypes = (event.ticket_types || []).filter(t => Number(t.price) > 0);
-  return paidTypes.length === 0;
+  if (Array.isArray(event.ticket_types) && event.ticket_types.length > 0) {
+    return event.ticket_types.every((t) => Number(t.price || 0) <= 0);
+  }
+  return !(event.price && Number(event.price) > 0);
 }
 
 export function formatPrice(event) {
-  // If a direct price is set and greater than zero, use it
-  if (event.price && event.price > 0) {
+  if (!event) return 'Free';
+
+  // Multiple ticket types always override the single base price
+  if (Array.isArray(event.ticket_types) && event.ticket_types.length > 0) {
+    const prices = event.ticket_types.map((t) => Math.max(0, Number(t.price) || 0));
+    const min = Math.min(...prices);
+    const max = Math.max(...prices);
+    if (max === 0) return 'Free';
+    if (min === max) return `₦${min.toLocaleString()}`;
+    if (min === 0) return `Free – ₦${max.toLocaleString()}`;
+    return `₦${min.toLocaleString()} – ₦${max.toLocaleString()}`;
+  }
+
+  if (event.price && Number(event.price) > 0) {
     return `₦${Number(event.price).toLocaleString()}`;
   }
-  // Otherwise, derive from ticket types
-  const ticketTypes = (event.ticket_types || []).filter(t => Number(t.price) > 0);
-  if (ticketTypes.length === 0) {
-    return 'Free';
-  }
-  const prices = ticketTypes.map(t => Number(t.price));
-  const min = Math.min(...prices);
-  const max = Math.max(...prices);
-  if (min === max) {
-    return `₦${min.toLocaleString()}`;
-  }
-  return `₦${min.toLocaleString()} – ₦${max.toLocaleString()}`;
+
+  return 'Free';
 }
 
 export function getEventImage(event) {

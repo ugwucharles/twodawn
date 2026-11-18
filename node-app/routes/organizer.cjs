@@ -966,6 +966,7 @@ function createOrganizerRouter() {
 
       // Parse ticket_types if provided (JSON string from FormData or array)
       let ticketTypesJson = event.ticket_types ? JSON.stringify(event.ticket_types) : null;
+      let hasCustomTicketTypes = Array.isArray(event.ticket_types) && event.ticket_types.length > 0;
       if (ticket_types !== undefined) {
         let parsed = [];
         if (Array.isArray(ticket_types)) {
@@ -985,8 +986,14 @@ function createOrganizerRouter() {
             ...(t?.description ? { description: String(t.description).trim() } : {}),
           }))
           .filter((t) => t.name.length > 0);
-        ticketTypesJson = cleaned.length > 0 ? JSON.stringify(cleaned) : null;
+        hasCustomTicketTypes = cleaned.length > 0;
+        ticketTypesJson = hasCustomTicketTypes ? JSON.stringify(cleaned) : null;
       }
+
+      // If multiple ticket types are active, set base price to 0 so ticket_types always overrides old single price
+      const resolvedPrice = hasCustomTicketTypes
+        ? 0
+        : (price !== undefined && price !== '' ? price : event.price);
 
       // Handle slug update - if custom_slug is provided, use it; otherwise keep existing slug
       let newSlug = event.slug;
@@ -1008,7 +1015,7 @@ function createOrganizerRouter() {
         state && state.trim() ? state : event.state,
         starts_at && starts_at.trim() ? starts_at : event.starts_at,
         ends_at && ends_at.trim() ? ends_at : event.ends_at,
-        price !== undefined && price !== '' ? price : event.price,
+        resolvedPrice,
         capacity !== undefined && capacity !== '' ? capacity : event.capacity,
         parseBool(pass_fees_to_buyer, event.pass_fees_to_buyer),
         ticketTypesJson,
