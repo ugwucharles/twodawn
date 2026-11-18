@@ -123,6 +123,7 @@ function Scanned() {
                   <tr className="border-b border-gray-200">
                     <th className="text-left py-3 px-4 text-sm font-semibold text-gray-700">Name</th>
                     <th className="text-left py-3 px-4 text-sm font-semibold text-gray-700">Email</th>
+                    <th className="text-left py-3 px-4 text-sm font-semibold text-gray-700">Ticket Type</th>
                     <th className="text-left py-3 px-4 text-sm font-semibold text-gray-700">Quantity</th>
                     <th className="text-left py-3 px-4 text-sm font-semibold text-gray-700">Scanned At</th>
                   </tr>
@@ -132,6 +133,11 @@ function Scanned() {
                     <tr key={idx} className="border-b border-gray-100">
                       <td className="py-3 px-4 text-sm text-gray-900">{attendee.buyer_name}</td>
                       <td className="py-3 px-4 text-sm text-gray-600">{attendee.buyer_email}</td>
+                      <td className="py-3 px-4">
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-purple-100 text-purple-700">
+                          {attendee.ticket_type || 'Standard'}
+                        </span>
+                      </td>
                       <td className="py-3 px-4 text-sm text-gray-900">{attendee.quantity}</td>
                       <td className="py-3 px-4 text-sm text-gray-600">
                         {attendee.last_checkin_at ? new Date(attendee.last_checkin_at).toLocaleString() : (attendee.updated_at ? new Date(attendee.updated_at).toLocaleString() : 'N/A')}

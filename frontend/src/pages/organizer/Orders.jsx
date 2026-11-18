@@ -44,6 +44,7 @@ function Orders() {
                   <th className="px-8 py-5">Event</th>
                   <th className="px-8 py-5">Customer</th>
                   <th className="px-8 py-5">Referral</th>
+                  <th className="px-8 py-5">Ticket Type</th>
                   <th className="px-8 py-5">Tickets</th>
                   <th className="px-8 py-5">Gross Paid</th>
                   <th className="px-8 py-5">Your Net</th>
@@ -68,6 +69,11 @@ function Orders() {
                       ) : (
                         <span className="text-gray-400 text-xs">—</span>
                       )}
+                    </td>
+                    <td className="px-8 py-6">
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-purple-100 text-purple-700">
+                        {order.ticket_type || 'Standard'}
+                      </span>
                     </td>
                     <td className="px-8 py-6 text-sm font-black text-gray-900">{order.quantity}</td>
                     <td className="px-8 py-6 text-sm font-black text-gray-900">₦{((order.amount || 0) / 100).toFixed(2)}</td>

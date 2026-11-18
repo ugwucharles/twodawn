@@ -38,12 +38,13 @@ function EventDetails() {
       return;
     }
 
-    const headers = ['Name', 'Email', 'Quantity', 'Amount Paid', 'Date'];
+    const headers = ['Name', 'Email', 'Ticket Type', 'Quantity', 'Amount Paid', 'Date'];
     const csvContent = [
       headers.join(','),
       ...orders.map(order => [
         `"${order.buyer_name || 'Unknown'}"`,
         `"${order.buyer_email || 'Unknown'}"`,
+        `"${order.ticket_type || 'Standard'}"`,
         order.quantity || 0,
         `₦${(order.amount / 100).toFixed(2)}`,
         new Date(order.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
@@ -136,6 +137,7 @@ function EventDetails() {
       { title: '#', dataKey: 'index' },
       { title: 'Name', dataKey: 'name' },
       { title: 'Email', dataKey: 'email' },
+      { title: 'Ticket Type', dataKey: 'ticketType' },
       { title: 'Qty', dataKey: 'qty' },
       { title: 'Paid', dataKey: 'paid' },
       { title: 'Date', dataKey: 'date' }
@@ -145,6 +147,7 @@ function EventDetails() {
       index: idx + 1,
       name: order.buyer_name || 'Unknown',
       email: order.buyer_email || 'Unknown',
+      ticketType: order.ticket_type || 'Standard',
       qty: order.quantity || 0,
       paid: `NGN ${(order.amount / 100).toFixed(2)}`,
       date: new Date(order.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
@@ -295,6 +298,7 @@ function EventDetails() {
               <tr>
                 <th className="px-6 py-4 font-semibold">Name</th>
                 <th className="px-6 py-4 font-semibold">Email</th>
+                <th className="px-6 py-4 font-semibold">Ticket Type</th>
                 <th className="px-6 py-4 font-semibold text-center">Qty</th>
                 <th className="px-6 py-4 font-semibold text-right">Paid</th>
                 <th className="px-6 py-4 font-semibold">Date</th>
@@ -306,6 +310,11 @@ function EventDetails() {
                   <tr key={order.id} className="bg-white border-b border-gray-50 last:border-0 hover:bg-gray-50">
                     <td className="px-6 py-4 font-medium text-gray-900">{order.buyer_name}</td>
                     <td className="px-6 py-4 text-gray-600">{order.buyer_email}</td>
+                    <td className="px-6 py-4">
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-purple-100 text-purple-700">
+                        {order.ticket_type || 'Standard'}
+                      </span>
+                    </td>
                     <td className="px-6 py-4 text-center text-gray-700">{order.quantity}</td>
                     <td className="px-6 py-4 text-right font-bold text-gray-900">₦{(order.amount / 100).toFixed(2)}</td>
                     <td className="px-6 py-4 text-gray-500">{new Date(order.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</td>
@@ -313,7 +322,7 @@ function EventDetails() {
                 ))
               ) : (
                 <tr>
-                  <td colSpan="5" className="px-6 py-12 text-center text-gray-500">No ticket sales yet.</td>
+                  <td colSpan="6" className="px-6 py-12 text-center text-gray-500">No ticket sales yet.</td>
                 </tr>
               )}
             </tbody>
