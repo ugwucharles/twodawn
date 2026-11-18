@@ -82,9 +82,20 @@ function Orders() {
                       {order.created_at ? new Date(order.created_at).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : ''}
                     </td>
                     <td className="px-8 py-6">
-                      <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-green-100 text-green-700">
-                        {order.used_split ? 'Paid (Split)' : 'Paid'}
-                      </span>
+                      {order.status === 'paid' || order.status === 'used' || order.status === 'confirmed' ? (
+                        <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-green-100 text-green-700">
+                          {order.used_split ? 'Paid (Split)' : 'Paid'}
+                        </span>
+                      ) : (
+                        <div className="flex flex-col items-start gap-1">
+                          <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700">
+                            Failed
+                          </span>
+                          <span className="text-[11px] text-rose-500 font-medium">
+                            {order.status === 'pending' ? 'Abandoned / Unpaid' : 'Payment declined'}
+                          </span>
+                        </div>
+                      )}
                     </td>
                   </tr>
                 ))}

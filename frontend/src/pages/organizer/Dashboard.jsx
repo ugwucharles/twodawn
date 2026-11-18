@@ -200,34 +200,49 @@ function OrganizerDashboard() {
                 <tr className="text-xs font-semibold text-gray-500 uppercase tracking-wider bg-gray-50 border-b border-gray-100">
                   <th className="px-8 py-5">Event</th>
                   <th className="px-8 py-5">Date</th>
+                  <th className="px-8 py-5">Status</th>
                   <th className="px-8 py-5 text-right">Amount</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
                 {recentOrders.length > 0 ? (
-                  recentOrders.map((order) => (
-                    <tr key={order.id} className="group hover:bg-gray-50/50 transition-colors">
-                      <td className="px-8 py-6">
-                        <div className="flex flex-col">
-                          <span className="text-sm font-bold text-gray-900 leading-tight">
-                            {order.event_title || order.event?.title || 'Deleted Event'}
-                          </span>
-                          <span className="text-xs font-medium text-gray-400 mt-1 uppercase tracking-wider">
-                            {order.paystack_reference || order.reference || `TXN-${order.id}`}
-                          </span>
-                        </div>
-                      </td>
-                      <td className="px-8 py-6 text-sm font-medium text-gray-500">
-                        {new Date(order.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
-                      </td>
-                      <td className="px-8 py-6 text-right">
-                        <span className="text-sm font-bold text-gray-900">₦{(order.amount / 100).toFixed(2)}</span>
-                      </td>
-                    </tr>
-                  ))
+                  recentOrders.map((order) => {
+                    const isPaid = order.status === 'paid' || order.status === 'used' || order.status === 'confirmed';
+                    return (
+                      <tr key={order.id} className="group hover:bg-gray-50/50 transition-colors">
+                        <td className="px-8 py-6">
+                          <div className="flex flex-col">
+                            <span className="text-sm font-bold text-gray-900 leading-tight">
+                              {order.event_title || order.event?.title || 'Deleted Event'}
+                            </span>
+                            <span className="text-xs font-medium text-gray-400 mt-1 uppercase tracking-wider">
+                              {order.paystack_reference || order.reference || `TXN-${order.id}`}
+                            </span>
+                          </div>
+                        </td>
+                        <td className="px-8 py-6 text-sm font-medium text-gray-500">
+                          {new Date(order.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                        </td>
+                        <td className="px-8 py-6">
+                          {isPaid ? (
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-green-100 text-green-700">
+                              Paid
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-700">
+                              Failed
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-8 py-6 text-right">
+                          <span className="text-sm font-bold text-gray-900">₦{(order.amount / 100).toFixed(2)}</span>
+                        </td>
+                      </tr>
+                    );
+                  })
                 ) : (
                   <tr>
-                    <td colSpan="3" className="px-8 py-20 text-center text-gray-500 font-medium italic">
+                    <td colSpan="4" className="px-8 py-20 text-center text-gray-500 font-medium italic">
                       No recent transactions.
                     </td>
                   </tr>
