@@ -944,7 +944,7 @@ function createOrganizerRouter() {
       }
 
       // Parse body fields - handle both string and direct values
-      const { title, description, must_know, venue, state, starts_at, ends_at, price, capacity, pass_fees_to_buyer, custom_slug, use_custom_slug } = req.body;
+      const { title, description, must_know, venue, state, starts_at, ends_at, price, capacity, pass_fees_to_buyer, custom_slug, use_custom_slug, ticket_types } = req.body;
       
       console.log('PATCH event: Update data received:', { 
         title, 
@@ -954,6 +954,39 @@ function createOrganizerRouter() {
         gallery: galleryImages,
         imagePath 
       });
+
+      const parseBool = (val, fallback) => {
+        if (val === undefined || val === null || val === '') return fallback ? 1 : 0;
+        if (typeof val === 'boolean') return val ? 1 : 0;
+        const str = String(val).trim().toLowerCase();
+        if (['1', 'true', 'yes', 'on'].includes(str)) return 1;
+        if (['0', 'false', 'no', 'off'].includes(str)) return 0;
+        return fallback ? 1 : 0;
+      };
+
+      // Parse ticket_types if provided (JSON string from FormData or array)
+      let ticketTypesJson = event.ticket_types ? JSON.stringify(event.ticket_types) : null;
+      if (ticket_types !== undefined) {
+        let parsed = [];
+        if (Array.isArray(ticket_types)) {
+          parsed = ticket_types;
+        } else if (typeof ticket_types === 'string' && ticket_types.trim()) {
+          try {
+            const tmp = JSON.parse(ticket_types);
+            if (Array.isArray(tmp)) parsed = tmp;
+          } catch (_) {
+            parsed = [];
+          }
+        }
+        const cleaned = parsed
+          .map((t) => ({
+            name: String(t?.name || '').trim(),
+            price: Number(t?.price) || 0,
+            ...(t?.description ? { description: String(t.description).trim() } : {}),
+          }))
+          .filter((t) => t.name.length > 0);
+        ticketTypesJson = cleaned.length > 0 ? JSON.stringify(cleaned) : null;
+      }
 
       // Handle slug update - if custom_slug is provided, use it; otherwise keep existing slug
       let newSlug = event.slug;
@@ -965,7 +998,7 @@ function createOrganizerRouter() {
         UPDATE events 
         SET title = ?, description = ?, must_know = ?, venue = ?, state = ?,
             starts_at = ?, ends_at = ?, price = ?, capacity = ?, pass_fees_to_buyer = ?,
-            slug = ?, use_custom_slug = ?, image_path = ?, gallery = ?, updated_at = datetime('now')
+            ticket_types = ?, slug = ?, use_custom_slug = ?, image_path = ?, gallery = ?, updated_at = datetime('now')
         WHERE id = ?
       `, [
         title && title.trim() ? title : event.title,
@@ -977,9 +1010,10 @@ function createOrganizerRouter() {
         ends_at && ends_at.trim() ? ends_at : event.ends_at,
         price !== undefined && price !== '' ? price : event.price,
         capacity !== undefined && capacity !== '' ? capacity : event.capacity,
-        pass_fees_to_buyer !== undefined ? (pass_fees_to_buyer ? 1 : 0) : event.pass_fees_to_buyer,
+        parseBool(pass_fees_to_buyer, event.pass_fees_to_buyer),
+        ticketTypesJson,
         newSlug,
-        use_custom_slug !== undefined ? (use_custom_slug ? 1 : 0) : event.use_custom_slug,
+        parseBool(use_custom_slug, event.use_custom_slug),
         imagePath,
         JSON.stringify(galleryImages),
         eventId

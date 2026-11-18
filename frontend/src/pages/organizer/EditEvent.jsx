@@ -21,7 +21,8 @@ function EditEvent() {
     custom_slug: '',
     use_custom_slug: false,
     image: null,
-    gallery: []
+    gallery: [],
+    ticket_types: []
   });
   const [errors, setErrors] = useState([]);
   const [submitting, setSubmitting] = useState(false);
@@ -89,7 +90,11 @@ function EditEvent() {
         pass_fees_to_buyer: event.pass_fees_to_buyer || false,
         custom_slug: event.custom_slug || '',
         use_custom_slug: event.use_custom_slug || false,
-        image: null
+        image: null,
+        gallery: [],
+        ticket_types: Array.isArray(event.ticket_types)
+          ? event.ticket_types.map((t) => ({ name: t.name || '', price: t.price ?? '' }))
+          : []
       });
       setCurrentImage(event.image_url || null);
       setLoading(false);
@@ -97,6 +102,28 @@ function EditEvent() {
       console.error('Failed to load event details', err);
       setLoading(false);
     }
+  };
+
+  const addTicketType = () => {
+    setFormData((prev) => ({
+      ...prev,
+      ticket_types: [...(prev.ticket_types || []), { name: '', price: '' }],
+    }));
+  };
+
+  const removeTicketType = (index) => {
+    setFormData((prev) => ({
+      ...prev,
+      ticket_types: (prev.ticket_types || []).filter((_, i) => i !== index),
+    }));
+  };
+
+  const updateTicketType = (index, field, value) => {
+    setFormData((prev) => {
+      const updated = [...(prev.ticket_types || [])];
+      updated[index] = { ...updated[index], [field]: value };
+      return { ...prev, ticket_types: updated };
+    });
   };
 
   const handleSubmit = async (e) => {
@@ -120,6 +147,7 @@ function EditEvent() {
       data.append('pass_fees_to_buyer', formData.pass_fees_to_buyer);
       data.append('custom_slug', formData.custom_slug || '');
       data.append('use_custom_slug', formData.use_custom_slug);
+      data.append('ticket_types', JSON.stringify(formData.ticket_types || []));
       
       // Add main image if provided
       if (formData.image) {
@@ -356,6 +384,62 @@ function EditEvent() {
           </div>
 
           <div className="pt-4 border-t border-gray-100">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
+              <div>
+                <h3 className="text-sm font-bold text-gray-900">Ticket Types (Multiple Tiers)</h3>
+                <p className="text-xs text-gray-500 mt-0.5">
+                  Add multiple tiers (e.g. Regular, VIP, Table). When added, buyers choose from these tiers instead of the single base price above.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={addTicketType}
+                className="px-4 py-2 rounded-xl bg-[#8b5cf6] hover:bg-[#7c3aed] text-white text-xs font-bold transition shrink-0"
+              >
+                + Add Ticket Type
+              </button>
+            </div>
+
+            {formData.ticket_types && formData.ticket_types.length > 0 && (
+              <div className="space-y-3 mt-3">
+                {formData.ticket_types.map((ticket, index) => (
+                  <div key={index} className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 p-3 rounded-xl bg-gray-50 border border-gray-200">
+                    <div className="flex-1">
+                      <input
+                        type="text"
+                        value={ticket.name}
+                        onChange={(e) => updateTicketType(index, 'name', e.target.value)}
+                        placeholder="Ticket Name (e.g. Regular, VIP)"
+                        required
+                        className="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-base text-gray-900 focus:border-purple-500 focus:ring-2 focus:ring-purple-100"
+                      />
+                    </div>
+                    <div className="flex-1">
+                      <input
+                        type="number"
+                        value={ticket.price}
+                        onChange={(e) => updateTicketType(index, 'price', e.target.value)}
+                        placeholder="Price (₦)"
+                        min="0"
+                        step="100"
+                        required
+                        className="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-base text-gray-900 focus:border-purple-500 focus:ring-2 focus:ring-purple-100"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => removeTicketType(index)}
+                      className="px-3.5 py-2.5 rounded-xl bg-red-50 text-red-600 hover:bg-red-100 text-xs font-bold transition shrink-0"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="pt-4 border-t border-gray-100">
             <label className="inline-flex items-start gap-3 cursor-pointer">
               <input
                 type="checkbox"
@@ -373,6 +457,62 @@ function EditEvent() {
 
         <div className="bg-white rounded-2xl p-8 shadow-[0_2px_10px_-3px_rgba(6,81,237,0.1)] border border-purple-200 space-y-6">
           <h2 className="text-base font-bold text-gray-900 pb-2 border-b border-gray-100">Custom URL</h2>
+
+          <div className="pt-4 border-t border-gray-100">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
+              <div>
+                <h3 className="text-sm font-bold text-gray-900">Ticket Types (Multiple Tiers)</h3>
+                <p className="text-xs text-gray-500 mt-0.5">
+                  Add multiple tiers (e.g. Regular, VIP, Table). When added, buyers choose from these tiers instead of the single base price above.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={addTicketType}
+                className="px-4 py-2 rounded-xl bg-[#8b5cf6] hover:bg-[#7c3aed] text-white text-xs font-bold transition shrink-0"
+              >
+                + Add Ticket Type
+              </button>
+            </div>
+
+            {formData.ticket_types && formData.ticket_types.length > 0 && (
+              <div className="space-y-3 mt-3">
+                {formData.ticket_types.map((ticket, index) => (
+                  <div key={index} className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 p-3 rounded-xl bg-gray-50 border border-gray-200">
+                    <div className="flex-1">
+                      <input
+                        type="text"
+                        value={ticket.name}
+                        onChange={(e) => updateTicketType(index, 'name', e.target.value)}
+                        placeholder="Ticket Name (e.g. Regular, VIP)"
+                        required
+                        className="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-base text-gray-900 focus:border-purple-500 focus:ring-2 focus:ring-purple-100"
+                      />
+                    </div>
+                    <div className="flex-1">
+                      <input
+                        type="number"
+                        value={ticket.price}
+                        onChange={(e) => updateTicketType(index, 'price', e.target.value)}
+                        placeholder="Price (₦)"
+                        min="0"
+                        step="100"
+                        required
+                        className="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-base text-gray-900 focus:border-purple-500 focus:ring-2 focus:ring-purple-100"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => removeTicketType(index)}
+                      className="px-3.5 py-2.5 rounded-xl bg-red-50 text-red-600 hover:bg-red-100 text-xs font-bold transition shrink-0"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
 
           <div className="pt-4 border-t border-gray-100">
             <label className="inline-flex items-start gap-3 cursor-pointer">
