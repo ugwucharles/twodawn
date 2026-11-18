@@ -123,7 +123,10 @@ function CreateEvent() {
       const data = new FormData();
       Object.keys(formData).forEach(key => {
         if (key === 'ticket_types') {
-          data.append(key, JSON.stringify(formData[key]));
+          const normalized = (formData[key] || [])
+            .map((t) => ({ name: String(t.name || '').trim(), price: Number(t.price) || 0 }))
+            .filter((t) => t.name.length > 0);
+          data.append(key, JSON.stringify(normalized));
         } else if (key === 'image') {
           if (fileToUpload) {
             data.append('image', fileToUpload);
@@ -359,13 +362,12 @@ function CreateEvent() {
                     <div className="flex-1">
                       <input
                         type="number"
-                        value={ticket.price || ''}
-                        onChange={(e) => updateTicketType(index, 'price', e.target.value ? parseFloat(e.target.value) : '')}
+                        value={ticket.price === 0 ? '0' : (ticket.price || '')}
+                        onChange={(e) => updateTicketType(index, 'price', e.target.value === '' ? '' : parseFloat(e.target.value))}
                         step="0.01"
                         min="0"
-                        placeholder="Price (₦)"
+                        placeholder="Price (₦) — blank = Free"
                         className="w-full px-4 py-3 rounded-2xl border border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all"
-                        required
                       />
                     </div>
                     <button

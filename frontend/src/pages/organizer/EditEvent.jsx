@@ -147,7 +147,10 @@ function EditEvent() {
       data.append('pass_fees_to_buyer', formData.pass_fees_to_buyer);
       data.append('custom_slug', formData.custom_slug || '');
       data.append('use_custom_slug', formData.use_custom_slug);
-      data.append('ticket_types', JSON.stringify(formData.ticket_types || []));
+      const normalizedTicketTypes = (formData.ticket_types || [])
+        .map((t) => ({ name: String(t.name || '').trim(), price: Number(t.price) || 0 }))
+        .filter((t) => t.name.length > 0);
+      data.append('ticket_types', JSON.stringify(normalizedTicketTypes));
       
       // Add main image if provided
       if (formData.image) {
@@ -417,12 +420,11 @@ function EditEvent() {
                     <div className="flex-1">
                       <input
                         type="number"
-                        value={ticket.price}
+                        value={ticket.price === 0 ? '0' : (ticket.price ?? '')}
                         onChange={(e) => updateTicketType(index, 'price', e.target.value)}
-                        placeholder="Price (₦)"
+                        placeholder="Price (₦) — blank = Free"
                         min="0"
                         step="100"
-                        required
                         className="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-base text-gray-900 focus:border-purple-500 focus:ring-2 focus:ring-purple-100"
                       />
                     </div>
@@ -492,12 +494,11 @@ function EditEvent() {
                     <div className="flex-1">
                       <input
                         type="number"
-                        value={ticket.price}
+                        value={ticket.price === 0 ? '0' : (ticket.price ?? '')}
                         onChange={(e) => updateTicketType(index, 'price', e.target.value)}
-                        placeholder="Price (₦)"
+                        placeholder="Price (₦) — blank = Free"
                         min="0"
                         step="100"
-                        required
                         className="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-base text-gray-900 focus:border-purple-500 focus:ring-2 focus:ring-purple-100"
                       />
                     </div>
