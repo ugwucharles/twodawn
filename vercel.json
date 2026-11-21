@@ -3,7 +3,13 @@
   "builds": [
     {
       "src": "node-app/app.cjs",
-      "use": "@vercel/node"
+      "use": "@vercel/node",
+      "config": {
+        "includeFiles": [
+          "node-app/node_modules/pdfkit/**",
+          "node_modules/pdfkit/**"
+        ]
+      }
     }
   ],
   "routes": [

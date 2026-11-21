@@ -3,6 +3,16 @@ const QRCode = require('qrcode');
 const https = require('https');
 const http = require('http');
 
+// Statically require standard font exports so serverless packagers (@vercel/nft) bundle them into deployment
+try {
+  require('pdfkit/standard-fonts/Helvetica');
+  require('pdfkit/standard-fonts/HelveticaBold');
+  require('pdfkit/standard-fonts/Courier');
+  require('pdfkit/standard-fonts/CourierBold');
+  require('pdfkit/standard-fonts/TimesRoman');
+  require('pdfkit/standard-fonts/TimesBold');
+} catch (_) {}
+
 /**
  * Resolves order amount in Naira, handling both kobo amounts (from Paystack / Turso DB)
  * and Naira amounts (from test scripts or direct total_amount fields).
