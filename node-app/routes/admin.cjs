@@ -642,6 +642,41 @@ function getBankCodeFromName(bankName) {
     }
   });
 
+  // POST /admin/orders/:id/resend-email - resend ticket email for a single order (optionally to a preview email)
+  router.post('/orders/:id/resend-email', async (req, res) => {
+    try {
+      const orderId = parseInt(req.params.id, 10);
+      const previewEmail = req.query.preview_email || null;
+
+      const rows = await query(`SELECT * FROM orders WHERE id = ?`, [orderId]);
+      if (!rows || rows.length === 0) {
+        return res.status(404).json({ ok: false, error: 'Order not found' });
+      }
+      const order = rows[0];
+
+      if (!['paid', 'confirmed', 'used'].includes(order.status)) {
+        return res.status(400).json({ ok: false, error: `Order status is '${order.status}' — only paid orders can be resent` });
+      }
+
+      const event = await findEventById(order.event_id);
+      if (!event) return res.status(404).json({ ok: false, error: 'Event not found' });
+
+      // If preview_email is set, override buyer_email for this send only
+      const sendOrder = previewEmail ? { ...order, buyer_email: previewEmail } : order;
+
+      const result = await sendTicketEmail(sendOrder, event);
+      if (result.success) {
+        console.log(`✉️ Resent ticket for order #${orderId} to ${sendOrder.buyer_email}${previewEmail ? ' [PREVIEW]' : ''}`);
+        return res.json({ ok: true, message: `Ticket email sent to ${sendOrder.buyer_email}`, preview: !!previewEmail });
+      } else {
+        return res.status(500).json({ ok: false, error: result.error });
+      }
+    } catch (error) {
+      console.error('Resend single email error:', error);
+      return res.status(500).json({ ok: false, error: error.message });
+    }
+  });
+
   // POST /admin/events/:id/resend-all-emails - resend ticket emails for ALL paid orders for an event
   router.post('/events/:id/resend-all-emails', async (req, res) => {
     try {
