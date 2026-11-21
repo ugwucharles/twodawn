@@ -616,46 +616,27 @@ function getBankCodeFromName(bankName) {
     }
   });
 
-  // POST /admin/orders/:reference/resend-email - resend ticket email for a specific order
-  router.post('/orders/:reference/resend-email', async (req, res) => {
+  // POST /admin/orders/:identifier/resend-email - resend ticket email for a specific order (by reference or ID, optionally to a preview email)
+  router.post('/orders/:identifier/resend-email', async (req, res) => {
     try {
-      const order = await findOrderByReference(req.params.reference);
+      const identifier = String(req.params.identifier || '').trim();
+      const previewEmail = req.query.preview_email || req.body?.preview_email || null;
+
+      let order = await findOrderByReference(identifier);
+      if (!order) {
+        const orderId = parseInt(identifier, 10);
+        if (!isNaN(orderId)) {
+          const rows = await query(`SELECT * FROM orders WHERE id = ? LIMIT 1`, [orderId]);
+          if (rows && rows.length > 0) {
+            order = rows[0];
+          }
+        }
+      }
+
       if (!order) return res.status(404).json({ ok: false, error: 'Order not found' });
-      if (!order.buyer_email) return res.status(400).json({ ok: false, error: 'Order has no buyer email' });
+      if (!order.buyer_email && !previewEmail) return res.status(400).json({ ok: false, error: 'Order has no buyer email' });
       if (order.status !== 'paid' && order.status !== 'confirmed' && order.status !== 'used') {
         return res.status(400).json({ ok: false, error: `Cannot resend for order with status: ${order.status}` });
-      }
-
-      const event = await findEventById(order.event_id);
-      if (!event) return res.status(404).json({ ok: false, error: 'Event not found' });
-
-      const result = await sendTicketEmail(order, event);
-      if (result.success) {
-        console.log(`✉️ Admin resent ticket email to ${order.buyer_email} for order ${order.paystack_reference}`);
-        return res.json({ ok: true, message: `Ticket email sent to ${order.buyer_email}`, messageId: result.messageId });
-      } else {
-        return res.status(500).json({ ok: false, error: result.error || 'Failed to send email' });
-      }
-    } catch (error) {
-      console.error('Resend email error:', error);
-      return res.status(500).json({ ok: false, error: error.message });
-    }
-  });
-
-  // POST /admin/orders/:id/resend-email - resend ticket email for a single order (optionally to a preview email)
-  router.post('/orders/:id/resend-email', async (req, res) => {
-    try {
-      const orderId = parseInt(req.params.id, 10);
-      const previewEmail = req.query.preview_email || null;
-
-      const rows = await query(`SELECT * FROM orders WHERE id = ?`, [orderId]);
-      if (!rows || rows.length === 0) {
-        return res.status(404).json({ ok: false, error: 'Order not found' });
-      }
-      const order = rows[0];
-
-      if (!['paid', 'confirmed', 'used'].includes(order.status)) {
-        return res.status(400).json({ ok: false, error: `Order status is '${order.status}' — only paid orders can be resent` });
       }
 
       const event = await findEventById(order.event_id);
@@ -666,13 +647,13 @@ function getBankCodeFromName(bankName) {
 
       const result = await sendTicketEmail(sendOrder, event);
       if (result.success) {
-        console.log(`✉️ Resent ticket for order #${orderId} to ${sendOrder.buyer_email}${previewEmail ? ' [PREVIEW]' : ''}`);
-        return res.json({ ok: true, message: `Ticket email sent to ${sendOrder.buyer_email}`, preview: !!previewEmail });
+        console.log(`✉️ Admin resent ticket email to ${sendOrder.buyer_email} for order ${order.paystack_reference || order.id}${previewEmail ? ' [PREVIEW]' : ''}`);
+        return res.json({ ok: true, message: `Ticket email sent to ${sendOrder.buyer_email}`, preview: !!previewEmail, messageId: result.messageId });
       } else {
-        return res.status(500).json({ ok: false, error: result.error });
+        return res.status(500).json({ ok: false, error: result.error || 'Failed to send email' });
       }
     } catch (error) {
-      console.error('Resend single email error:', error);
+      console.error('Resend email error:', error);
       return res.status(500).json({ ok: false, error: error.message });
     }
   });
