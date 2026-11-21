@@ -85,6 +85,7 @@ function App() {
         <Route path="/events/:id/checkout" element={<Checkout />} />
         <Route path="/orders/:reference" element={<OrderConfirmation />} />
         <Route path="/payment-success" element={<PaymentSuccess />} />
+        <Route path="/paystack/callback" element={<PaymentSuccess />} />
         <Route path="/login" element={<Login />} />
         <Route path="/organizer/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
@@ -118,6 +119,7 @@ function App() {
         </Route>
         <Route path="/h/:token" element={<HostPanel />} />
         {import.meta.env.DEV && <Route path="/debug" element={<Debug />} />}
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
   </AudioProvider>

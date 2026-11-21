@@ -3,6 +3,10 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
+      "source": "/paystack/callback",
+      "destination": "https://api.twodawn.com.ng/paystack/callback"
+    },
+    {
       "source": "/event/:slug",
       "has": [
         {

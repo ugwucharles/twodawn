@@ -46,7 +46,7 @@ function resolveFrontendUrl() {
 }
 
 function resolveOrderConfirmationUrl(reference) {
-  return `${String(resolveFrontendUrl()).replace(/\/$/, '').trim()}/payment-success?reference=${encodeURIComponent(reference)}`;
+  return `${String(resolveFrontendUrl()).replace(/\/$/, '').trim()}/orders/${encodeURIComponent(reference)}`;
 }
 
 function createCheckoutRouter() {

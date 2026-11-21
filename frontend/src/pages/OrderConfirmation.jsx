@@ -14,31 +14,46 @@ function OrderConfirmation() {
   const [error, setError] = useState(null)
 
   useEffect(() => {
-    fetchOrder()
-  }, [reference])
+    let timer = null
+    let pollCount = 0
 
-  const fetchOrder = async () => {
-    try {
-      const response = await getOrder(reference)
-      setOrder(response.order)
-      setLoading(false)
-      // Persist this reference on the buyer's device so Find My Tickets can find it
-      if (response.order?.status === 'paid' && response.order?.paystack_reference) {
-        saveTicketReference(response.order.paystack_reference)
+    const load = async () => {
+      try {
+        const response = await getOrder(reference)
+        const ord = response.order
+        setOrder(ord)
+        setLoading(false)
+
+        if (ord?.status === 'paid' && ord?.paystack_reference) {
+          saveTicketReference(ord.paystack_reference)
+        } else if (ord?.status === 'pending' && pollCount < 5) {
+          pollCount += 1
+          timer = setTimeout(load, 2500)
+        }
+      } catch (err) {
+        setError('Failed to load order')
+        setLoading(false)
       }
-    } catch (err) {
-      setError('Failed to load order')
-      setLoading(false)
     }
-  }
+
+    load()
+
+    return () => {
+      if (timer) clearTimeout(timer)
+    }
+  }, [reference])
 
   if (loading) {
     return (
       <div className="min-h-screen bg-white flex flex-col">
         <Header />
         <main className="flex-1 flex items-center justify-center">
-          <div className="text-center py-12">Loading order...</div>
+          <div className="flex flex-col items-center gap-3 py-16">
+            <div className="w-8 h-8 border-3 border-purple-600 border-t-transparent rounded-full animate-spin"></div>
+            <p className="text-sm text-gray-500 font-medium">Confirming ticket order...</p>
+          </div>
         </main>
+        <Footer />
       </div>
     )
   }

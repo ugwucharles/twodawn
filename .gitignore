@@ -32,3 +32,6 @@ scratch/
 
 .agents/
 brag-output/
+
+.vercel
+.env*

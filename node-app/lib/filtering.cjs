@@ -153,23 +153,26 @@ function matchesDateFilter(event, dateFilter, now = new Date()) {
 
 function resolvePaystackCallbackUrl(req = {}, env = process.env) {
   const configuredCallbackUrl = String(env.PAYSTACK_CALLBACK_URL || '').trim();
-  const requestHost = req?.get?.('host') || req?.headers?.host;
-  const forwardedProto = req?.headers?.['x-forwarded-proto'];
-  const requestProtocol = req?.protocol || (typeof forwardedProto === 'string' ? forwardedProto : Array.isArray(forwardedProto) ? forwardedProto[0] : null) || 'https';
-  const requestCallbackUrl = requestHost ? `${requestProtocol}://${requestHost}/paystack/callback` : null;
   const defaultBackendUrl = env.BACKEND_URL || env.APP_URL || 'https://api.twodawn.com.ng';
+  const backendHost = 'api.twodawn.com.ng';
 
-  const usesFrontendHost = configuredCallbackUrl && /twodawn-frontend(?:-real)?\.vercel\.app/i.test(configuredCallbackUrl);
-
-  if (requestCallbackUrl && (!configuredCallbackUrl || usesFrontendHost)) {
-    return requestCallbackUrl;
-  }
-
-  if (configuredCallbackUrl) {
+  // If a callback URL is configured and explicitly points to a backend URL (or localhost during dev), use it
+  if (
+    configuredCallbackUrl &&
+    !/(?:^https?:\/\/)?twodawn\.com\.ng(?:\/|$)/i.test(configuredCallbackUrl) &&
+    !/twodawn-frontend/i.test(configuredCallbackUrl)
+  ) {
     return configuredCallbackUrl;
   }
 
-  return requestCallbackUrl || `${String(defaultBackendUrl).replace(/\/$/, '')}/paystack/callback`;
+  // In local development, use the local host
+  const requestHost = req?.get?.('host') || req?.headers?.host;
+  if (requestHost && (requestHost.includes('localhost') || requestHost.includes('127.0.0.1'))) {
+    const proto = req?.protocol || 'http';
+    return `${proto}://${requestHost}/paystack/callback`;
+  }
+
+  return `https://${backendHost}/paystack/callback`;
 }
 
 module.exports = {
