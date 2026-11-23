@@ -479,6 +479,37 @@ function createAdminRouter() {
     }
   });
 
+  // GET /admin/paystack-status - check live Paystack balance, settlements, and transaction details
+  router.get('/paystack-status', async (req, res) => {
+    try {
+      const secret = process.env.PAYSTACK_SECRET_KEY;
+      if (!secret) {
+        return res.status(500).json({ ok: false, error: 'Paystack secret key is not configured' });
+      }
+
+      const headers = {
+        Authorization: `Bearer ${secret}`,
+        'Content-Type': 'application/json',
+      };
+
+      const [balanceRes, settlementRes, txRes] = await Promise.all([
+        fetch('https://api.paystack.co/balance', { headers }).then(r => r.json()).catch(e => ({ error: e.message })),
+        fetch('https://api.paystack.co/settlement?perPage=5', { headers }).then(r => r.json()).catch(e => ({ error: e.message })),
+        fetch('https://api.paystack.co/transaction/verify/PA_3a6c098f2c1d180e', { headers }).then(r => r.json()).catch(e => ({ error: e.message })),
+      ]);
+
+      return res.json({
+        ok: true,
+        balance: balanceRes,
+        settlements: settlementRes,
+        transaction: txRes,
+      });
+    } catch (error) {
+      console.error('Paystack status error:', error);
+      return res.status(500).json({ ok: false, error: error.message });
+    }
+  });
+
   // GET /admin/withdrawals - list all withdrawal requests
   router.get('/withdrawals', async (req, res) => {
     try {
