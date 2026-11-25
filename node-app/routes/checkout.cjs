@@ -353,9 +353,10 @@ function createCheckoutRouter() {
 
       if (secret && signature) {
         const crypto = require('crypto');
+        const payloadToVerify = req.rawBody || Buffer.from(JSON.stringify(req.body || {}));
         const expected = crypto
           .createHmac('sha512', secret)
-          .update(JSON.stringify(req.body))
+          .update(payloadToVerify)
           .digest('hex');
         if (expected !== signature) {
           console.warn('⚠️ Paystack webhook: invalid signature');
