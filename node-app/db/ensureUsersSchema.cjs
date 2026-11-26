@@ -50,20 +50,17 @@ const COLUMN_MIGRATIONS = [
 
 let schemaReady = null;
 
-async function columnExists(columnName) {
-  const rows = await query('PRAGMA table_info(users)');
-  return rows.some((row) => String(row.name).toLowerCase() === columnName.toLowerCase());
-}
-
 async function ensureUsersSchema() {
   if (schemaReady) return schemaReady;
 
   schemaReady = (async () => {
     await query(USERS_TABLE_SQL);
 
+    const rows = await query('PRAGMA table_info(users)');
+    const existingColumns = new Set((rows || []).map((row) => String(row.name || '').toLowerCase()));
+
     for (const migration of COLUMN_MIGRATIONS) {
-      const exists = await columnExists(migration.column);
-      if (exists) continue;
+      if (existingColumns.has(migration.column.toLowerCase())) continue;
 
       try {
         await query(migration.sql);
