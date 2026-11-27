@@ -27,6 +27,7 @@ export const createOrder = async (eventId, orderData) => {
 
   const payload = {
     ...orderData,
+    frontend_origin: typeof window !== 'undefined' ? window.location.origin : null,
     provider: orderData.provider || (isStaging ? 'monnify' : 'paystack'),
   };
 

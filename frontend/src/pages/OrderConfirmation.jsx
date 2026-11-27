@@ -19,18 +19,38 @@ function OrderConfirmation() {
 
     const load = async () => {
       try {
-        const response = await getOrder(reference)
-        const ord = response.order
+        let response
+        try {
+          response = await getOrder(reference)
+        } catch (apiErr) {
+          // Resilient fallback for Monnify sandbox staging orders
+          if (String(reference).startsWith('MNF_')) {
+            const fallbackRes = await fetch(`https://twodawn-staging-api.vercel.app/orders/${encodeURIComponent(reference)}`, {
+              headers: { Accept: 'application/json' },
+            })
+            if (fallbackRes.ok) {
+              response = await fallbackRes.json()
+            } else {
+              throw apiErr
+            }
+          } else {
+            throw apiErr
+          }
+        }
+
+        const ord = response?.order
+        if (!ord) throw new Error('Order not found')
         setOrder(ord)
         setLoading(false)
 
-        if (ord?.status === 'paid' && ord?.paystack_reference) {
+        if ((ord?.status === 'paid' || ord?.status === 'confirmed') && ord?.paystack_reference) {
           saveTicketReference(ord.paystack_reference)
         } else if (ord?.status === 'pending' && pollCount < 5) {
           pollCount += 1
           timer = setTimeout(load, 2500)
         }
       } catch (err) {
+        console.error('Order load error:', err)
         setError('Failed to load order')
         setLoading(false)
       }

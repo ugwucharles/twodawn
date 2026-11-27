@@ -7,7 +7,7 @@ function resolveBaseUrl() {
       return import.meta.env.VITE_API_URL || import.meta.env.VITE_BACKEND_URL || 'http://localhost:3001'
     }
     if (host.includes('vercel.app') || host.includes('staging')) {
-      return import.meta.env.VITE_API_URL || import.meta.env.VITE_BACKEND_URL || 'https://twodawn-frontend-l41c6gvyi-charles-projects-32d92d05.vercel.app'
+      return import.meta.env.VITE_API_URL || import.meta.env.VITE_BACKEND_URL || 'https://twodawn-staging-api.vercel.app'
     }
   }
   return import.meta.env.VITE_API_URL || import.meta.env.VITE_BACKEND_URL || 'https://api.twodawn.com.ng'

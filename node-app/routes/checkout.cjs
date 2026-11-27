@@ -38,6 +38,9 @@ function resolvePaystackCallbackUrl(req) {
 }
 
 function resolveFrontendUrl(req = null) {
+  if (req?.query?.origin) {
+    return String(req.query.origin).replace(/\/$/, '');
+  }
   const referer = req?.headers?.referer;
   if (referer) {
     try {
@@ -49,7 +52,7 @@ function resolveFrontendUrl(req = null) {
   }
   const host = req?.get?.('host') || req?.headers?.host || '';
   if (host.includes('vercel.app') || host.includes('staging')) {
-    return 'https://twodawn-frontend-real-ji8g10p6z-charles-projects-32d92d05.vercel.app';
+    return 'https://twodawn-staging.vercel.app';
   }
   const url = String(process.env.FRONTEND_URL || 'https://twodawn.com.ng').trim();
   if (url.includes('twodawn-frontend-real.vercel.app')) {
@@ -326,7 +329,8 @@ function createCheckoutRouter() {
       // Initialize payment with active provider
       let authUrl;
       if (isMonnify) {
-        const callbackUrl = resolveMonnifyCallbackUrl(req);
+        const frontendOrigin = req.body?.frontend_origin || req.headers?.origin || (isStagingEnv ? 'https://twodawn-staging.vercel.app' : '');
+        const callbackUrl = resolveMonnifyCallbackUrl(req, frontendOrigin);
         const { initializeMonnifyPayment } = require('../services/monnifyService.cjs');
         const monnifyRes = await initializeMonnifyPayment(order, callbackUrl, event);
         authUrl = monnifyRes.checkoutUrl;

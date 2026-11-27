@@ -175,14 +175,24 @@ function resolvePaystackCallbackUrl(req = {}, env = process.env) {
   return `https://${backendHost}/paystack/callback`;
 }
 
-function resolveMonnifyCallbackUrl(req = {}, env = process.env) {
+function resolveMonnifyCallbackUrl(req = {}, frontendOrigin = '', env = process.env) {
   const requestHost = req?.get?.('host') || req?.headers?.host;
-  if (requestHost && (requestHost.includes('localhost') || requestHost.includes('127.0.0.1') || requestHost.includes('vercel.app'))) {
-    const proto = (req?.headers?.['x-forwarded-proto'] || req?.protocol || 'https');
-    return `${proto}://${requestHost}/monnify/callback`;
+  let base;
+  if (requestHost && (requestHost.includes('localhost') || requestHost.includes('127.0.0.1'))) {
+    const proto = (req?.headers?.['x-forwarded-proto'] || req?.protocol || 'http');
+    base = `${proto}://${requestHost}/monnify/callback`;
+  } else if (requestHost && (requestHost.includes('vercel.app') || requestHost.includes('staging'))) {
+    base = `https://twodawn-staging-api.vercel.app/monnify/callback`;
+  } else {
+    const backendBase = (env.BACKEND_URL || env.APP_URL || 'https://api.twodawn.com.ng').replace(/\/$/, '');
+    base = `${backendBase}/monnify/callback`;
   }
-  const backendBase = (env.BACKEND_URL || env.APP_URL || 'https://api.twodawn.com.ng').replace(/\/$/, '');
-  return `${backendBase}/monnify/callback`;
+
+  if (frontendOrigin) {
+    const sep = base.includes('?') ? '&' : '?';
+    return `${base}${sep}origin=${encodeURIComponent(frontendOrigin)}`;
+  }
+  return base;
 }
 
 module.exports = {
