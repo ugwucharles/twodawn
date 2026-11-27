@@ -188,10 +188,6 @@ function resolveMonnifyCallbackUrl(req = {}, frontendOrigin = '', env = process.
     base = `${backendBase}/monnify/callback`;
   }
 
-  if (frontendOrigin) {
-    const sep = base.includes('?') ? '&' : '?';
-    return `${base}${sep}origin=${encodeURIComponent(frontendOrigin)}`;
-  }
   return base;
 }
 

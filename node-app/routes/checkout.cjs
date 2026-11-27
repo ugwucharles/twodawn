@@ -39,6 +39,12 @@ function resolvePaystackCallbackUrl(req) {
 
 function resolveFrontendUrl(req = null) {
   if (req?.query?.origin) {
+    try {
+      const parsed = new URL(req.query.origin);
+      if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+        return parsed.origin;
+      }
+    } catch (_) {}
     return String(req.query.origin).replace(/\/$/, '');
   }
   const referer = req?.headers?.referer;
@@ -62,7 +68,18 @@ function resolveFrontendUrl(req = null) {
 }
 
 function resolveOrderConfirmationUrl(reference, req = null) {
-  return `${String(resolveFrontendUrl(req)).replace(/\/$/, '').trim()}/orders/${encodeURIComponent(reference)}`;
+  let frontendBase;
+  if (String(reference).startsWith('MNF_')) {
+    const host = req?.get?.('host') || req?.headers?.host || '';
+    if (host.includes('localhost') || host.includes('127.0.0.1')) {
+      frontendBase = 'http://localhost:5173';
+    } else {
+      frontendBase = 'https://twodawn-staging.vercel.app';
+    }
+  } else {
+    frontendBase = resolveFrontendUrl(req);
+  }
+  return `${String(frontendBase).replace(/\/$/, '').trim()}/orders/${encodeURIComponent(reference)}`;
 }
 
 function createCheckoutRouter() {
@@ -424,11 +441,34 @@ function createCheckoutRouter() {
   // GET /monnify/callback - Monnify payment redirect callback
   router.get('/monnify/callback', async (req, res) => {
     try {
-      const reference = req.query.paymentReference || req.query.reference;
+      let reference = req.query.paymentReference || req.query.reference || req.query.trxref;
+
+      // Extract reference if packed into another parameter or url
+      if (!reference && req.originalUrl) {
+        const match = req.originalUrl.match(/paymentReference=([a-zA-Z0-9_\-]+)/);
+        if (match) reference = match[1];
+      }
+
+      // If still missing, attempt lookup via transactionReference from Monnify
+      if (!reference && req.query.transactionReference) {
+        try {
+          const { verifyMonnifyTransaction } = require('../services/monnifyService.cjs');
+          const monnifyData = await verifyMonnifyTransaction(req.query.transactionReference);
+          if (monnifyData?.paymentReference) {
+            reference = monnifyData.paymentReference;
+          }
+        } catch (_) {}
+      }
+
       console.log('🔔 Monnify callback received for reference:', reference);
 
+      const targetFrontend = (reference && String(reference).startsWith('MNF_'))
+        ? 'https://twodawn-staging.vercel.app'
+        : resolveFrontendUrl(req);
+
       if (!reference) {
-        return res.redirect(`${resolveFrontendUrl(req)}/events`);
+        console.warn('⚠️ Monnify callback: no reference found in request');
+        return res.redirect(`${targetFrontend}/events`);
       }
 
       const result = await finalizePayment(reference);
@@ -438,14 +478,16 @@ function createCheckoutRouter() {
         if (isJsonRequest(req)) {
           return res.status(400).json({ ok: false, message: result.error });
         }
-        return res.redirect(`${resolveFrontendUrl(req)}/events?payment=failed`);
+        return res.redirect(`${targetFrontend}/events?payment=failed`);
       }
 
       const redirectUrl = resolveOrderConfirmationUrl(reference, req);
+      console.log('✅ Monnify redirecting to confirmation page:', redirectUrl);
       return res.redirect(redirectUrl);
     } catch (error) {
       console.error('❌ Monnify callback error:', error);
-      return res.redirect(`${resolveFrontendUrl(req)}/events?payment=error`);
+      const targetFrontend = resolveFrontendUrl(req);
+      return res.redirect(`${targetFrontend}/events?payment=error`);
     }
   });
 
