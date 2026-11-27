@@ -7,6 +7,7 @@ const {
   listTopSellingEvents,
   getEventCapacity,
 } = require('../models/eventModel.cjs');
+const { buildOrganizerSocials } = require('../lib/socialLinks.cjs');
 
 function getPublicUrl(event) {
   if (!event) return null;
@@ -57,6 +58,7 @@ function formatEventForApi(event) {
     organizer_username: event.organizer_username || null,
     organizer_name: event.organizer_name || null,
     organizer_profile_picture: event.organizer_avatar || null,
+    organizer_socials: buildOrganizerSocials(event),
   };
 }
 

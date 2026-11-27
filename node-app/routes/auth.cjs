@@ -209,7 +209,18 @@ function createPublicAuthRouter() {
     '/organizer/onboarding',
     requireAuthenticatedFlexible,
     asyncRoute(async (req, res) => {
-      const { username, name, instagramHandle, twitterHandle, whatsappNumber, sellerCapabilities } = req.body;
+      const { serializeSocialList, parseSocialList } = require('../lib/socialLinks.cjs');
+      const {
+        username,
+        name,
+        instagramHandle,
+        instagramHandles,
+        twitterHandle,
+        twitterHandles,
+        whatsappNumber,
+        whatsappNumbers,
+        sellerCapabilities
+      } = req.body;
       const allowedCapabilities = ['tickets', 'products', 'both'];
       const capabilities = allowedCapabilities.includes(sellerCapabilities) ? sellerCapabilities : 'tickets';
 
@@ -246,9 +257,9 @@ function createPublicAuthRouter() {
           [
             cleanUsername,
             name ? String(name).trim() : null,
-            instagramHandle ? String(instagramHandle).trim() : null,
-            twitterHandle ? String(twitterHandle).trim() : null,
-            whatsappNumber ? String(whatsappNumber).trim() : null,
+            serializeSocialList(instagramHandles !== undefined ? instagramHandles : instagramHandle, 'instagram'),
+            serializeSocialList(twitterHandles !== undefined ? twitterHandles : twitterHandle, 'twitter'),
+            serializeSocialList(whatsappNumbers !== undefined ? whatsappNumbers : whatsappNumber, 'whatsapp'),
             capabilities,
             req.auth.user.id
           ]

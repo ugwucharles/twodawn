@@ -4,6 +4,7 @@ import { getEventById, getEventBySlug } from '../services/events'
 import Header from '../components/Header'
 import Footer from '../components/Footer'
 import ImageCarousel from '../components/ImageCarousel'
+import OrganizerSocialPills from '../components/OrganizerSocialPills'
 import { getEventImage } from '../utils/image'
 import { formatPrice, isFreeEvent, getEventPath } from '../utils/price'
 
@@ -338,6 +339,13 @@ function EventDetail() {
                     )}
                   </div>
                 </div>
+                <OrganizerSocialPills
+                  socials={event.organizer_socials}
+                  instagram={event.organizer_instagram}
+                  whatsapp={event.organizer_whatsapp}
+                  twitter={event.organizer_twitter}
+                  className="mt-3"
+                />
               </div>
 
               {/* Info Cards */}

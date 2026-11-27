@@ -2,13 +2,20 @@ import { useEffect, useState } from 'react';
 import { User, MessageCircle, AtSign, CheckCircle, AlertCircle, Lock, Upload, Mail } from 'lucide-react';
 import api from '../../services/api';
 import useAuthStore from '../../store/authStore';
+import SocialListInput from '../../components/SocialListInput';
+import { parseSocialList, sanitizeSocialValue } from '../../utils/socialLinks';
+
+function toEditableList(arr, fallbackRaw, platform) {
+  const list = Array.isArray(arr) && arr.length > 0 ? arr : parseSocialList(fallbackRaw, platform);
+  return list.length > 0 ? list : [''];
+}
 
 function OrganizerSettings() {
   const [formData, setFormData] = useState({
     name: '',
-    instagram_handle: '',
-    whatsapp_number: '',
-    twitter_handle: '',
+    instagram_handles: [''],
+    whatsapp_numbers: [''],
+    twitter_handles: [''],
     profile_picture: '',
   });
   const [username, setUsername] = useState('');
@@ -31,9 +38,9 @@ function OrganizerSettings() {
       setAccountEmail(s.email || '');
       setFormData({
         name: s.name || '',
-        instagram_handle: s.instagram_handle || '',
-        whatsapp_number: s.whatsapp_number || '',
-        twitter_handle: s.twitter_handle || '',
+        instagram_handles: toEditableList(s.instagram_handles, s.instagram_handle, 'instagram'),
+        whatsapp_numbers: toEditableList(s.whatsapp_numbers, s.whatsapp_number, 'whatsapp'),
+        twitter_handles: toEditableList(s.twitter_handles, s.twitter_handle, 'twitter'),
         profile_picture: s.profile_picture || '',
       });
     } catch (err) {
@@ -100,9 +107,9 @@ function OrganizerSettings() {
     try {
       const payload = {
         name: formData.name,
-        instagram_handle: formData.instagram_handle,
-        whatsapp_number: formData.whatsapp_number,
-        twitter_handle: formData.twitter_handle,
+        instagram_handles: formData.instagram_handles.map((v) => v.trim()).filter(Boolean),
+        whatsapp_numbers: formData.whatsapp_numbers.map((v) => v.trim()).filter(Boolean),
+        twitter_handles: formData.twitter_handles.map((v) => v.trim()).filter(Boolean),
       };
 
       const response = await api.patch('/organizer/settings', payload);
@@ -110,9 +117,9 @@ function OrganizerSettings() {
       const s = response.data.settings || {};
       setFormData({
         name: s.name || '',
-        instagram_handle: s.instagram_handle || '',
-        whatsapp_number: s.whatsapp_number || '',
-        twitter_handle: s.twitter_handle || '',
+        instagram_handles: toEditableList(s.instagram_handles, s.instagram_handle, 'instagram'),
+        whatsapp_numbers: toEditableList(s.whatsapp_numbers, s.whatsapp_number, 'whatsapp'),
+        twitter_handles: toEditableList(s.twitter_handles, s.twitter_handle, 'twitter'),
         profile_picture: s.profile_picture || '',
       });
       const currentUser = useAuthStore.getState().user || {};
@@ -301,68 +308,42 @@ function OrganizerSettings() {
           <p className="text-sm text-gray-500">These links appear on your event pages so attendees can reach you.</p>
 
           {/* Instagram */}
-          <div>
-            <label htmlFor="instagram" className="block text-sm font-semibold text-gray-700 mb-1.5">
-              <span className="flex items-center gap-2">
-                <span className="text-pink-500 font-bold text-sm">IG</span>
-                Instagram
-              </span>
-            </label>
-            <div className="flex rounded-xl overflow-hidden border border-gray-200 shadow-sm">
-              <span className="inline-flex items-center px-3 text-gray-400 text-sm bg-gray-50 border-r border-gray-200">
-                instagram.com/
-              </span>
-              <input
-                type="text"
-                id="instagram"
-                value={formData.instagram_handle}
-                onChange={(e) => handleChange('instagram_handle', e.target.value.replace(/^@/, ''))}
-                className="w-full px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-purple-400"
-                placeholder="yourhandle"
-              />
-            </div>
-          </div>
+          <SocialListInput
+            idPrefix="instagram"
+            label="Instagram"
+            icon={<span className="text-pink-500 font-bold text-sm">IG</span>}
+            prefix="instagram.com/"
+            values={formData.instagram_handles}
+            onChange={(next) => handleChange('instagram_handles', next)}
+            placeholder="yourhandle"
+            addLabel="Add another Instagram account"
+            sanitize={(val) => sanitizeSocialValue(val, 'instagram')}
+          />
 
           {/* WhatsApp */}
-          <div>
-            <label htmlFor="whatsapp" className="block text-sm font-semibold text-gray-700 mb-1.5">
-              <span className="flex items-center gap-2">
-                <MessageCircle className="w-4 h-4 text-emerald-500" />
-                WhatsApp Number
-              </span>
-            </label>
-            <input
-              type="text"
-              id="whatsapp"
-              value={formData.whatsapp_number}
-              onChange={(e) => handleChange('whatsapp_number', e.target.value)}
-              className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-purple-400 shadow-sm"
-              placeholder="+2348012345678"
-            />
-          </div>
+          <SocialListInput
+            idPrefix="whatsapp"
+            label="WhatsApp Number"
+            icon={<MessageCircle className="w-4 h-4 text-emerald-500" />}
+            values={formData.whatsapp_numbers}
+            onChange={(next) => handleChange('whatsapp_numbers', next)}
+            placeholder="+2348012345678"
+            addLabel="Add another WhatsApp number"
+            inputType="tel"
+          />
 
           {/* Twitter / X */}
-          <div>
-            <label htmlFor="twitter" className="block text-sm font-semibold text-gray-700 mb-1.5">
-              <span className="flex items-center gap-2">
-                <span className="font-bold text-sm text-gray-900">𝕏</span>
-                Twitter / X Handle
-              </span>
-            </label>
-            <div className="flex rounded-xl overflow-hidden border border-gray-200 shadow-sm">
-              <span className="inline-flex items-center px-3 text-gray-400 text-sm bg-gray-50 border-r border-gray-200">
-                x.com/
-              </span>
-              <input
-                type="text"
-                id="twitter"
-                value={formData.twitter_handle}
-                onChange={(e) => handleChange('twitter_handle', e.target.value.replace(/^@/, ''))}
-                className="w-full px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-purple-400"
-                placeholder="yourhandle"
-              />
-            </div>
-          </div>
+          <SocialListInput
+            idPrefix="twitter"
+            label="Twitter / X Handle"
+            icon={<span className="font-bold text-sm text-gray-900">𝕏</span>}
+            prefix="x.com/"
+            values={formData.twitter_handles}
+            onChange={(next) => handleChange('twitter_handles', next)}
+            placeholder="yourhandle"
+            addLabel="Add another X / Twitter account"
+            sanitize={(val) => sanitizeSocialValue(val, 'twitter')}
+          />
         </div>
 
         {/* Submit Button */}

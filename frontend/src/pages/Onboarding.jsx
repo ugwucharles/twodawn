@@ -1,15 +1,18 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { MessageCircle } from 'lucide-react'
 import api from '../services/api'
 import AuthLogo from '../components/AuthLogo'
 import SteppedContourBackground from '../components/SteppedContourBackground'
+import SocialListInput from '../components/SocialListInput'
+import { sanitizeSocialValue } from '../utils/socialLinks'
 
 function Onboarding() {
   const [username, setUsername] = useState('')
   const [name, setName] = useState('')
-  const [instagramHandle, setInstagramHandle] = useState('')
-  const [twitterHandle, setTwitterHandle] = useState('')
-  const [whatsappNumber, setWhatsappNumber] = useState('')
+  const [instagramHandles, setInstagramHandles] = useState([''])
+  const [twitterHandles, setTwitterHandles] = useState([''])
+  const [whatsappNumbers, setWhatsappNumbers] = useState([''])
   const [sellerCapabilities, setSellerCapabilities] = useState('tickets')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -37,9 +40,9 @@ function Onboarding() {
       const response = await api.post('/organizer/onboarding', {
         username,
         name: name.trim() || null,
-        instagramHandle: instagramHandle.trim() || null,
-        twitterHandle: twitterHandle.trim() || null,
-        whatsappNumber: whatsappNumber.trim() || null,
+        instagramHandles: instagramHandles.map((v) => v.trim()).filter(Boolean),
+        twitterHandles: twitterHandles.map((v) => v.trim()).filter(Boolean),
+        whatsappNumbers: whatsappNumbers.map((v) => v.trim()).filter(Boolean),
         sellerCapabilities,
       })
 
@@ -159,63 +162,43 @@ function Onboarding() {
               <h3 className="text-sm font-bold text-gray-800 mb-4">Add your contact info (Optional)</h3>
               
               <div className="space-y-4">
-                {/* Instagram */}
-                <div>
-                  <label htmlFor="instagram" className="block text-xs font-bold text-gray-500 mb-1">
-                    Instagram Username
-                  </label>
-                  <div className="flex rounded-lg shadow-sm">
-                    <span className="inline-flex items-center px-3 rounded-l-lg border border-r-0 border-gray-300 bg-gray-50 text-gray-500 text-sm">
-                      instagram.com/
-                    </span>
-                    <input
-                      id="instagram"
-                      type="text"
-                      value={instagramHandle}
-                      onChange={(e) => setInstagramHandle(e.target.value)}
-                      className="w-full min-w-0 px-4 py-2 border border-gray-300 rounded-r-lg focus:outline-none focus:ring-2 focus:ring-[#8b5cf6] focus:border-transparent transition text-gray-900 placeholder-gray-400"
-                      placeholder="username"
-                      disabled={loading || successMsg}
-                    />
-                  </div>
-                </div>
+                <SocialListInput
+                  idPrefix="onboarding-instagram"
+                  label="Instagram Username"
+                  icon={<span className="text-pink-500 font-bold text-xs">IG</span>}
+                  prefix="instagram.com/"
+                  values={instagramHandles}
+                  onChange={setInstagramHandles}
+                  placeholder="username"
+                  addLabel="Add another Instagram"
+                  disabled={Boolean(loading || successMsg)}
+                  sanitize={(val) => sanitizeSocialValue(val, 'instagram')}
+                />
 
-                {/* Twitter */}
-                <div>
-                  <label htmlFor="twitter" className="block text-xs font-bold text-gray-500 mb-1">
-                    Twitter Handle
-                  </label>
-                  <div className="flex rounded-lg shadow-sm">
-                    <span className="inline-flex items-center px-3 rounded-l-lg border border-r-0 border-gray-300 bg-gray-50 text-gray-500 text-sm">
-                      x.com/
-                    </span>
-                    <input
-                      id="twitter"
-                      type="text"
-                      value={twitterHandle}
-                      onChange={(e) => setTwitterHandle(e.target.value)}
-                      className="w-full min-w-0 px-4 py-2 border border-gray-300 rounded-r-lg focus:outline-none focus:ring-2 focus:ring-[#8b5cf6] focus:border-transparent transition text-gray-900 placeholder-gray-400"
-                      placeholder="username"
-                      disabled={loading || successMsg}
-                    />
-                  </div>
-                </div>
+                <SocialListInput
+                  idPrefix="onboarding-twitter"
+                  label="Twitter / X Handle"
+                  icon={<span className="font-bold text-xs text-gray-900">𝕏</span>}
+                  prefix="x.com/"
+                  values={twitterHandles}
+                  onChange={setTwitterHandles}
+                  placeholder="username"
+                  addLabel="Add another X / Twitter"
+                  disabled={Boolean(loading || successMsg)}
+                  sanitize={(val) => sanitizeSocialValue(val, 'twitter')}
+                />
 
-                {/* WhatsApp */}
-                <div>
-                  <label htmlFor="whatsapp" className="block text-xs font-bold text-gray-500 mb-1">
-                    WhatsApp Number
-                  </label>
-                  <input
-                    id="whatsapp"
-                    type="tel"
-                    value={whatsappNumber}
-                    onChange={(e) => setWhatsappNumber(e.target.value)}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#8b5cf6] focus:border-transparent transition text-gray-900 placeholder-gray-400"
-                    placeholder="e.g. +2348012345678"
-                    disabled={loading || successMsg}
-                  />
-                </div>
+                <SocialListInput
+                  idPrefix="onboarding-whatsapp"
+                  label="WhatsApp Number"
+                  icon={<MessageCircle className="w-3.5 h-3.5 text-emerald-500" />}
+                  values={whatsappNumbers}
+                  onChange={setWhatsappNumbers}
+                  placeholder="e.g. +2348012345678"
+                  addLabel="Add another WhatsApp"
+                  inputType="tel"
+                  disabled={Boolean(loading || successMsg)}
+                />
               </div>
             </div>
 

@@ -536,6 +536,7 @@ function createOrganizerRouter() {
       await ensureUsersSchema();
 
       const { findAuthUserById } = require('../models/authUserModel.cjs');
+      const { parseSocialList } = require('../lib/socialLinks.cjs');
       const user = await findAuthUserById(req.auth.user.id);
 
       return res.json({
@@ -545,8 +546,11 @@ function createOrganizerRouter() {
           email: user.email || '',
           name: user.name || '',
           instagram_handle: user.instagram_handle || '',
+          instagram_handles: parseSocialList(user.instagram_handle, 'instagram'),
           whatsapp_number: user.whatsapp_number || '',
+          whatsapp_numbers: parseSocialList(user.whatsapp_number, 'whatsapp'),
           twitter_handle: user.twitter_handle || '',
+          twitter_handles: parseSocialList(user.twitter_handle, 'twitter'),
           profile_picture: user.profile_picture || '',
           bank_name: user.bank_name || '',
           bank_code: user.bank_code || '',
@@ -572,7 +576,19 @@ function createOrganizerRouter() {
       const { ensureUsersSchema } = require('../db/ensureUsersSchema.cjs');
       await ensureUsersSchema();
 
-      const { instagram_handle, whatsapp_number, twitter_handle, name, bank_code, account_number, bank_name } = req.body;
+      const {
+        instagram_handle,
+        instagram_handles,
+        whatsapp_number,
+        whatsapp_numbers,
+        twitter_handle,
+        twitter_handles,
+        name,
+        bank_code,
+        account_number,
+        bank_name
+      } = req.body;
+      const { serializeSocialList, parseSocialList } = require('../lib/socialLinks.cjs');
       const userId = req.auth.user.id;
 
       const { findAuthUserById } = require('../models/authUserModel.cjs');
@@ -610,13 +626,17 @@ function createOrganizerRouter() {
         }
       }
 
+      const serializedIg = serializeSocialList(instagram_handles !== undefined ? instagram_handles : instagram_handle, 'instagram');
+      const serializedWa = serializeSocialList(whatsapp_numbers !== undefined ? whatsapp_numbers : whatsapp_number, 'whatsapp');
+      const serializedTw = serializeSocialList(twitter_handles !== undefined ? twitter_handles : twitter_handle, 'twitter');
+
       await query(`
         UPDATE users 
         SET name = COALESCE(?, name),
             instagram_handle = ?, whatsapp_number = ?, twitter_handle = ?,
             updated_at = datetime('now')
         WHERE id = ?
-      `, [name || null, instagram_handle || null, whatsapp_number || null, twitter_handle || null, userId]);
+      `, [name || null, serializedIg, serializedWa, serializedTw, userId]);
 
       const updated = await findAuthUserById(userId);
 
@@ -628,8 +648,11 @@ function createOrganizerRouter() {
           email: updated.email || '',
           name: updated.name || '',
           instagram_handle: updated.instagram_handle || '',
+          instagram_handles: parseSocialList(updated.instagram_handle, 'instagram'),
           whatsapp_number: updated.whatsapp_number || '',
+          whatsapp_numbers: parseSocialList(updated.whatsapp_number, 'whatsapp'),
           twitter_handle: updated.twitter_handle || '',
+          twitter_handles: parseSocialList(updated.twitter_handle, 'twitter'),
           profile_picture: updated.profile_picture || '',
           bank_name: updated.bank_name || '',
           bank_code: updated.bank_code || '',

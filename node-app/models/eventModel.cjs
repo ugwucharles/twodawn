@@ -72,7 +72,8 @@ async function findEventById(eventId) {
   if (!id) return null;
 
   const rows = await query(
-    `SELECT e.*, u.username as organizer_username, u.name as organizer_name, u.profile_picture as organizer_avatar
+    `SELECT e.*, u.username as organizer_username, u.name as organizer_name, u.profile_picture as organizer_avatar,
+            u.instagram_handle as organizer_instagram, u.whatsapp_number as organizer_whatsapp, u.twitter_handle as organizer_twitter
      FROM events e
      LEFT JOIN users u ON e.user_id = u.id
      WHERE e.id = ?`,
@@ -86,7 +87,8 @@ async function findEventBySlug(slug) {
   if (!normalizedSlug) return null;
 
   const rows = await query(
-    `SELECT e.*, u.username as organizer_username, u.name as organizer_name, u.profile_picture as organizer_avatar
+    `SELECT e.*, u.username as organizer_username, u.name as organizer_name, u.profile_picture as organizer_avatar,
+            u.instagram_handle as organizer_instagram, u.whatsapp_number as organizer_whatsapp, u.twitter_handle as organizer_twitter
      FROM events e
      LEFT JOIN users u ON e.user_id = u.id
      WHERE e.slug = ?
@@ -149,7 +151,8 @@ async function listRecentEvents(page = {}) {
   const { limit, offset } = normalizePage(page);
 
   const rows = await query(
-    `SELECT e.*, u.username as organizer_username, u.name as organizer_name, u.profile_picture as organizer_avatar
+    `SELECT e.*, u.username as organizer_username, u.name as organizer_name, u.profile_picture as organizer_avatar,
+            u.instagram_handle as organizer_instagram, u.whatsapp_number as organizer_whatsapp, u.twitter_handle as organizer_twitter
      FROM events e
      LEFT JOIN users u ON e.user_id = u.id
      WHERE (e.deleted_at IS NULL OR e.deleted_at = '')
@@ -246,7 +249,8 @@ async function listPublishedEventsFiltered(filters = {}, page = {}) {
   console.log('🔍 Params:', params);
 
   const rows = await query(
-    `SELECT e.*, u.username as organizer_username, u.name as organizer_name, u.profile_picture as organizer_avatar
+    `SELECT e.*, u.username as organizer_username, u.name as organizer_name, u.profile_picture as organizer_avatar,
+            u.instagram_handle as organizer_instagram, u.whatsapp_number as organizer_whatsapp, u.twitter_handle as organizer_twitter
      FROM events e
      LEFT JOIN users u ON e.user_id = u.id
      WHERE ${whereClause}
@@ -342,6 +346,7 @@ async function listTopSellingEvents({ limit = 6, filters = {} } = {}) {
 
   const rows = await query(
     `SELECT e.*, u.username as organizer_username, u.name as organizer_name, u.profile_picture as organizer_avatar,
+            u.instagram_handle as organizer_instagram, u.whatsapp_number as organizer_whatsapp, u.twitter_handle as organizer_twitter,
             COALESCE(o.sold_quantity, 0) as sold_quantity
      FROM events e
      LEFT JOIN users u ON e.user_id = u.id

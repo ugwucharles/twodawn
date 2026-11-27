@@ -1,10 +1,21 @@
 const { query } = require('../db/client.cjs');
 const { ensureProductsSchema } = require('../db/ensureProductsSchema.cjs');
+const { buildOrganizerSocials } = require('../lib/socialLinks.cjs');
+
+function mapProduct(row) {
+  if (!row) return null;
+  return {
+    ...row,
+    seller_socials: buildOrganizerSocials(row),
+  };
+}
 
 async function listPublishedProducts() {
   await ensureProductsSchema();
-  return query(`SELECT p.*, u.name AS seller_name, u.username AS seller_username
+  const rows = await query(`SELECT p.*, u.name AS seller_name, u.username AS seller_username,
+    u.instagram_handle AS seller_instagram, u.whatsapp_number AS seller_whatsapp, u.twitter_handle AS seller_twitter
     FROM products p JOIN users u ON u.id = p.user_id WHERE p.is_published = 1 ORDER BY p.created_at DESC`);
+  return rows.map(mapProduct);
 }
 async function listProductsByUser(userId) {
   await ensureProductsSchema();
@@ -14,8 +25,10 @@ async function findProduct(identifier, publishedOnly = true) {
   await ensureProductsSchema();
   const where = /^\d+$/.test(String(identifier)) ? 'p.id = ?' : 'p.slug = ?';
   const published = publishedOnly ? ' AND p.is_published = 1' : '';
-  const rows = await query(`SELECT p.*, u.name AS seller_name, u.username AS seller_username FROM products p JOIN users u ON u.id=p.user_id WHERE ${where}${published} LIMIT 1`, [identifier]);
-  return rows[0] || null;
+  const rows = await query(`SELECT p.*, u.name AS seller_name, u.username AS seller_username,
+    u.instagram_handle AS seller_instagram, u.whatsapp_number AS seller_whatsapp, u.twitter_handle AS seller_twitter
+    FROM products p JOIN users u ON u.id=p.user_id WHERE ${where}${published} LIMIT 1`, [identifier]);
+  return mapProduct(rows[0]);
 }
 async function createProduct(userId, data) {
   await ensureProductsSchema();

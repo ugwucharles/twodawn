@@ -1,4 +1,5 @@
 const { query } = require('../db/client.cjs');
+const { serializeSocialList } = require('../lib/socialLinks.cjs');
 
 const AUTH_USER_SELECT = `
   id,
@@ -164,9 +165,9 @@ async function updateOrganizerSettings(userId, { name, instagramHandle, twitterH
   const updates = ["updated_at = datetime('now')"];
   const params = [];
   if (name !== undefined) { updates.push('name = ?'); params.push(name ? String(name).trim() : null); }
-  if (instagramHandle !== undefined) { updates.push('instagram_handle = ?'); params.push(instagramHandle ? String(instagramHandle).trim() : null); }
-  if (twitterHandle !== undefined) { updates.push('twitter_handle = ?'); params.push(twitterHandle ? String(twitterHandle).trim() : null); }
-  if (whatsappNumber !== undefined) { updates.push('whatsapp_number = ?'); params.push(whatsappNumber ? String(whatsappNumber).trim() : null); }
+  if (instagramHandle !== undefined) { updates.push('instagram_handle = ?'); params.push(serializeSocialList(instagramHandle, 'instagram')); }
+  if (twitterHandle !== undefined) { updates.push('twitter_handle = ?'); params.push(serializeSocialList(twitterHandle, 'twitter')); }
+  if (whatsappNumber !== undefined) { updates.push('whatsapp_number = ?'); params.push(serializeSocialList(whatsappNumber, 'whatsapp')); }
   if (profilePicture !== undefined) { updates.push('profile_picture = ?'); params.push(profilePicture ? String(profilePicture).trim() : null); }
   await query(`UPDATE users SET ${updates.join(', ')} WHERE id = ?`, [...params, id]);
   return findAuthUserById(id);

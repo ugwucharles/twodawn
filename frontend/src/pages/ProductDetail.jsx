@@ -5,6 +5,7 @@ import api from '../services/api'
 import Header from '../components/Header'
 import Footer from '../components/Footer'
 import SteppedContourBackground from '../components/SteppedContourBackground'
+import OrganizerSocialPills from '../components/OrganizerSocialPills'
 
 const inputClass = 'w-full rounded-xl border border-zinc-700 bg-black/60 px-4 py-3 text-base text-white placeholder-zinc-500 outline-none transition focus:border-[#7c3aed] focus:ring-1 focus:ring-[#7c3aed]'
 
@@ -126,6 +127,13 @@ export default function ProductDetail() {
               <p className="font-mono-ra mt-7 text-3xl font-bold text-gray-950">
                 ₦{(product.price / 100).toLocaleString()}
               </p>
+              <OrganizerSocialPills
+                socials={product.seller_socials}
+                instagram={product.seller_instagram}
+                whatsapp={product.seller_whatsapp}
+                twitter={product.seller_twitter}
+                className="mt-5"
+              />
             </div>
           </div>
         </main>
