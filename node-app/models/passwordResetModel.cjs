@@ -1,10 +1,28 @@
 const { query } = require('../db/client.cjs');
 
+let schemaReady = null;
+
+async function ensurePasswordResetSchema() {
+  if (schemaReady) return schemaReady;
+  schemaReady = query(`
+    CREATE TABLE IF NOT EXISTS password_reset_tokens (
+      email TEXT PRIMARY KEY,
+      token TEXT NOT NULL,
+      created_at TEXT
+    )
+  `).catch((err) => {
+    schemaReady = null;
+    throw err;
+  });
+  return schemaReady;
+}
+
 function normalizeEmail(value) {
   return String(value || '').trim().toLowerCase();
 }
 
 async function upsertPasswordResetToken(email, tokenHash) {
+  await ensurePasswordResetSchema();
   const normalizedEmail = normalizeEmail(email);
   const normalizedTokenHash = String(tokenHash || '').trim();
   if (!normalizedEmail || !normalizedTokenHash) {
@@ -20,6 +38,7 @@ async function upsertPasswordResetToken(email, tokenHash) {
 }
 
 async function findPasswordResetToken(email) {
+  await ensurePasswordResetSchema();
   const normalizedEmail = normalizeEmail(email);
   if (!normalizedEmail) return null;
 
@@ -35,6 +54,7 @@ async function findPasswordResetToken(email) {
 }
 
 async function deletePasswordResetToken(email) {
+  await ensurePasswordResetSchema();
   const normalizedEmail = normalizeEmail(email);
   if (!normalizedEmail) return;
 
