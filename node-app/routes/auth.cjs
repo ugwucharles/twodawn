@@ -294,6 +294,7 @@ function createPublicAuthRouter() {
     requireAuthenticatedFlexible,
     asyncRoute(async (req, res) => {
       const { findAuthUserById } = require('../models/authUserModel.cjs');
+      const { parseSocialList } = require('../lib/socialLinks.cjs');
       const user = await findAuthUserById(req.auth.user.id);
       if (!user) return res.status(404).json({ ok: false, message: 'User not found.' });
       return res.json({
@@ -303,8 +304,18 @@ function createPublicAuthRouter() {
           email: user.email || '',
           name: user.name || '',
           instagram_handle: user.instagram_handle || '',
+          instagram_handles: parseSocialList(user.instagram_handle, 'instagram'),
           twitter_handle: user.twitter_handle || '',
+          twitter_handles: parseSocialList(user.twitter_handle, 'twitter'),
           whatsapp_number: user.whatsapp_number || '',
+          whatsapp_numbers: parseSocialList(user.whatsapp_number, 'whatsapp'),
+          profile_picture: user.profile_picture || '',
+          bank_name: user.bank_name || '',
+          bank_code: user.bank_code || '',
+          account_number: user.account_number || '',
+          account_name: user.account_name || '',
+          paystack_subaccount_code: user.paystack_subaccount_code || '',
+          payout_locked: Boolean((user.paystack_subaccount_code && user.account_number) || (user.bank_name && user.account_number)),
         },
       });
     })
@@ -316,13 +327,22 @@ function createPublicAuthRouter() {
     requireAuthenticatedFlexible,
     asyncRoute(async (req, res) => {
       const { updateOrganizerSettings } = require('../models/authUserModel.cjs');
-      const { name, instagram_handle, twitter_handle, whatsapp_number } = req.body;
+      const { parseSocialList } = require('../lib/socialLinks.cjs');
+      const {
+        name,
+        instagram_handle,
+        instagram_handles,
+        twitter_handle,
+        twitter_handles,
+        whatsapp_number,
+        whatsapp_numbers,
+      } = req.body;
 
       const updated = await updateOrganizerSettings(req.auth.user.id, {
         name,
-        instagramHandle: instagram_handle,
-        twitterHandle: twitter_handle,
-        whatsappNumber: whatsapp_number,
+        instagramHandle: instagram_handles !== undefined ? instagram_handles : instagram_handle,
+        twitterHandle: twitter_handles !== undefined ? twitter_handles : twitter_handle,
+        whatsappNumber: whatsapp_numbers !== undefined ? whatsapp_numbers : whatsapp_number,
       });
 
       if (!updated) return res.status(404).json({ ok: false, message: 'User not found.' });
@@ -335,8 +355,18 @@ function createPublicAuthRouter() {
           email: updated.email || '',
           name: updated.name || '',
           instagram_handle: updated.instagram_handle || '',
+          instagram_handles: parseSocialList(updated.instagram_handle, 'instagram'),
           twitter_handle: updated.twitter_handle || '',
+          twitter_handles: parseSocialList(updated.twitter_handle, 'twitter'),
           whatsapp_number: updated.whatsapp_number || '',
+          whatsapp_numbers: parseSocialList(updated.whatsapp_number, 'whatsapp'),
+          profile_picture: updated.profile_picture || '',
+          bank_name: updated.bank_name || '',
+          bank_code: updated.bank_code || '',
+          account_number: updated.account_number || '',
+          account_name: updated.account_name || '',
+          paystack_subaccount_code: updated.paystack_subaccount_code || '',
+          payout_locked: Boolean((updated.paystack_subaccount_code && updated.account_number) || (updated.bank_name && updated.account_number)),
         },
       });
     })
