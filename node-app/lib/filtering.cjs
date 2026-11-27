@@ -177,8 +177,8 @@ function resolvePaystackCallbackUrl(req = {}, env = process.env) {
 
 function resolveMonnifyCallbackUrl(req = {}, env = process.env) {
   const requestHost = req?.get?.('host') || req?.headers?.host;
-  if (requestHost && (requestHost.includes('localhost') || requestHost.includes('127.0.0.1'))) {
-    const proto = req?.protocol || 'http';
+  if (requestHost && (requestHost.includes('localhost') || requestHost.includes('127.0.0.1') || requestHost.includes('vercel.app'))) {
+    const proto = (req?.headers?.['x-forwarded-proto'] || req?.protocol || 'https');
     return `${proto}://${requestHost}/monnify/callback`;
   }
   const backendBase = (env.BACKEND_URL || env.APP_URL || 'https://api.twodawn.com.ng').replace(/\/$/, '');

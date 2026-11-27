@@ -68,8 +68,10 @@ async function initializeMonnifyPayment(order, redirectUrl, event) {
     paymentMethods: ['CARD', 'ACCOUNT_TRANSFER'],
   };
 
-  // Optional: add incomeSplitConfig if organizer split is configured
-  if (order.subaccount_code && order.used_split) {
+  // Optional: add incomeSplitConfig if organizer split is configured with a valid Monnify subaccount
+  // (Paystack subaccount codes start with ACCT_ or SUB_ and must not be sent to Monnify)
+  const isPaystackSubaccount = String(order.subaccount_code || '').startsWith('ACCT_') || String(order.subaccount_code || '').startsWith('SUB_');
+  if (order.subaccount_code && order.used_split && !isPaystackSubaccount) {
     payload.incomeSplitConfig = [
       {
         subAccountCode: order.subaccount_code,

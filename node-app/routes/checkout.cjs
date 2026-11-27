@@ -47,6 +47,10 @@ function resolveFrontendUrl(req = null) {
       }
     } catch (_) {}
   }
+  const host = req?.get?.('host') || req?.headers?.host || '';
+  if (host.includes('vercel.app') || host.includes('staging')) {
+    return 'https://twodawn-frontend-real-ji8g10p6z-charles-projects-32d92d05.vercel.app';
+  }
   const url = String(process.env.FRONTEND_URL || 'https://twodawn.com.ng').trim();
   if (url.includes('twodawn-frontend-real.vercel.app')) {
     return 'https://twodawn.com.ng';
@@ -267,7 +271,14 @@ function createCheckoutRouter() {
       }
 
       // Determine active payment provider: 'monnify' or 'paystack'
-      const isStagingEnv = process.env.IS_STAGING === 'true' || process.env.STAGING === 'true' || process.env.NODE_ENV === 'staging';
+      const requestHost = req.get('host') || '';
+      const isStagingEnv = process.env.IS_STAGING === 'true' || 
+                           process.env.STAGING === 'true' || 
+                           process.env.NODE_ENV === 'staging' || 
+                           requestHost.includes('vercel.app') || 
+                           requestHost.includes('staging') ||
+                           (process.env.VERCEL_ENV && process.env.VERCEL_ENV !== 'production') || 
+                           (process.env.VERCEL_GIT_COMMIT_REF && process.env.VERCEL_GIT_COMMIT_REF !== 'main');
       const requestedProvider = String(req.query.provider || req.body?.provider || process.env.PAYMENT_PROVIDER || (isStagingEnv ? 'monnify' : 'paystack')).toLowerCase();
       const isMonnify = requestedProvider === 'monnify';
       const isTestOrder = isMonnify || isStagingEnv;
