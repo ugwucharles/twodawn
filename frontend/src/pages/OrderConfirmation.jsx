@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { getOrder } from '../services/checkout'
+import { API_BASE_URL } from '../services/httpConfig'
 import Header from '../components/Header'
 import Footer from '../components/Footer'
 import { QRCodeSVG } from 'qrcode.react'
@@ -12,10 +13,12 @@ function OrderConfirmation() {
   const [order, setOrder] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  const [retryKey, setRetryKey] = useState(0)
 
   useEffect(() => {
     let timer = null
     let pollCount = 0
+    let isCancelled = false
 
     const load = async () => {
       try {
@@ -23,8 +26,8 @@ function OrderConfirmation() {
         try {
           response = await getOrder(reference)
         } catch (apiErr) {
-          // Resilient fallback for Monnify sandbox staging orders
-          if (String(reference).startsWith('MNF_')) {
+          // Resilient fallback: direct query to staging API backend if on staging or using Monnify
+          if (String(reference).startsWith('MNF_') || window.location.hostname.includes('vercel.app')) {
             const fallbackRes = await fetch(`https://twodawn-staging-api.vercel.app/orders/${encodeURIComponent(reference)}`, {
               headers: { Accept: 'application/json' },
             })
@@ -38,9 +41,20 @@ function OrderConfirmation() {
           }
         }
 
+        if (isCancelled) return
+
         const ord = response?.order
-        if (!ord) throw new Error('Order not found')
+        if (!ord) {
+          if (pollCount < 4) {
+            pollCount += 1
+            timer = setTimeout(load, 2000)
+            return
+          }
+          throw new Error('Order not found')
+        }
+
         setOrder(ord)
+        setError(null)
         setLoading(false)
 
         if ((ord?.status === 'paid' || ord?.status === 'confirmed') && ord?.paystack_reference) {
@@ -50,18 +64,27 @@ function OrderConfirmation() {
           timer = setTimeout(load, 2500)
         }
       } catch (err) {
+        if (isCancelled) return
         console.error('Order load error:', err)
-        setError('Failed to load order')
-        setLoading(false)
+        if (pollCount < 3) {
+          pollCount += 1
+          timer = setTimeout(load, 2000)
+        } else {
+          setError('Failed to load order')
+          setLoading(false)
+        }
       }
     }
 
+    setLoading(true)
+    setError(null)
     load()
 
     return () => {
+      isCancelled = true
       if (timer) clearTimeout(timer)
     }
-  }, [reference])
+  }, [reference, retryKey])
 
   if (loading) {
     return (
@@ -83,8 +106,27 @@ function OrderConfirmation() {
       <div className="min-h-screen bg-white flex flex-col">
         <Header />
         <main className="flex-1 flex items-center justify-center">
-          <div className="text-center py-12 text-red-600">{error}</div>
+          <div className="text-center py-12 px-4 max-w-md">
+            <div className="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto mb-4 text-xl font-bold">!</div>
+            <h2 className="text-xl font-bold text-gray-900 mb-2">Order Loading Issue</h2>
+            <p className="text-gray-600 text-sm mb-6">{error}. Your payment may still be confirming.</p>
+            <div className="flex items-center justify-center gap-3">
+              <button
+                onClick={() => setRetryKey((k) => k + 1)}
+                className="bg-[#8b5cf6] text-white px-6 py-2.5 rounded-xl font-medium text-sm hover:bg-[#7c3aed] transition-colors"
+              >
+                Retry
+              </button>
+              <button
+                onClick={() => navigate('/')}
+                className="bg-gray-100 text-gray-700 px-6 py-2.5 rounded-xl font-medium text-sm hover:bg-gray-200 transition-colors"
+              >
+                Back to Home
+              </button>
+            </div>
+          </div>
         </main>
+        <Footer />
       </div>
     )
   }
@@ -174,7 +216,7 @@ function OrderConfirmation() {
               <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
                 {order.status === 'paid' && (
                   <a
-                    href={`${import.meta.env.VITE_API_URL || ''}/orders/${encodeURIComponent(order.paystack_reference)}/download`}
+                    href={`${API_BASE_URL || ''}/orders/${encodeURIComponent(order.paystack_reference)}/download`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="bg-gray-900 text-white px-8 py-3 rounded-lg font-medium hover:bg-gray-800"

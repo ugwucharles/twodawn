@@ -493,21 +493,13 @@ function createCheckoutRouter() {
       const order = await findOrderByReference(reference);
 
       if (!order) {
-        if (isJsonRequest(req)) {
-          return res.status(404).json({ ok: false, message: 'Order not found' });
-        }
-        return proxyRequest(req, res);
+        return res.status(404).json({ ok: false, message: 'Order not found' });
       }
 
-      if (isJsonRequest(req)) {
-        return res.json({ ok: true, order });
-      }
-
-      // Proxy to Laravel for HTML
-      return proxyRequest(req, res);
+      return res.json({ ok: true, order });
     } catch (error) {
       console.error('Order lookup error:', error);
-      return proxyRequest(req, res);
+      return res.status(500).json({ ok: false, message: error.message || 'Failed to lookup order' });
     }
   });
 
