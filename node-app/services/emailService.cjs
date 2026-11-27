@@ -290,9 +290,36 @@ async function processQueue() {
   isProcessing = false;
 }
 
+async function sendPasswordResetEmail({ to, resetUrl, ttlMinutes = 60 }) {
+  const safeUrl = escapeHtml(resetUrl);
+  const html = `
+    <div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;background:#fafafa;padding:24px">
+      <div style="background:#18181b;color:white;border-radius:18px 18px 0 0;padding:28px">
+        <p style="margin:0 0 8px;color:#a855f7;font-size:11px;font-weight:bold;letter-spacing:.12em;text-transform:uppercase">2DAWN ACCOUNT SECURITY</p>
+        <h1 style="margin:0;font-size:22px">Reset your password</h1>
+      </div>
+      <div style="background:white;border:1px solid #e4e4e7;border-top:0;border-radius:0 0 18px 18px;padding:28px;color:#18181b;font-size:14px;line-height:1.6">
+        <p style="margin:0 0 16px">We received a request to reset the password for your 2DAWN account. Click the button below to choose a new password:</p>
+        <p style="margin:24px 0;text-align:center">
+          <a href="${safeUrl}" style="display:inline-block;background:#8b5cf6;color:white;text-decoration:none;font-weight:bold;padding:12px 24px;border-radius:10px">Reset Password</a>
+        </p>
+        <p style="margin:0 0 12px;color:#52525b;font-size:13px">This link will expire in ${Number(ttlMinutes) || 60} minutes. If you didn't request a password reset, you can safely ignore this email.</p>
+        <p style="margin:0;color:#71717a;font-size:12px;word-break:break-all">Or copy and paste this link: <a href="${safeUrl}" style="color:#7c3aed">${safeUrl}</a></p>
+      </div>
+    </div>
+  `;
+
+  return sendMailViaDriver({
+    to,
+    subject: 'Reset your 2DAWN password',
+    html,
+  });
+}
+
 module.exports = {
   sendTicketEmail,
   queueTicketEmail,
   processQueue,
   sendOwnerAlert,
+  sendPasswordResetEmail,
 };

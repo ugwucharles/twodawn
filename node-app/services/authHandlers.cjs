@@ -14,6 +14,7 @@ const {
   normalizeEmail,
 } = require('../models/authUserModel.cjs');
 const { issuePasswordResetToken, completePasswordReset } = require('./passwordResetService.cjs');
+const { sendPasswordResetEmail } = require('./emailService.cjs');
 const {
   createEmailVerificationLink,
   verifyEmailVerificationRequest,
@@ -658,14 +659,39 @@ async function passwordForgotResult(req) {
   const body = {
     ok: true,
     status: 'reset-link-sent',
+    message: 'If an account exists with that email, a password reset link has been sent.',
   };
 
-  if (config.exposeResetToken && issued.issued && issued.token) {
-    const origin = resolveOrigin(req);
-    body.token = issued.token;
-    body.reset_url = `${origin}/reset-password/${encodeURIComponent(issued.token)}?email=${encodeURIComponent(
+  if (issued.issued && issued.token) {
+    const frontendBase = String(process.env.FRONTEND_URL || resolveOrigin(req)).replace(/\/+$/, '');
+    const resetUrl = `${frontendBase}/reset-password/${encodeURIComponent(issued.token)}?email=${encodeURIComponent(
       issued.email
     )}`;
+
+    try {
+      await sendPasswordResetEmail({
+        to: issued.email,
+        resetUrl,
+        ttlMinutes: config.passwordResetTtlMinutes,
+      });
+    } catch (err) {
+      console.error('Failed to send password reset email:', err);
+      return {
+        ok: false,
+        status: 500,
+        body: {
+          ok: false,
+          error: 'email_send_failed',
+          message: 'Unable to send password reset email right now. Please try again shortly.',
+        },
+        errorRedirect: appendQuery(errorRedirect, { auth_error: 'email_send_failed' }),
+      };
+    }
+
+    if (config.exposeResetToken) {
+      body.token = issued.token;
+      body.reset_url = resetUrl;
+    }
   }
 
   return {
