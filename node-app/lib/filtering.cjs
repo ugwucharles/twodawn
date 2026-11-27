@@ -175,6 +175,16 @@ function resolvePaystackCallbackUrl(req = {}, env = process.env) {
   return `https://${backendHost}/paystack/callback`;
 }
 
+function resolveMonnifyCallbackUrl(req = {}, env = process.env) {
+  const requestHost = req?.get?.('host') || req?.headers?.host;
+  if (requestHost && (requestHost.includes('localhost') || requestHost.includes('127.0.0.1'))) {
+    const proto = req?.protocol || 'http';
+    return `${proto}://${requestHost}/monnify/callback`;
+  }
+  const backendBase = (env.BACKEND_URL || env.APP_URL || 'https://api.twodawn.com.ng').replace(/\/$/, '');
+  return `${backendBase}/monnify/callback`;
+}
+
 module.exports = {
   NIGERIAN_STATES,
   normalizeStateFilterValue,
@@ -182,4 +192,5 @@ module.exports = {
   matchesPriceFilter,
   matchesDateFilter,
   resolvePaystackCallbackUrl,
+  resolveMonnifyCallbackUrl,
 };

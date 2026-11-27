@@ -21,6 +21,8 @@ const ORDER_SELECT = `
   organizer_payout,
   used_split,
   subaccount_code,
+  is_test,
+  payment_provider,
   created_at,
   updated_at,
   last_checkin_at
@@ -35,6 +37,8 @@ function mapOrder(row) {
     service_fee: Number(row.service_fee || 0),
     organizer_payout: Number(row.organizer_payout || 0),
     used_split: Boolean(row.used_split),
+    is_test: Number(row.is_test || 0),
+    payment_provider: row.payment_provider || 'paystack',
   };
 }
 
@@ -141,6 +145,8 @@ async function createOrder(orderData) {
     organizer_payout,
     used_split,
     subaccount_code,
+    is_test,
+    payment_provider,
   } = orderData;
 
   const ticket_code = orderData.ticket_code || ('TC-' + crypto.randomBytes(3).toString('hex').toUpperCase());
@@ -149,9 +155,9 @@ async function createOrder(orderData) {
     `INSERT INTO orders (
       event_id, ticket_type, buyer_name, buyer_email, buyer_phone,
       coupon_code, quantity, amount, paystack_reference, ticket_code, status, created_ip, referral_source,
-      service_fee, organizer_payout, used_split, subaccount_code,
+      service_fee, organizer_payout, used_split, subaccount_code, is_test, payment_provider,
       created_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'))`,
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'))`,
     [
       event_id,
       ticket_type || null,
@@ -169,6 +175,8 @@ async function createOrder(orderData) {
       Number(organizer_payout || 0),
       used_split ? 1 : 0,
       subaccount_code || null,
+      is_test ? 1 : 0,
+      payment_provider || 'paystack',
     ]
   );
 

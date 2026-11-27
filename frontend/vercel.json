@@ -7,6 +7,10 @@
       "destination": "https://api.twodawn.com.ng/paystack/callback"
     },
     {
+      "source": "/monnify/callback",
+      "destination": "https://api.twodawn.com.ng/monnify/callback"
+    },
+    {
       "source": "/event/:slug",
       "has": [
         {

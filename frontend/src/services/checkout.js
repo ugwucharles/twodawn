@@ -18,7 +18,19 @@ export const getQuote = async (eventId, options = {}) => {
 }
 
 export const createOrder = async (eventId, orderData) => {
-  const response = await api.post(`/events/${eventId}/orders`, orderData)
+  const isStaging = typeof window !== 'undefined' && 
+    (window.location.hostname.includes('vercel.app') || 
+     window.location.hostname.includes('staging') ||
+     window.location.hostname === 'localhost' ||
+     new URLSearchParams(window.location.search).get('provider') === 'monnify' ||
+     import.meta.env.VITE_PAYMENT_PROVIDER === 'monnify');
+
+  const payload = {
+    ...orderData,
+    provider: orderData.provider || (isStaging ? 'monnify' : 'paystack'),
+  };
+
+  const response = await api.post(`/events/${eventId}/orders`, payload)
   return response.data
 }
 

@@ -40,15 +40,15 @@ async function getAdminStats() {
       ) as events_active,
       (SELECT COUNT(*) FROM users) as users_total,
       (SELECT COUNT(*) FROM users WHERE is_organizer = 1) as organizers_total,
-      (SELECT COUNT(*) FROM orders WHERE status IN ('paid', 'used')) as orders_total,
-      (SELECT COUNT(*) FROM orders WHERE status IN ('paid', 'used') AND date(created_at) = date('now')) as orders_today,
-      (SELECT COALESCE(SUM(quantity), 0) FROM orders WHERE status IN ('paid', 'used')) as tickets_total,
-      (SELECT COALESCE(SUM(quantity), 0) FROM orders WHERE status IN ('paid', 'used') AND date(created_at) = date('now')) as tickets_today,
-      (SELECT COALESCE(SUM(amount), 0) FROM orders WHERE status IN ('paid', 'used')) as revenue_total,
-      (SELECT COALESCE(SUM(amount), 0) FROM orders WHERE status IN ('paid', 'used') AND date(created_at) = date('now')) as revenue_today,
-      (SELECT COALESCE(SUM(CASE WHEN amount > 0 THEN CASE WHEN service_fee > 0 THEN service_fee ELSE (amount * 0.05) + (10000 * quantity) END ELSE 0 END), 0) FROM orders WHERE status IN ('paid', 'used')) as twodawn_earnings_total,
-      (SELECT COALESCE(SUM(CASE WHEN amount > 0 THEN CASE WHEN service_fee > 0 THEN service_fee ELSE (amount * 0.05) + (10000 * quantity) END ELSE 0 END), 0) FROM orders WHERE status IN ('paid', 'used') AND date(created_at) = date('now')) as twodawn_earnings_today,
-      (SELECT COUNT(*) FROM orders WHERE status = 'failed') as payments_failed
+      (SELECT COUNT(*) FROM orders WHERE status IN ('paid', 'used') AND COALESCE(is_test, 0) = 0) as orders_total,
+      (SELECT COUNT(*) FROM orders WHERE status IN ('paid', 'used') AND date(created_at) = date('now') AND COALESCE(is_test, 0) = 0) as orders_today,
+      (SELECT COALESCE(SUM(quantity), 0) FROM orders WHERE status IN ('paid', 'used') AND COALESCE(is_test, 0) = 0) as tickets_total,
+      (SELECT COALESCE(SUM(quantity), 0) FROM orders WHERE status IN ('paid', 'used') AND date(created_at) = date('now') AND COALESCE(is_test, 0) = 0) as tickets_today,
+      (SELECT COALESCE(SUM(amount), 0) FROM orders WHERE status IN ('paid', 'used') AND COALESCE(is_test, 0) = 0) as revenue_total,
+      (SELECT COALESCE(SUM(amount), 0) FROM orders WHERE status IN ('paid', 'used') AND date(created_at) = date('now') AND COALESCE(is_test, 0) = 0) as revenue_today,
+      (SELECT COALESCE(SUM(CASE WHEN amount > 0 THEN CASE WHEN service_fee > 0 THEN service_fee ELSE (amount * 0.05) + (10000 * quantity) END ELSE 0 END), 0) FROM orders WHERE status IN ('paid', 'used') AND COALESCE(is_test, 0) = 0) as twodawn_earnings_total,
+      (SELECT COALESCE(SUM(CASE WHEN amount > 0 THEN CASE WHEN service_fee > 0 THEN service_fee ELSE (amount * 0.05) + (10000 * quantity) END ELSE 0 END), 0) FROM orders WHERE status IN ('paid', 'used') AND date(created_at) = date('now') AND COALESCE(is_test, 0) = 0) as twodawn_earnings_today,
+      (SELECT COUNT(*) FROM orders WHERE status = 'failed' AND COALESCE(is_test, 0) = 0) as payments_failed
   `);
 
   return {

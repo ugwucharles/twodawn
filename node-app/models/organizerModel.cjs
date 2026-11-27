@@ -33,7 +33,7 @@ async function getOrganizerStats(userId) {
         COALESCE(SUM(quantity), 0) as tickets_sold,
         COALESCE(SUM(amount), 0) as revenue
       FROM orders 
-      WHERE event_id IN (SELECT id FROM events WHERE user_id = ? AND (deleted_at IS NULL OR deleted_at = '')) AND status IN ('paid', 'used')
+      WHERE event_id IN (SELECT id FROM events WHERE user_id = ? AND (deleted_at IS NULL OR deleted_at = '')) AND status IN ('paid', 'used') AND COALESCE(is_test, 0) = 0
     `, [id]);
 
     totalTicketsSold = Number(orderRows[0]?.tickets_sold || 0);
@@ -66,7 +66,7 @@ async function getOrganizerStats(userId) {
   if (totalEvents > 0) {
     const orderRows = await query(`
       SELECT amount, quantity, service_fee, organizer_payout, used_split, created_at FROM orders 
-      WHERE event_id IN (SELECT id FROM events WHERE user_id = ? AND (deleted_at IS NULL OR deleted_at = '')) AND status IN ('paid', 'used')
+      WHERE event_id IN (SELECT id FROM events WHERE user_id = ? AND (deleted_at IS NULL OR deleted_at = '')) AND status IN ('paid', 'used') AND COALESCE(is_test, 0) = 0
     `, [id]);
 
     for (const row of orderRows) {
@@ -117,6 +117,7 @@ async function getOrganizerStats(userId) {
         FROM orders 
         WHERE event_id IN (SELECT id FROM events WHERE user_id = ? AND (deleted_at IS NULL OR deleted_at = '')) 
           AND status IN ('paid', 'used')
+          AND COALESCE(is_test, 0) = 0
           AND strftime('%Y', created_at) = strftime('%Y', 'now')
           AND strftime('%m', created_at) = ?
       `, [id, monthStr]);
@@ -162,7 +163,7 @@ async function getOrganizerEvents(userId) {
       LEFT JOIN (
         SELECT event_id, COALESCE(SUM(quantity), 0) as orders_count
         FROM orders
-        WHERE status IN ('paid', 'used')
+        WHERE status IN ('paid', 'used') AND COALESCE(is_test, 0) = 0
         GROUP BY event_id
       ) o ON o.event_id = e.id
       WHERE e.user_id = ? AND (e.deleted_at IS NULL OR e.deleted_at = '')
@@ -181,7 +182,7 @@ async function getOrganizerEvents(userId) {
         LEFT JOIN (
           SELECT event_id, COALESCE(SUM(quantity), 0) as orders_count
           FROM orders
-          WHERE status IN ('paid', 'used')
+          WHERE status IN ('paid', 'used') AND COALESCE(is_test, 0) = 0
           GROUP BY event_id
         ) o ON o.event_id = e.id
         WHERE e.user_id = ?

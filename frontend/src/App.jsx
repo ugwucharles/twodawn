@@ -86,6 +86,7 @@ function App() {
         <Route path="/orders/:reference" element={<OrderConfirmation />} />
         <Route path="/payment-success" element={<PaymentSuccess />} />
         <Route path="/paystack/callback" element={<PaymentSuccess />} />
+        <Route path="/monnify/callback" element={<PaymentSuccess />} />
         <Route path="/login" element={<Login />} />
         <Route path="/organizer/login" element={<Login />} />
         <Route path="/register" element={<Register />} />

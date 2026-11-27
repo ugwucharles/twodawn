@@ -20,6 +20,8 @@ const ORDERS_TABLE_SQL = `
     organizer_payout INTEGER DEFAULT 0,
     used_split INTEGER DEFAULT 0,
     subaccount_code TEXT,
+    is_test INTEGER DEFAULT 0,
+    payment_provider TEXT DEFAULT 'paystack',
     created_at TEXT,
     updated_at TEXT,
     last_checkin_at TEXT
@@ -44,6 +46,8 @@ const COLUMN_MIGRATIONS = [
   { column: 'organizer_payout', sql: 'ALTER TABLE orders ADD COLUMN organizer_payout INTEGER DEFAULT 0' },
   { column: 'used_split', sql: 'ALTER TABLE orders ADD COLUMN used_split INTEGER DEFAULT 0' },
   { column: 'subaccount_code', sql: 'ALTER TABLE orders ADD COLUMN subaccount_code TEXT' },
+  { column: 'is_test', sql: 'ALTER TABLE orders ADD COLUMN is_test INTEGER DEFAULT 0' },
+  { column: 'payment_provider', sql: "ALTER TABLE orders ADD COLUMN payment_provider TEXT DEFAULT 'paystack'" },
   { column: 'created_at', sql: 'ALTER TABLE orders ADD COLUMN created_at TEXT' },
   { column: 'updated_at', sql: 'ALTER TABLE orders ADD COLUMN updated_at TEXT' },
   { column: 'last_checkin_at', sql: 'ALTER TABLE orders ADD COLUMN last_checkin_at TEXT' },

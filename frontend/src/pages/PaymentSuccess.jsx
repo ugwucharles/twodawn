@@ -3,7 +3,7 @@ import { useSearchParams, useNavigate } from 'react-router-dom';
 
 function PaymentSuccess() {
   const [searchParams] = useSearchParams();
-  const reference = searchParams.get('reference');
+  const reference = searchParams.get('reference') || searchParams.get('paymentReference') || searchParams.get('trxref');
   const navigate = useNavigate();
 
   useEffect(() => {

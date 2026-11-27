@@ -20,7 +20,7 @@ const { proxyRequest } = require('../services/proxyRequest.cjs');
 const { sendTicketEmail } = require('../services/emailService.cjs');
 const { isJsonRequest } = require('../lib/authHttp.cjs');
 const { ensureOrdersSchema } = require('../db/ensureOrdersSchema.cjs');
-const { resolvePaystackCallbackUrl: resolvePaystackCallbackUrlFromRequest } = require('../lib/filtering.cjs');
+const { resolvePaystackCallbackUrl: resolvePaystackCallbackUrlFromRequest, resolveMonnifyCallbackUrl } = require('../lib/filtering.cjs');
 
 async function finalizeProductPayment(reference) {
   const { findProductOrderByReference, markProductOrderPaid } = require('../models/productModel.cjs');
@@ -37,7 +37,16 @@ function resolvePaystackCallbackUrl(req) {
   return resolvePaystackCallbackUrlFromRequest(req);
 }
 
-function resolveFrontendUrl() {
+function resolveFrontendUrl(req = null) {
+  const referer = req?.headers?.referer;
+  if (referer) {
+    try {
+      const parsed = new URL(referer);
+      if (parsed.hostname.includes('vercel.app') || parsed.hostname.includes('staging')) {
+        return parsed.origin;
+      }
+    } catch (_) {}
+  }
   const url = String(process.env.FRONTEND_URL || 'https://twodawn.com.ng').trim();
   if (url.includes('twodawn-frontend-real.vercel.app')) {
     return 'https://twodawn.com.ng';
@@ -45,8 +54,8 @@ function resolveFrontendUrl() {
   return url;
 }
 
-function resolveOrderConfirmationUrl(reference) {
-  return `${String(resolveFrontendUrl()).replace(/\/$/, '').trim()}/orders/${encodeURIComponent(reference)}`;
+function resolveOrderConfirmationUrl(reference, req = null) {
+  return `${String(resolveFrontendUrl(req)).replace(/\/$/, '').trim()}/orders/${encodeURIComponent(reference)}`;
 }
 
 function createCheckoutRouter() {
@@ -257,8 +266,16 @@ function createCheckoutRouter() {
         }
       }
 
+      // Determine active payment provider: 'monnify' or 'paystack'
+      const isStagingEnv = process.env.IS_STAGING === 'true' || process.env.STAGING === 'true' || process.env.NODE_ENV === 'staging';
+      const requestedProvider = String(req.query.provider || req.body?.provider || process.env.PAYMENT_PROVIDER || (isStagingEnv ? 'monnify' : 'paystack')).toLowerCase();
+      const isMonnify = requestedProvider === 'monnify';
+      const isTestOrder = isMonnify || isStagingEnv;
+
       // Create order
-      const reference = generateReference();
+      const reference = isMonnify
+        ? `MNF_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`
+        : generateReference();
       const order = await createOrder({
         event_id: eventId,
         ticket_type: ticket_type || null,
@@ -275,6 +292,8 @@ function createCheckoutRouter() {
         organizer_payout: organizerPayoutKobo,
         used_split: usedSplit,
         subaccount_code: subaccountCode,
+        is_test: isTestOrder ? 1 : 0,
+        payment_provider: isMonnify ? 'monnify' : 'paystack',
       });
 
       // If zero cost, finalize immediately
@@ -293,9 +312,17 @@ function createCheckoutRouter() {
         return res.redirect(`/orders/${reference}`);
       }
 
-      // Initialize Paystack payment
-      const callbackUrl = resolvePaystackCallbackUrl(req);
-      const authUrl = await initializePaystackPayment(order, callbackUrl, event);
+      // Initialize payment with active provider
+      let authUrl;
+      if (isMonnify) {
+        const callbackUrl = resolveMonnifyCallbackUrl(req);
+        const { initializeMonnifyPayment } = require('../services/monnifyService.cjs');
+        const monnifyRes = await initializeMonnifyPayment(order, callbackUrl, event);
+        authUrl = monnifyRes.checkoutUrl;
+      } else {
+        const callbackUrl = resolvePaystackCallbackUrl(req);
+        authUrl = await initializePaystackPayment(order, callbackUrl, event);
+      }
 
       if (isJsonRequest(req)) {
         return res.json({ ok: true, reference, authorization_url: authUrl });
@@ -375,6 +402,61 @@ function createCheckoutRouter() {
       return res.status(200).json({ ok: true });
     } catch (error) {
       console.error('Webhook error:', error);
+      return res.status(500).json({ ok: false });
+    }
+  });
+
+  // GET /monnify/callback - Monnify payment redirect callback
+  router.get('/monnify/callback', async (req, res) => {
+    try {
+      const reference = req.query.paymentReference || req.query.reference;
+      console.log('🔔 Monnify callback received for reference:', reference);
+
+      if (!reference) {
+        return res.redirect(`${resolveFrontendUrl(req)}/events`);
+      }
+
+      const result = await finalizePayment(reference);
+      console.log('💰 Monnify payment finalization result:', result.success ? 'SUCCESS' : 'FAILED', result.error || '');
+
+      if (!result.success) {
+        if (isJsonRequest(req)) {
+          return res.status(400).json({ ok: false, message: result.error });
+        }
+        return res.redirect(`${resolveFrontendUrl(req)}/events?payment=failed`);
+      }
+
+      const redirectUrl = resolveOrderConfirmationUrl(reference, req);
+      return res.redirect(redirectUrl);
+    } catch (error) {
+      console.error('❌ Monnify callback error:', error);
+      return res.redirect(`${resolveFrontendUrl(req)}/events?payment=error`);
+    }
+  });
+
+  // POST /monnify/webhook - Monnify automated transaction status webhook
+  router.post('/monnify/webhook', async (req, res) => {
+    try {
+      const signature = req.headers['monnify-signature'];
+      const rawBody = req.rawBody || Buffer.from(JSON.stringify(req.body || {}));
+
+      const { verifyMonnifyWebhookSignature } = require('../services/monnifyService.cjs');
+      if (signature && !verifyMonnifyWebhookSignature(rawBody, signature)) {
+        console.warn('⚠️ Monnify webhook: invalid signature');
+        return res.status(400).json({ ok: false, error: 'Invalid signature' });
+      }
+
+      const eventData = req.body?.eventData || req.body?.data || req.body || {};
+      const eventType = req.body?.eventType;
+      const reference = eventData.paymentReference;
+
+      if ((eventType === 'SUCCESSFUL_TRANSACTION' || eventData.paymentStatus === 'PAID') && reference) {
+        await finalizePayment(reference);
+      }
+
+      return res.status(200).json({ requestSuccessful: true, responseMessage: 'success', responseCode: '0' });
+    } catch (error) {
+      console.error('Monnify webhook error:', error);
       return res.status(500).json({ ok: false });
     }
   });

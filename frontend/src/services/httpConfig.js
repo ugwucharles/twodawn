@@ -7,7 +7,7 @@ function resolveBaseUrl() {
       return import.meta.env.VITE_API_URL || import.meta.env.VITE_BACKEND_URL || 'http://localhost:3001'
     }
   }
-  return 'https://api.twodawn.com.ng'
+  return import.meta.env.VITE_API_URL || import.meta.env.VITE_BACKEND_URL || 'https://api.twodawn.com.ng'
 }
 
 export const API_BASE_URL = resolveBaseUrl()

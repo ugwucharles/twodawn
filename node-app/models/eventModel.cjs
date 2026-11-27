@@ -132,7 +132,7 @@ async function getRemainingFreeTickets(eventId) {
   const paidRows = await query(
     `SELECT COALESCE(SUM(quantity), 0) AS sold_quantity
      FROM orders
-     WHERE event_id = ? AND status = 'paid'`,
+     WHERE event_id = ? AND status = 'paid' AND COALESCE(is_test, 0) = 0`,
     [id]
   );
 
@@ -353,7 +353,7 @@ async function listTopSellingEvents({ limit = 6, filters = {} } = {}) {
      LEFT JOIN (
        SELECT event_id, SUM(quantity) as sold_quantity
        FROM orders
-       WHERE status = 'paid'
+       WHERE status = 'paid' AND COALESCE(is_test, 0) = 0
        GROUP BY event_id
      ) o ON o.event_id = e.id
      WHERE ${whereClause}

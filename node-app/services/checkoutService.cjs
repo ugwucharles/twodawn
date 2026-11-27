@@ -10,6 +10,7 @@ const {
 } = require('../models/orderModel.cjs');
 const { sendTicketEmail } = require('./emailService.cjs');
 const { getOrganizerSubaccountForEvent } = require('./paystackSubaccountService.cjs');
+const { initializeMonnifyPayment, verifyMonnifyTransaction } = require('./monnifyService.cjs');
 const { query } = require('../db/client.cjs');
 const crypto = require('crypto');
 
@@ -192,7 +193,25 @@ async function finalizePayment(reference) {
   }
 
   try {
-    const transaction = await verifyPaystackTransaction(reference);
+    let transaction;
+    const isMonnify = String(reference).startsWith('MNF_') || String(reference).startsWith('MNFY');
+
+    if (isMonnify) {
+      const monnifyData = await verifyMonnifyTransaction(reference);
+      const isPaid = monnifyData.paymentStatus === 'PAID' || monnifyData.paymentStatus === 'SUCCESS';
+      if (!isPaid) {
+        await updateOrderStatusByReference(reference, 'failed');
+        return { success: false, error: `Monnify verification failed: status=${monnifyData.paymentStatus}` };
+      }
+      transaction = {
+        status: 'success',
+        amount: Math.round(Number(monnifyData.amount || 0) * 100),
+        currency: monnifyData.currencyCode || 'NGN',
+        subaccount: null,
+      };
+    } else {
+      transaction = await verifyPaystackTransaction(reference);
+    }
 
     const status = transaction.status;
     const paidAmount = transaction.amount; // in kobo
@@ -209,10 +228,15 @@ async function finalizePayment(reference) {
       return { success: false, error: 'Payment amount mismatch' };
     }
 
-    await decrementEventCapacity(order.event_id, order.quantity);
+    const isTestOrder = Boolean(order.is_test || isMonnify || String(reference).startsWith('MNF_'));
 
-    if (order.coupon_code) {
-      await incrementCouponUses(order.coupon_code);
+    // Only decrement capacity and increment coupon uses for real production orders so staging never impacts live inventory
+    if (!isTestOrder) {
+      await decrementEventCapacity(order.event_id, order.quantity);
+
+      if (order.coupon_code) {
+        await incrementCouponUses(order.coupon_code);
+      }
     }
 
     // Record whether Paystack actually split this transaction to a subaccount
@@ -253,10 +277,15 @@ async function finalizePayment(reference) {
 
 async function finalizeZeroCostOrder(order) {
   try {
-    await decrementEventCapacity(order.event_id, order.quantity);
+    const isTestOrder = Boolean(order.is_test || String(order.paystack_reference).startsWith('MNF_'));
 
-    if (order.coupon_code) {
-      await incrementCouponUses(order.coupon_code);
+    // Only decrement capacity and increment coupon uses for real production orders so staging never impacts live inventory
+    if (!isTestOrder) {
+      await decrementEventCapacity(order.event_id, order.quantity);
+
+      if (order.coupon_code) {
+        await incrementCouponUses(order.coupon_code);
+      }
     }
 
     const updatedOrder = await updateOrderStatusByReference(order.paystack_reference, 'paid');
@@ -286,6 +315,8 @@ module.exports = {
   validateCoupon,
   initializePaystackPayment,
   verifyPaystackTransaction,
+  initializeMonnifyPayment,
+  verifyMonnifyTransaction,
   finalizePayment,
   finalizeZeroCostOrder,
 };
