@@ -355,7 +355,7 @@ function Checkout() {
                 </button>
                 <p className="flex items-center justify-center gap-1.5 text-xs font-medium text-gray-500">
                   <Lock className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-                  <span>Secure checkout powered by Paystack</span>
+                  <span>Secure checkout powered by {typeof window !== 'undefined' && (window.location.hostname.includes('vercel.app') || window.location.hostname.includes('staging') || new URLSearchParams(window.location.search).get('provider') === 'monnify') ? 'Monnify Sandbox' : 'Paystack'}</span>
                 </p>
 
               </div>
