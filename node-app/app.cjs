@@ -85,7 +85,7 @@ function createApp() {
       'http://localhost:3000'
     ];
     
-    if (origin && allowedOrigins.includes(origin)) {
+    if (origin && (allowedOrigins.includes(origin) || origin.endsWith('.vercel.app') || origin.includes('staging') || origin.includes('twodawn.com.ng'))) {
       res.setHeader('Access-Control-Allow-Origin', origin);
     } else if (!origin) {
       res.setHeader('Access-Control-Allow-Origin', '*');
