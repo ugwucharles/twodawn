@@ -222,8 +222,8 @@ async function getAllEvents(limit = 50, offset = 0, status = null) {
 
   const rows = await query(`
     SELECT e.*, u.name as organizer_name, u.email as organizer_email,
-           (SELECT COALESCE(SUM(quantity), 0) FROM orders WHERE event_id = e.id AND status IN ('paid', 'used')) as tickets_sold,
-           (SELECT COALESCE(SUM(amount), 0) FROM orders WHERE event_id = e.id AND status IN ('paid', 'used')) as revenue
+           (SELECT COALESCE(SUM(quantity), 0) FROM orders WHERE event_id = e.id AND status IN ('paid', 'used') AND COALESCE(is_test, 0) = 0) as tickets_sold,
+           (SELECT COALESCE(SUM(amount), 0) FROM orders WHERE event_id = e.id AND status IN ('paid', 'used') AND COALESCE(is_test, 0) = 0) as revenue
     FROM events e
     LEFT JOIN users u ON e.user_id = u.id
     ${whereClause}
@@ -296,7 +296,7 @@ async function getAllOrganizers(limit = 50, offset = 0) {
            (SELECT COUNT(*) FROM events WHERE user_id = u.id) as events_count,
            (SELECT COALESCE(SUM(o.amount), 0) FROM orders o
             JOIN events e ON o.event_id = e.id
-            WHERE e.user_id = u.id AND o.status = 'paid') as total_revenue
+            WHERE e.user_id = u.id AND o.status IN ('paid', 'used') AND COALESCE(o.is_test, 0) = 0) as total_revenue
     FROM users u
     WHERE is_organizer = 1
     ORDER BY u.created_at DESC
@@ -315,7 +315,7 @@ async function getOrganizerById(organizerId) {
            (SELECT COUNT(*) FROM events WHERE user_id = u.id) as events_count,
            (SELECT COALESCE(SUM(o.amount), 0) FROM orders o
             JOIN events e ON o.event_id = e.id
-            WHERE e.user_id = u.id AND o.status = 'paid') as total_revenue
+            WHERE e.user_id = u.id AND o.status IN ('paid', 'used') AND COALESCE(o.is_test, 0) = 0) as total_revenue
     FROM users u
     WHERE id = ? AND is_organizer = 1
     LIMIT 1
