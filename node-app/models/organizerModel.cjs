@@ -158,15 +158,18 @@ async function getOrganizerEvents(userId) {
   try {
     const rows = await query(`
       SELECT e.*,
-             COALESCE(o.orders_count, 0) as orders_count
+             COALESCE(o.orders_count, 0) as orders_count,
+             COALESCE(o.revenue, 0) as revenue
       FROM events e
       LEFT JOIN (
-        SELECT event_id, COALESCE(SUM(quantity), 0) as orders_count
+        SELECT event_id,
+               COALESCE(SUM(quantity), 0) as orders_count,
+               COALESCE(SUM(amount), 0) / 100 as revenue
         FROM orders
         WHERE status IN ('paid', 'used') AND COALESCE(is_test, 0) = 0
         GROUP BY event_id
       ) o ON o.event_id = e.id
-      WHERE e.user_id = ? AND COALESCE(o.is_test, 0) = 0 AND (e.deleted_at IS NULL OR e.deleted_at = '')
+      WHERE e.user_id = ? AND (e.deleted_at IS NULL OR e.deleted_at = '')
       ORDER BY e.starts_at DESC
     `, [id]);
 
@@ -177,15 +180,18 @@ async function getOrganizerEvents(userId) {
     try {
       const rows = await query(`
         SELECT e.*,
-               COALESCE(o.orders_count, 0) as orders_count
+               COALESCE(o.orders_count, 0) as orders_count,
+               COALESCE(o.revenue, 0) as revenue
         FROM events e
         LEFT JOIN (
-          SELECT event_id, COALESCE(SUM(quantity), 0) as orders_count
+          SELECT event_id,
+                 COALESCE(SUM(quantity), 0) as orders_count,
+                 COALESCE(SUM(amount), 0) / 100 as revenue
           FROM orders
           WHERE status IN ('paid', 'used') AND COALESCE(is_test, 0) = 0
           GROUP BY event_id
         ) o ON o.event_id = e.id
-        WHERE e.user_id = ? AND COALESCE(o.is_test, 0) = 0
+        WHERE e.user_id = ?
         ORDER BY e.starts_at DESC
       `, [id]);
       return rows;
