@@ -396,13 +396,15 @@ async function getUserById(userId) {
 
 // Transaction management
 async function getAllTransactions(limit = 50, offset = 0, status = null) {
-  let whereClause = '';
-  let params = [];
+  const conditions = ['COALESCE(o.is_test, 0) = 0'];
+  const params = [];
 
   if (status) {
-    whereClause = 'WHERE o.status = ?';
+    conditions.push('o.status = ?');
     params.push(status);
   }
+
+  const whereClause = 'WHERE ' + conditions.join(' AND ');
 
   const rows = await query(`
     SELECT o.*, e.title as event_title, u.name as organizer_name

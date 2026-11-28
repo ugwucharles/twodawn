@@ -166,7 +166,7 @@ async function getOrganizerEvents(userId) {
         WHERE status IN ('paid', 'used') AND COALESCE(is_test, 0) = 0
         GROUP BY event_id
       ) o ON o.event_id = e.id
-      WHERE e.user_id = ? AND (e.deleted_at IS NULL OR e.deleted_at = '')
+      WHERE e.user_id = ? AND COALESCE(o.is_test, 0) = 0 AND (e.deleted_at IS NULL OR e.deleted_at = '')
       ORDER BY e.starts_at DESC
     `, [id]);
 
@@ -185,7 +185,7 @@ async function getOrganizerEvents(userId) {
           WHERE status IN ('paid', 'used') AND COALESCE(is_test, 0) = 0
           GROUP BY event_id
         ) o ON o.event_id = e.id
-        WHERE e.user_id = ?
+        WHERE e.user_id = ? AND COALESCE(o.is_test, 0) = 0
         ORDER BY e.starts_at DESC
       `, [id]);
       return rows;
@@ -207,7 +207,7 @@ async function getOrganizerOrders(userId, page = {}) {
     SELECT o.*, e.title as event_title
     FROM orders o
     LEFT JOIN events e ON o.event_id = e.id
-    WHERE e.user_id = ?
+    WHERE e.user_id = ? AND COALESCE(o.is_test, 0) = 0
     ORDER BY o.created_at DESC
     LIMIT ? OFFSET ?
   `, [id, limit, offset]);
