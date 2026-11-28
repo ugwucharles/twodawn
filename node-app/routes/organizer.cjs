@@ -878,7 +878,7 @@ function createOrganizerRouter() {
       const orderRows = await query(`
         SELECT o.*
         FROM orders o
-        WHERE o.event_id = ? AND (o.status = 'paid' OR o.status = 'used')
+        WHERE o.event_id = ? AND (o.status = 'paid' OR o.status = 'used') AND COALESCE(o.is_test, 0) = 0
         ORDER BY o.created_at DESC
       `, [eventId]);
 
