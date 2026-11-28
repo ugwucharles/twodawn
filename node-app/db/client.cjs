@@ -21,22 +21,35 @@ function getDatabase() {
 }
 
 async function query(sql, params = []) {
-  const database = getDatabase();
-  console.log('🔍 Query type: Turso, SQL:', sql.substring(0, 50));
-
-  try {
-    const result = await database.execute({ sql, args: params });
-    const sqlUpper = sql.trim().toUpperCase();
-    if (sqlUpper.startsWith('INSERT') || sqlUpper.startsWith('UPDATE') || sqlUpper.startsWith('DELETE')) {
-      return {
-        insertId: result.lastInsertRowid !== undefined && result.lastInsertRowid !== null ? Number(result.lastInsertRowid) : null,
-        affectedRows: result.rowsAffected,
-      };
+  const maxRetries = 2;
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      const database = getDatabase();
+      console.log('🔍 Query type: Turso, SQL:', sql.substring(0, 50));
+      const result = await database.execute({ sql, args: params });
+      const sqlUpper = sql.trim().toUpperCase();
+      if (sqlUpper.startsWith('INSERT') || sqlUpper.startsWith('UPDATE') || sqlUpper.startsWith('DELETE')) {
+        return {
+          insertId: result.lastInsertRowid !== undefined && result.lastInsertRowid !== null ? Number(result.lastInsertRowid) : null,
+          affectedRows: result.rowsAffected,
+        };
+      }
+      return result.rows.map((row) => (typeof row.toJSON === 'function' ? row.toJSON() : { ...row }));
+    } catch (error) {
+      const isTransient = error.code === 'ECONNRESET' ||
+                          error.cause?.code === 'ECONNRESET' ||
+                          String(error.message).includes('socket disconnected') ||
+                          String(error.message).includes('fetch failed') ||
+                          String(error.message).includes('Connect Timeout');
+      if (isTransient && attempt < maxRetries) {
+        console.warn(`⚠️ Turso transient error on attempt ${attempt + 1}: ${error.message}. Reconnecting...`);
+        tursoClient = null;
+        await new Promise((resolve) => setTimeout(resolve, 150 * (attempt + 1)));
+        continue;
+      }
+      console.log('❌ Query error:', error.message);
+      throw error;
     }
-    return result.rows.map((row) => (typeof row.toJSON === 'function' ? row.toJSON() : { ...row }));
-  } catch (error) {
-    console.log('❌ Query error:', error.message);
-    throw error;
   }
 }
 

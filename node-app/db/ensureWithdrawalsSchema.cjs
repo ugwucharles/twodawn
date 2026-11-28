@@ -14,17 +14,27 @@ const WITHDRAWALS_TABLE_SQL = `
   )
 `;
 
-let schemaReady = null;
+let schemaReady = false;
+let schemaPromise = null;
 
 async function ensureWithdrawalsSchema() {
-  if (schemaReady) return schemaReady;
+  if (schemaReady) return true;
+  if (schemaPromise) return schemaPromise;
 
-  schemaReady = (async () => {
-    await query(WITHDRAWALS_TABLE_SQL);
-    console.log('✅ Withdrawals table verified/created');
+  schemaPromise = (async () => {
+    try {
+      await query(WITHDRAWALS_TABLE_SQL);
+      schemaReady = true;
+      return true;
+    } catch (err) {
+      schemaReady = false;
+      throw err;
+    } finally {
+      schemaPromise = null;
+    }
   })();
 
-  return schemaReady;
+  return schemaPromise;
 }
 
 module.exports = { ensureWithdrawalsSchema };

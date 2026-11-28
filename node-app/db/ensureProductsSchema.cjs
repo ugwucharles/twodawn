@@ -32,26 +32,38 @@ const orderMigrations = [
   { column: 'fulfilment_method', sql: 'ALTER TABLE product_orders ADD COLUMN fulfilment_method TEXT' },
 ];
 
-let schemaReady = null;
+let schemaReady = false;
+let schemaPromise = null;
 async function ensureProductsSchema() {
-  if (schemaReady) return schemaReady;
-  schemaReady = (async () => {
-    for (const sql of statements) await query(sql);
+  if (schemaReady) return true;
+  if (schemaPromise) return schemaPromise;
 
-    const productCols = await query('PRAGMA table_info(products)');
-    for (const migration of productMigrations) {
-      if (!productCols.some((c) => String(c.name).toLowerCase() === migration.column)) {
-        await query(migration.sql);
-      }
-    }
+  schemaPromise = (async () => {
+    try {
+      for (const sql of statements) await query(sql);
 
-    const orderCols = await query('PRAGMA table_info(product_orders)');
-    for (const migration of orderMigrations) {
-      if (!orderCols.some((c) => String(c.name).toLowerCase() === migration.column)) {
-        await query(migration.sql);
+      const productCols = await query('PRAGMA table_info(products)');
+      for (const migration of productMigrations) {
+        if (!productCols.some((c) => String(c.name).toLowerCase() === migration.column)) {
+          await query(migration.sql);
+        }
       }
+
+      const orderCols = await query('PRAGMA table_info(product_orders)');
+      for (const migration of orderMigrations) {
+        if (!orderCols.some((c) => String(c.name).toLowerCase() === migration.column)) {
+          await query(migration.sql);
+        }
+      }
+      schemaReady = true;
+      return true;
+    } catch (err) {
+      schemaReady = false;
+      throw err;
+    } finally {
+      schemaPromise = null;
     }
   })();
-  return schemaReady;
+  return schemaPromise;
 }
 module.exports = { ensureProductsSchema };

@@ -320,7 +320,11 @@ async function organizerGoogleLoginResult(req) {
   }
 
   try {
-    await ensureUsersSchema();
+    try {
+      await ensureUsersSchema();
+    } catch (schemaErr) {
+      console.warn('⚠️ Non-fatal ensureUsersSchema warning during Google auth:', schemaErr.message);
+    }
 
     console.log('Verifying Google token with tokeninfo endpoint...');
     const response = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`);
@@ -482,15 +486,16 @@ async function organizerGoogleLoginResult(req) {
     console.error('Google verification error:', error);
     console.error('Error stack:', error.stack);
     const isDev = String(process.env.NODE_ENV || '').toLowerCase() !== 'production';
+    const isDbError = error.code === 'ECONNRESET' || error.cause?.code === 'ECONNRESET' || String(error.message).includes('socket disconnected') || String(error.message).includes('fetch failed');
     return {
       ok: false,
       status: 500,
       body: {
         ok: false,
-        error: 'google_verification_failed',
-        message: isDev
-          ? `Google sign-in failed: ${error.message}`
-          : 'Internal error during Google token verification.',
+        error: isDbError ? 'database_connection_error' : 'google_verification_failed',
+        message: isDbError
+          ? 'Database connection timed out. Please try signing in again.'
+          : (isDev ? `Google sign-in failed: ${error.message}` : (error.message || 'Internal error during Google token verification.')),
         ...(isDev ? { details: error.message } : {}),
       },
     };

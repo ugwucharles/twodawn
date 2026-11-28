@@ -48,33 +48,43 @@ const COLUMN_MIGRATIONS = [
   { column: 'updated_at', sql: 'ALTER TABLE users ADD COLUMN updated_at TEXT' },
 ];
 
-let schemaReady = null;
+let schemaReady = false;
+let schemaPromise = null;
 
 async function ensureUsersSchema() {
-  if (schemaReady) return schemaReady;
+  if (schemaReady) return true;
+  if (schemaPromise) return schemaPromise;
 
-  schemaReady = (async () => {
-    await query(USERS_TABLE_SQL);
+  schemaPromise = (async () => {
+    try {
+      await query(USERS_TABLE_SQL);
 
-    const rows = await query('PRAGMA table_info(users)');
-    const existingColumns = new Set((rows || []).map((row) => String(row.name || '').toLowerCase()));
+      const rows = await query('PRAGMA table_info(users)');
+      const existingColumns = new Set((rows || []).map((row) => String(row.name || '').toLowerCase()));
 
-    for (const migration of COLUMN_MIGRATIONS) {
-      if (existingColumns.has(migration.column.toLowerCase())) continue;
+      for (const migration of COLUMN_MIGRATIONS) {
+        if (existingColumns.has(migration.column.toLowerCase())) continue;
 
-      try {
-        await query(migration.sql);
-        console.log(`✅ Added users.${migration.column} column`);
-      } catch (error) {
-        if (!String(error.message).includes('duplicate column')) {
-          console.error(`❌ Failed to add users.${migration.column}:`, error.message);
-          throw error;
+        try {
+          await query(migration.sql);
+          console.log(`✅ Added users.${migration.column} column`);
+        } catch (error) {
+          if (!String(error.message).includes('duplicate column')) {
+            console.error(`❌ Failed to add users.${migration.column}:`, error.message);
+          }
         }
       }
+      schemaReady = true;
+      return true;
+    } catch (err) {
+      schemaReady = false;
+      throw err;
+    } finally {
+      schemaPromise = null;
     }
   })();
 
-  return schemaReady;
+  return schemaPromise;
 }
 
 module.exports = { ensureUsersSchema };

@@ -11,52 +11,26 @@ const { ensureActivityLogsSchema } = require('./db/ensureActivityLogsSchema.cjs'
 const { ensureWithdrawalsSchema } = require('./db/ensureWithdrawalsSchema.cjs');
 const { ensureProductsSchema } = require('./db/ensureProductsSchema.cjs');
 
+let initializing = false;
 async function initializeSchemas() {
+  if (initializing) return;
+  initializing = true;
   try {
     await ensureUsersSchema();
-    console.log('✅ Users schema ensured');
-  } catch (error) {
-    console.error('Failed to ensure users schema:', error.message);
-  }
-
-  try {
     await ensureOrdersSchema();
-    console.log('✅ Orders schema ensured');
-  } catch (error) {
-    console.error('Failed to ensure orders schema:', error.message);
-  }
-
-  try {
     await ensureEventsSchema();
-    console.log('✅ Events schema ensured');
-  } catch (error) {
-    console.error('Failed to ensure events schema:', error.message);
-  }
-
-  try {
     await ensureProductsSchema();
-    console.log('✅ Products schema ensured');
-  } catch (error) {
-    console.error('Failed to ensure products schema:', error.message);
-  }
-
-  try {
     await ensureActivityLogsSchema();
-    console.log('✅ Activity logs schema ensured');
-  } catch (error) {
-    console.error('Failed to ensure activity logs schema:', error.message);
-  }
-
-  try {
     await ensureWithdrawalsSchema();
-    console.log('✅ Withdrawals schema ensured');
+    console.log('✅ All schemas ensured successfully');
   } catch (error) {
-    console.error('Failed to ensure withdrawals schema:', error.message);
+    console.warn('⚠️ Schema check note:', error.message);
+  } finally {
+    initializing = false;
   }
 }
 
-// Delay schema initialization slightly to prevent startup CPU spikes from causing Connect Timeout errors
-setTimeout(initializeSchemas, 2000);
+setTimeout(initializeSchemas, 3000);
 
 function createApp() {
   const app = express();

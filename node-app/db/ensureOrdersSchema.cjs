@@ -53,7 +53,8 @@ const COLUMN_MIGRATIONS = [
   { column: 'last_checkin_at', sql: 'ALTER TABLE orders ADD COLUMN last_checkin_at TEXT' },
 ];
 
-let schemaReady = null;
+let schemaReady = false;
+let schemaPromise = null;
 
 function normalizeRow(row) {
   if (!row) return row;
@@ -75,30 +76,39 @@ async function columnExists(columnName, existingColumns = null) {
 }
 
 async function ensureOrdersSchema() {
-  if (schemaReady) return schemaReady;
+  if (schemaReady) return true;
+  if (schemaPromise) return schemaPromise;
 
-  schemaReady = (async () => {
-    await query(ORDERS_TABLE_SQL);
+  schemaPromise = (async () => {
+    try {
+      await query(ORDERS_TABLE_SQL);
 
-    const existingColumns = await listOrderColumns();
+      const existingColumns = await listOrderColumns();
 
-    for (const migration of COLUMN_MIGRATIONS) {
-      if (await columnExists(migration.column, existingColumns)) continue;
+      for (const migration of COLUMN_MIGRATIONS) {
+        if (await columnExists(migration.column, existingColumns)) continue;
 
-      try {
-        await query(migration.sql);
-        existingColumns.push(migration.column.toLowerCase());
-        console.log(`✅ Added orders.${migration.column} column`);
-      } catch (error) {
-        if (!String(error.message).includes('duplicate column')) {
-          console.error(`❌ Failed to add orders.${migration.column}:`, error.message);
-          throw error;
+        try {
+          await query(migration.sql);
+          existingColumns.push(migration.column.toLowerCase());
+          console.log(`✅ Added orders.${migration.column} column`);
+        } catch (error) {
+          if (!String(error.message).includes('duplicate column')) {
+            console.error(`❌ Failed to add orders.${migration.column}:`, error.message);
+          }
         }
       }
+      schemaReady = true;
+      return true;
+    } catch (err) {
+      schemaReady = false;
+      throw err;
+    } finally {
+      schemaPromise = null;
     }
   })();
 
-  return schemaReady;
+  return schemaPromise;
 }
 
 module.exports = { ensureOrdersSchema };

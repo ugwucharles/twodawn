@@ -35,7 +35,8 @@ const COLUMN_MIGRATIONS = [
   { column: 'deleted_at', sql: 'ALTER TABLE events ADD COLUMN deleted_at TEXT' },
 ];
 
-let schemaReady = null;
+let schemaReady = false;
+let schemaPromise = null;
 
 function normalizeRow(row) {
   if (!row) return row;
@@ -57,30 +58,39 @@ async function columnExists(columnName, existingColumns = null) {
 }
 
 async function ensureEventsSchema() {
-  if (schemaReady) return schemaReady;
+  if (schemaReady) return true;
+  if (schemaPromise) return schemaPromise;
 
-  schemaReady = (async () => {
-    await query(EVENTS_TABLE_SQL);
+  schemaPromise = (async () => {
+    try {
+      await query(EVENTS_TABLE_SQL);
 
-    const existingColumns = await listEventColumns();
+      const existingColumns = await listEventColumns();
 
-    for (const migration of COLUMN_MIGRATIONS) {
-      if (await columnExists(migration.column, existingColumns)) continue;
+      for (const migration of COLUMN_MIGRATIONS) {
+        if (await columnExists(migration.column, existingColumns)) continue;
 
-      try {
-        await query(migration.sql);
-        existingColumns.push(migration.column.toLowerCase());
-        console.log(`✅ Added events.${migration.column} column`);
-      } catch (error) {
-        if (!String(error.message).includes('duplicate column')) {
-          console.error(`❌ Failed to add events.${migration.column}:`, error.message);
-          throw error;
+        try {
+          await query(migration.sql);
+          existingColumns.push(migration.column.toLowerCase());
+          console.log(`✅ Added events.${migration.column} column`);
+        } catch (error) {
+          if (!String(error.message).includes('duplicate column')) {
+            console.error(`❌ Failed to add events.${migration.column}:`, error.message);
+          }
         }
       }
+      schemaReady = true;
+      return true;
+    } catch (err) {
+      schemaReady = false;
+      throw err;
+    } finally {
+      schemaPromise = null;
     }
   })();
 
-  return schemaReady;
+  return schemaPromise;
 }
 
 module.exports = { ensureEventsSchema };
