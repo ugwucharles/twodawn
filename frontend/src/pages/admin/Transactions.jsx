@@ -1,6 +1,7 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import api from '../../services/api';
 import { DollarSign, Search, Copy, Check, Filter, ArrowDownLeft, ShieldCheck, AlertCircle } from 'lucide-react';
+import TablePagination from '../../components/admin/TablePagination';
 
 function AdminTransactions() {
   const [transactions, setTransactions] = useState([]);
@@ -8,6 +9,8 @@ function AdminTransactions() {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [copiedRef, setCopiedRef] = useState(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const PAGE_SIZE = 10;
 
   useEffect(() => {
     fetchTransactions();
@@ -43,14 +46,27 @@ function AdminTransactions() {
     return null;
   };
 
-  const filtered = transactions.filter(txn => {
-    const matchesSearch = 
-      (txn.paystack_reference && txn.paystack_reference.toLowerCase().includes(searchTerm.toLowerCase())) ||
-      (txn.event_title && txn.event_title.toLowerCase().includes(searchTerm.toLowerCase()));
-    const effective = getEffectiveStatus(txn);
-    const matchesStatus = statusFilter === 'all' || effective === statusFilter;
-    return matchesSearch && matchesStatus;
-  });
+  const filtered = useMemo(() => {
+    return transactions.filter(txn => {
+      const matchesSearch = 
+        (txn.paystack_reference && txn.paystack_reference.toLowerCase().includes(searchTerm.toLowerCase())) ||
+        (txn.event_title && txn.event_title.toLowerCase().includes(searchTerm.toLowerCase()));
+      const effective = getEffectiveStatus(txn);
+      const matchesStatus = statusFilter === 'all' || effective === statusFilter;
+      return matchesSearch && matchesStatus;
+    });
+  }, [transactions, searchTerm, statusFilter]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const safePage = Math.min(currentPage, totalPages);
+  const paginated = useMemo(() => {
+    const start = (safePage - 1) * PAGE_SIZE;
+    return filtered.slice(start, start + PAGE_SIZE);
+  }, [filtered, safePage]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, statusFilter]);
 
   if (loading) {
     return (
@@ -134,14 +150,14 @@ function AdminTransactions() {
         </div>
 
         <div className="space-y-3">
-          {filtered.length > 0 ? (
-            filtered.map((txn, index) => {
+          {paginated.length > 0 ? (
+            paginated.map((txn, index) => {
               const effectiveStatus = getEffectiveStatus(txn);
               const isPaid = effectiveStatus === 'paid';
               const failureReason = !isPaid ? getFailureReason(txn) : null;
               return (
                 <div 
-                  key={index} 
+                  key={txn.id || index} 
                   className="flex flex-col sm:flex-row sm:items-center justify-between p-4 sm:p-5 bg-black/60 border border-zinc-800/90 rounded-2xl gap-3 hover:border-purple-500/40 transition-all group"
                 >
                   <div className="flex items-start gap-3.5">
@@ -209,6 +225,19 @@ function AdminTransactions() {
             </div>
           )}
         </div>
+
+        {filtered.length > PAGE_SIZE && (
+          <div className="mt-6">
+            <TablePagination
+              page={safePage}
+              totalPages={totalPages}
+              total={filtered.length}
+              pageSize={PAGE_SIZE}
+              onPageChange={setCurrentPage}
+              itemLabel="transactions"
+            />
+          </div>
+        )}
       </div>
     </div>
   );

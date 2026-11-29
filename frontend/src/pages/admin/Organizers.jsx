@@ -1,6 +1,7 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import api from '../../services/api';
 import { Users, Plus, Edit2, Trash2, Shield, Search, Landmark, Loader2, X } from 'lucide-react';
+import TablePagination from '../../components/admin/TablePagination';
 
 const DEFAULT_BANKS = [
   { name: 'Access Bank', code: '044' },
@@ -43,6 +44,8 @@ function AdminOrganizers() {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [banks, setBanks] = useState(DEFAULT_BANKS);
+  const [currentPage, setCurrentPage] = useState(1);
+  const PAGE_SIZE = 6;
 
   // Modal states
   const [modalOpen, setModalOpen] = useState(false);
@@ -212,11 +215,24 @@ function AdminOrganizers() {
     }
   };
 
-  const filteredOrganizers = organizers.filter(o => 
-    o.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    o.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    o.username?.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredOrganizers = useMemo(() => {
+    return organizers.filter(o => 
+      o.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      o.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      o.username?.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+  }, [organizers, searchTerm]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredOrganizers.length / PAGE_SIZE));
+  const safePage = Math.min(currentPage, totalPages);
+  const paginatedOrganizers = useMemo(() => {
+    const start = (safePage - 1) * PAGE_SIZE;
+    return filteredOrganizers.slice(start, start + PAGE_SIZE);
+  }, [filteredOrganizers, safePage]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm]);
 
   if (loading) {
     return (
@@ -273,10 +289,10 @@ function AdminOrganizers() {
         </div>
 
         <div className="space-y-4">
-          {filteredOrganizers.length > 0 ? (
-            filteredOrganizers.map((org, index) => (
+          {paginatedOrganizers.length > 0 ? (
+            paginatedOrganizers.map((org, index) => (
               <div 
-                key={index} 
+                key={org.id || index} 
                 className="flex flex-col md:flex-row md:items-center justify-between p-5 bg-black/60 border border-zinc-800/90 rounded-2xl gap-4 hover:border-purple-500/40 transition-all group"
               >
                 <div className="flex items-start gap-4">
@@ -341,6 +357,19 @@ function AdminOrganizers() {
             </div>
           )}
         </div>
+
+        {filteredOrganizers.length > PAGE_SIZE && (
+          <div className="mt-6">
+            <TablePagination
+              page={safePage}
+              totalPages={totalPages}
+              total={filteredOrganizers.length}
+              pageSize={PAGE_SIZE}
+              onPageChange={setCurrentPage}
+              itemLabel="promoters"
+            />
+          </div>
+        )}
       </div>
 
       {/* Create / Edit Organizer Modal */}

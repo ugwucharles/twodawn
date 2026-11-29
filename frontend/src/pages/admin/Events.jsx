@@ -1,11 +1,14 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import api from '../../services/api';
 import { Calendar, Plus, Edit2, Trash2, Globe, EyeOff, Search, MapPin, Users, Ticket, X } from 'lucide-react';
+import TablePagination from '../../components/admin/TablePagination';
 
 function AdminEvents() {
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const PAGE_SIZE = 6;
   
   // Modal states
   const [modalOpen, setModalOpen] = useState(false);
@@ -112,10 +115,24 @@ function AdminEvents() {
     }
   };
 
-  const filteredEvents = events.filter(e => 
-    e.title?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    e.venue?.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredEvents = useMemo(() => {
+    return events.filter(e => 
+      e.title?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      e.venue?.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+  }, [events, searchTerm]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredEvents.length / PAGE_SIZE));
+  const safePage = Math.min(currentPage, totalPages);
+  const paginatedEvents = useMemo(() => {
+    const start = (safePage - 1) * PAGE_SIZE;
+    return filteredEvents.slice(start, start + PAGE_SIZE);
+  }, [filteredEvents, safePage]);
+
+  // Reset to page 1 on search change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm]);
 
   if (loading) {
     return (
@@ -173,10 +190,10 @@ function AdminEvents() {
         </div>
 
         <div className="space-y-4">
-          {filteredEvents.length > 0 ? (
-            filteredEvents.map((event, index) => (
+          {paginatedEvents.length > 0 ? (
+            paginatedEvents.map((event, index) => (
               <div 
-                key={index} 
+                key={event.id || index} 
                 className="flex flex-col md:flex-row md:items-center justify-between p-5 bg-black/60 border border-zinc-800/90 rounded-2xl gap-4 hover:border-purple-500/40 transition-all group"
               >
                 <div className="flex items-start gap-4">
@@ -243,6 +260,19 @@ function AdminEvents() {
             </div>
           )}
         </div>
+
+        {filteredEvents.length > PAGE_SIZE && (
+          <div className="mt-6">
+            <TablePagination
+              page={safePage}
+              totalPages={totalPages}
+              total={filteredEvents.length}
+              pageSize={PAGE_SIZE}
+              onPageChange={setCurrentPage}
+              itemLabel="events"
+            />
+          </div>
+        )}
       </div>
 
       {/* Create / Edit Event Modal */}
