@@ -39,7 +39,7 @@ function AdminWithdrawals() {
     return (
       <div className="flex flex-col items-center justify-center h-80 space-y-4">
         <div className="w-8 h-8 border-3 border-purple-500/20 border-t-purple-500 rounded-full animate-spin"></div>
-        <p className="font-mono text-xs text-zinc-500 tracking-widest uppercase">Fetching Payout Queue...</p>
+        <p className="font-mono text-xs text-zinc-500 tracking-widest uppercase">Loading withdrawals...</p>
       </div>
     );
   }
@@ -56,13 +56,13 @@ function AdminWithdrawals() {
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-950/50 border border-purple-500/30 text-purple-300 text-[10px] font-mono font-bold tracking-widest uppercase mb-2">
             <Landmark className="w-3 h-3 text-purple-400" />
-            <span>// SETTLEMENT DESK</span>
+            <span>PAYOUTS</span>
           </div>
           <h1 className="text-2xl sm:text-4xl font-extrabold text-white tracking-tight">
-            Withdrawal Approvals
+            Withdrawals
           </h1>
           <p className="text-zinc-400 text-xs sm:text-sm mt-1">
-            Review, verify, and authorize bank payout requests from event promoters
+            Review and approve bank payout requests from organizers
           </p>
         </div>
 
@@ -83,7 +83,7 @@ function AdminWithdrawals() {
       <div className="bg-zinc-950/80 backdrop-blur-xl border border-zinc-800/90 rounded-3xl p-4 sm:p-8 shadow-2xl overflow-hidden">
         <div className="flex items-center justify-between mb-5 pb-3 border-b border-zinc-800/80">
           <h2 className="text-sm sm:text-base font-bold text-white font-mono uppercase tracking-wider">
-            Payout Queue ({withdrawals.length})
+            All Requests ({withdrawals.length})
           </h2>
         </div>
 

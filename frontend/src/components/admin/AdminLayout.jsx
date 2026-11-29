@@ -38,40 +38,40 @@ const ADMIN_NAV_TREE = [
   {
     type: 'group',
     id: 'events-group',
-    name: 'Event Management',
+    name: 'Events',
     shortName: 'Events',
     icon: Calendar,
     children: [
-      { name: 'Add Event', path: '/organizer/events/create', shortName: 'Add' },
       { name: 'All Events', path: '/ucc/events', shortName: 'Events' },
+      { name: 'Add Event', path: '/organizer/events/create', shortName: 'Add' },
     ],
   },
   {
     type: 'group',
     id: 'bookings-group',
-    name: 'Bookings & Ledger',
-    shortName: 'Ledger',
+    name: 'Orders & Payments',
+    shortName: 'Orders',
     icon: DollarSign,
     children: [
-      { name: 'All Transactions', path: '/ucc/transactions', shortName: 'Transactions' },
-      { name: 'Withdrawals & Payouts', path: '/ucc/withdrawals', shortName: 'Withdrawals' },
+      { name: 'Transactions', path: '/ucc/transactions', shortName: 'Transactions' },
+      { name: 'Withdrawals', path: '/ucc/withdrawals', shortName: 'Withdrawals' },
     ],
   },
   {
     type: 'group',
     id: 'organizers-group',
-    name: 'Organizers Management',
-    shortName: 'Promoters',
+    name: 'Organizers',
+    shortName: 'Organizers',
     icon: Users,
     children: [
-      { name: 'Registered Organizers', path: '/ucc/organizers', shortName: 'Organizers' },
-      { name: 'Onboard Organizer', path: '/organizer/register', shortName: 'New Org' },
+      { name: 'All Organizers', path: '/ucc/organizers', shortName: 'Organizers' },
+      { name: 'Add Organizer', path: '/organizer/register', shortName: 'New Org' },
     ],
   },
   {
     type: 'link',
     id: 'analytics',
-    name: 'Telemetry & Analytics',
+    name: 'Analytics',
     shortName: 'Analytics',
     path: '/ucc/analytics',
     icon: TrendingUp,
@@ -79,7 +79,7 @@ const ADMIN_NAV_TREE = [
   {
     type: 'link',
     id: 'scanners',
-    name: 'Staff & Scanners',
+    name: 'Ticket Scanner',
     shortName: 'Scanner',
     path: '/organizer/scanner',
     icon: QrCode,
@@ -87,12 +87,12 @@ const ADMIN_NAV_TREE = [
   {
     type: 'group',
     id: 'system-governance',
-    name: 'System Governance',
+    name: 'Settings & System',
     shortName: 'System',
     icon: Database,
     children: [
-      { name: 'Audit Log', path: '/ucc/activity', shortName: 'Audit' },
-      { name: 'System Health', path: '/ucc/health', shortName: 'Health' },
+      { name: 'Activity Log', path: '/ucc/activity', shortName: 'Activity' },
+      { name: 'System Status', path: '/ucc/health', shortName: 'Status' },
     ],
   },
 ];
@@ -161,7 +161,7 @@ function AdminLayout() {
         }
       }
     }
-    return 'COMMAND CENTER';
+    return 'ADMIN';
   }, [location.pathname]);
 
   // Filtered menu items based on live search
@@ -253,7 +253,7 @@ function AdminLayout() {
                     2DAWN Super Admin
                   </div>
                   <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-purple-400 mt-0.5">
-                    ROOT // MISSION CONTROL
+                    Platform Admin
                   </div>
                 </div>
                 <ChevronDown className={`w-3.5 h-3.5 text-zinc-400 group-hover:text-white transition-transform duration-200 shrink-0 ${profileExpanded ? 'rotate-180' : ''}`} />
@@ -267,7 +267,7 @@ function AdminLayout() {
                     target="_blank"
                     className="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs text-zinc-300 hover:text-white hover:bg-zinc-800/70 transition-colors font-medium"
                   >
-                    <span>Live Storefront</span>
+                    <span>View Website</span>
                     <ExternalLink className="w-3 h-3 text-purple-400" />
                   </Link>
                   <Link
@@ -282,7 +282,7 @@ function AdminLayout() {
                     onClick={handleLogout}
                     className="flex items-center justify-between w-full px-2.5 py-1.5 rounded-lg text-xs text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 transition-colors font-medium text-left"
                   >
-                    <span>Terminate Session</span>
+                    <span>Log Out</span>
                     <LogOut className="w-3 h-3 text-rose-400" />
                   </button>
                 </div>
@@ -298,7 +298,7 @@ function AdminLayout() {
                 type="search"
                 value={menuSearchQuery}
                 onChange={(e) => setMenuSearchQuery(e.target.value)}
-                placeholder="Search Menu Here..."
+                placeholder="Search menu..."
                 className="w-full h-9 pl-9 pr-3 text-xs rounded-xl bg-zinc-900/60 border border-zinc-800/90 text-white placeholder:text-zinc-500 focus:outline-none focus:border-purple-500/70 transition-colors font-mono"
               />
             </div>
@@ -398,7 +398,7 @@ function AdminLayout() {
               <div className="flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
                 <span className="text-[10px] font-mono text-zinc-400 uppercase tracking-widest">
-                  EDGE STATUS // ONLINE
+                  System Online
                 </span>
               </div>
               <ShieldCheck className="w-4 h-4 text-emerald-400" />
@@ -451,7 +451,7 @@ function AdminLayout() {
                 className="px-3 py-1.5 text-xs font-bold font-mono uppercase tracking-wider text-zinc-300 hover:text-white bg-zinc-900/80 hover:bg-zinc-800 border border-zinc-700/80 hover:border-zinc-500 rounded-xl transition-all flex items-center gap-1.5 shadow-sm"
               >
                 <Globe className="w-3.5 h-3.5 text-purple-400 shrink-0" />
-                <span className="hidden xs:inline">Storefront</span>
+                <span className="hidden xs:inline">View Website</span>
                 <span>→</span>
               </Link>
             </div>

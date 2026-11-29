@@ -19,7 +19,7 @@ function CustomAreaChart({ labels = [], data = [], color = 'purple', type = 'num
   if (!labels.length || !data.length) {
     return (
       <div className="flex items-center justify-center h-full text-zinc-500 font-mono text-xs">
-        // NO TELEMETRY DATA RECORDED
+        No sales data recorded yet
       </div>
     );
   }
@@ -174,7 +174,7 @@ function AdminDashboard() {
     return (
       <div className="flex flex-col items-center justify-center h-80 space-y-4">
         <div className="w-8 h-8 border-3 border-purple-500/20 border-t-purple-500 rounded-full animate-spin"></div>
-        <p className="font-mono text-xs text-zinc-500 tracking-widest uppercase">Connecting to Mission Control...</p>
+        <p className="font-mono text-xs text-zinc-500 tracking-widest uppercase">Loading dashboard...</p>
       </div>
     );
   }
@@ -185,57 +185,57 @@ function AdminDashboard() {
 
   const statCards = [
     {
-      title: 'Gross Ecosystem Volume',
-      subtitle: 'Total volume processed',
+      title: 'Total Ticket Sales',
+      subtitle: 'Total sales processed',
       value: formatCurrency(stats?.stats?.revenue_total || 0),
       icon: DollarSign,
       glow: 'purple',
     },
     {
-      title: '2DAWN Net Revenue',
-      subtitle: 'Platform fee earnings',
+      title: 'Platform Earnings',
+      subtitle: 'Platform fees collected',
       value: formatCurrency(stats?.stats?.twodawn_earnings_total || 0),
       icon: Landmark,
       glow: 'emerald',
     },
     {
-      title: 'Volume Today',
-      subtitle: '24h settlement total',
+      title: 'Sales Today',
+      subtitle: 'Last 24 hours',
       value: formatCurrency(stats?.stats?.revenue_today || 0),
       icon: TrendingUp,
       glow: 'blue',
     },
     {
-      title: 'Platform Cut Today',
-      subtitle: '24h fee retained',
+      title: 'Earnings Today',
+      subtitle: 'Platform fees today',
       value: formatCurrency(stats?.stats?.twodawn_earnings_today || 0),
       icon: Landmark,
       glow: 'cyan',
     },
     {
-      title: 'All-Time Passes Sold',
-      subtitle: 'Successful tickets issued',
+      title: 'Total Tickets Sold',
+      subtitle: 'All tickets issued',
       value: (stats?.stats?.tickets_total || 0).toLocaleString(),
       icon: Ticket,
       glow: 'orange',
     },
     {
-      title: 'Passes Sold Today',
-      subtitle: 'Orders in last 24h',
+      title: 'Tickets Sold Today',
+      subtitle: 'Tickets in last 24h',
       value: (stats?.stats?.tickets_today || 0).toLocaleString(),
       icon: Ticket,
       glow: 'pink',
     },
     {
-      title: 'Active Promoters',
-      subtitle: 'Verified accounts',
+      title: 'Active Organizers',
+      subtitle: 'Registered organizers',
       value: (stats?.stats?.organizers_total || 0).toLocaleString(),
       icon: Users,
       glow: 'violet',
     },
     {
-      title: 'Failed Attempts',
-      subtitle: 'Declined transactions',
+      title: 'Failed Payments',
+      subtitle: 'Unsuccessful checkouts',
       value: (stats?.stats?.payments_failed || 0).toLocaleString(),
       icon: AlertCircle,
       glow: 'rose',
@@ -260,13 +260,13 @@ function AdminDashboard() {
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-950/50 border border-purple-500/30 text-purple-300 text-[10px] font-mono font-bold tracking-widest uppercase mb-2">
             <Activity className="w-3 h-3 text-emerald-400" />
-            <span>// TELEMETRY ACTIVE</span>
+            <span>LIVE OVERVIEW</span>
           </div>
           <h1 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
-            Mission Control
+            Dashboard
           </h1>
           <p className="text-zinc-400 text-xs sm:text-sm mt-1">
-            Real-time financial telemetry &amp; ecosystem operations for 2DAWN
+            Real-time overview of ticket sales and platform activity
           </p>
         </div>
 
@@ -275,7 +275,7 @@ function AdminDashboard() {
             to="/ucc/transactions"
             className="px-4 py-2.5 rounded-2xl bg-[#7c3aed] hover:bg-[#6d28d9] text-white font-bold text-xs uppercase tracking-wider transition-all shadow-lg shadow-purple-900/40 flex items-center gap-1.5"
           >
-            <span>Audit Ledger</span>
+            <span>View Transactions</span>
             <ArrowUpRight className="w-3.5 h-3.5" />
           </Link>
         </div>
@@ -318,10 +318,10 @@ function AdminDashboard() {
           <div className="flex items-center justify-between mb-4 pb-3 border-b border-zinc-800/80">
             <div>
               <h2 className="text-base sm:text-lg font-bold text-white tracking-tight">
-                Gross Revenue Trajectory
+                Ticket Sales Revenue
               </h2>
               <p className="text-xs text-zinc-400 font-mono mt-0.5">
-                // 30-DAY SETTLED CASH FLOW
+                Last 30 days
               </p>
             </div>
             <div className="px-3 py-1 rounded-full bg-purple-500/10 border border-purple-500/30 text-purple-300 text-[10px] font-mono font-bold">
@@ -343,10 +343,10 @@ function AdminDashboard() {
           <div className="flex items-center justify-between mb-4 pb-3 border-b border-zinc-800/80">
             <div>
               <h2 className="text-base sm:text-lg font-bold text-white tracking-tight">
-                Ticket Velocity
+                Tickets Sold
               </h2>
               <p className="text-xs text-zinc-400 font-mono mt-0.5">
-                // UNITS ISSUED PER CYCLE
+                Daily ticket sales
               </p>
             </div>
             <div className="px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/30 text-blue-300 text-[10px] font-mono font-bold">
@@ -369,10 +369,10 @@ function AdminDashboard() {
         <div className="flex items-center justify-between mb-6 pb-3 border-b border-zinc-800/80">
           <div>
             <h2 className="text-lg sm:text-xl font-extrabold text-white tracking-tight">
-              Upcoming Event Pipeline
+              Upcoming Events
             </h2>
             <p className="text-xs text-zinc-400 font-mono mt-0.5">
-              // PRODUCTION STAGES &amp; DOORS
+              Scheduled events
             </p>
           </div>
           <Link 
@@ -380,7 +380,7 @@ function AdminDashboard() {
             target="_blank"
             className="text-xs font-mono font-bold text-purple-400 hover:text-purple-300 underline"
           >
-            Browse Public Catalog →
+            View All Events →
           </Link>
         </div>
 
@@ -411,7 +411,7 @@ function AdminDashboard() {
             ))
           ) : (
             <div className="col-span-full py-12 text-center text-zinc-500 font-mono text-xs">
-              // NO IMMINENT STAGES SCHEDULED
+              No upcoming events scheduled
             </div>
           )}
         </div>
@@ -420,7 +420,7 @@ function AdminDashboard() {
       {/* Operational Quick Launcher */}
       <div className="bg-zinc-950/80 backdrop-blur-xl border border-zinc-800/90 rounded-3xl p-6 sm:p-8 shadow-2xl">
         <h2 className="text-base sm:text-lg font-bold text-white mb-4 tracking-tight">
-          Operational Direct Links
+          Quick Links
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <Link
@@ -431,7 +431,7 @@ function AdminDashboard() {
               <Users className="w-5 h-5" />
             </div>
             <div>
-              <p className="text-xs font-bold text-white group-hover:text-purple-300 transition-colors">Promoter Registry</p>
+              <p className="text-xs font-bold text-white group-hover:text-purple-300 transition-colors">Organizers</p>
               <p className="text-[10px] text-zinc-500 font-mono">Manage accounts</p>
             </div>
           </Link>
@@ -444,8 +444,8 @@ function AdminDashboard() {
               <DollarSign className="w-5 h-5" />
             </div>
             <div>
-              <p className="text-xs font-bold text-white group-hover:text-emerald-300 transition-colors">Settlement Ledger</p>
-              <p className="text-[10px] text-zinc-500 font-mono">Paystack records</p>
+              <p className="text-xs font-bold text-white group-hover:text-emerald-300 transition-colors">Transactions</p>
+              <p className="text-[10px] text-zinc-500 font-mono">Payment records</p>
             </div>
           </Link>
 
@@ -457,8 +457,8 @@ function AdminDashboard() {
               <Landmark className="w-5 h-5" />
             </div>
             <div>
-              <p className="text-xs font-bold text-white group-hover:text-blue-300 transition-colors">Withdrawal Desk</p>
-              <p className="text-[10px] text-zinc-500 font-mono">Payout approvals</p>
+              <p className="text-xs font-bold text-white group-hover:text-blue-300 transition-colors">Withdrawals</p>
+              <p className="text-[10px] text-zinc-500 font-mono">Payout requests</p>
             </div>
           </Link>
 
@@ -470,8 +470,8 @@ function AdminDashboard() {
               <Database className="w-5 h-5" />
             </div>
             <div>
-              <p className="text-xs font-bold text-white group-hover:text-orange-300 transition-colors">Platform Diagnostics</p>
-              <p className="text-[10px] text-zinc-500 font-mono">Heartbeat &amp; DB</p>
+              <p className="text-xs font-bold text-white group-hover:text-orange-300 transition-colors">System Status</p>
+              <p className="text-[10px] text-zinc-500 font-mono">Server &amp; database</p>
             </div>
           </Link>
         </div>

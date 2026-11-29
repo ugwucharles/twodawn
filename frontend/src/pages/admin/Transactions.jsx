@@ -72,7 +72,7 @@ function AdminTransactions() {
     return (
       <div className="flex flex-col items-center justify-center h-80 space-y-4">
         <div className="w-8 h-8 border-3 border-purple-500/20 border-t-purple-500 rounded-full animate-spin"></div>
-        <p className="font-mono text-xs text-zinc-500 tracking-widest uppercase">Connecting to Settlement Ledger...</p>
+        <p className="font-mono text-xs text-zinc-500 tracking-widest uppercase">Loading transactions...</p>
       </div>
     );
   }
@@ -88,13 +88,13 @@ function AdminTransactions() {
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-950/50 border border-purple-500/30 text-purple-300 text-[10px] font-mono font-bold tracking-widest uppercase mb-2">
             <DollarSign className="w-3 h-3 text-emerald-400" />
-            <span>// REVENUE LEDGER</span>
+            <span>TRANSACTIONS</span>
           </div>
           <h1 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
-            Settlement Transactions
+            Transactions
           </h1>
           <p className="text-zinc-400 text-xs sm:text-sm mt-1">
-            Real-time gateway settlements &amp; Paystack webhook audit logs
+            All ticket purchases and payment records
           </p>
         </div>
 
@@ -103,7 +103,7 @@ function AdminTransactions() {
             <ShieldCheck className="w-4 h-4" />
           </div>
           <div>
-            <p className="text-[10px] font-mono text-zinc-500 uppercase font-bold">Audited Volume</p>
+            <p className="text-[10px] font-mono text-zinc-500 uppercase font-bold">Total Sales</p>
             <p className="text-base font-black text-emerald-400 font-mono">
               ₦{((totalVolume) / 100).toLocaleString('en-NG', { minimumFractionDigits: 2 })}
             </p>
@@ -117,7 +117,7 @@ function AdminTransactions() {
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
           <input
             type="text"
-            placeholder="Search by Paystack reference or event title..."
+            placeholder="Search by reference or event title..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="w-full pl-11 pr-4 py-3.5 bg-zinc-950/80 backdrop-blur-xl border border-zinc-800 rounded-2xl text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-purple-500 font-medium"
@@ -145,7 +145,7 @@ function AdminTransactions() {
       <div className="bg-zinc-950/80 backdrop-blur-xl border border-zinc-800/90 rounded-3xl p-6 sm:p-8 shadow-2xl">
         <div className="flex items-center justify-between mb-6 pb-3 border-b border-zinc-800/80">
           <h2 className="text-base font-bold text-white font-mono uppercase tracking-wider">
-            Ledger Entries ({filtered.length})
+            All Transactions ({filtered.length})
           </h2>
         </div>
 
@@ -187,7 +187,7 @@ function AdminTransactions() {
                         </button>
                       </div>
                       <p className="text-xs text-zinc-400 mt-0.5 line-clamp-1">
-                        {txn.event_title || 'Direct Gate Settlement'}
+                        {txn.event_title || 'Direct Checkout'}
                       </p>
                       {failureReason && (
                         <p className="text-[11px] font-mono text-rose-400/90 mt-1">
@@ -203,7 +203,7 @@ function AdminTransactions() {
                         ₦{((txn.amount || 0) / 100).toLocaleString('en-NG', { minimumFractionDigits: 2 })}
                       </p>
                       <p className="text-[10px] font-mono text-zinc-500">
-                        {isPaid ? 'Processed via Paystack' : 'Unsettled Attempt'}
+                        {isPaid ? 'Paid via Paystack' : 'Failed Payment'}
                       </p>
                     </div>
 
@@ -221,7 +221,7 @@ function AdminTransactions() {
           ) : (
             <div className="text-center py-16">
               <DollarSign className="w-12 h-12 mx-auto text-zinc-600 mb-3" />
-              <p className="text-zinc-500 font-mono text-xs">No matching ledger records</p>
+              <p className="text-zinc-500 font-mono text-xs">No transactions found</p>
             </div>
           )}
         </div>

@@ -25,7 +25,7 @@ function AdminActivity() {
     return (
       <div className="flex flex-col items-center justify-center h-80 space-y-4">
         <div className="w-8 h-8 border-3 border-purple-500/20 border-t-purple-500 rounded-full animate-spin"></div>
-        <p className="font-mono text-xs text-zinc-500 tracking-widest uppercase">Connecting to Event Bus...</p>
+        <p className="font-mono text-xs text-zinc-500 tracking-widest uppercase">Loading activity log...</p>
       </div>
     );
   }
@@ -37,13 +37,13 @@ function AdminActivity() {
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-950/50 border border-purple-500/30 text-purple-300 text-[10px] font-mono font-bold tracking-widest uppercase mb-2">
             <Activity className="w-3 h-3 text-emerald-400" />
-            <span>// LIVE AUDIT TRAIL</span>
+            <span>ACTIVITY</span>
           </div>
           <h1 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
-            System Event Log
+            Activity Log
           </h1>
           <p className="text-zinc-400 text-xs sm:text-sm mt-1">
-            Real-time audit log of admin actions, promoter logins, and critical mutations
+            Record of recent admin actions and account activity
           </p>
         </div>
       </div>
@@ -51,7 +51,7 @@ function AdminActivity() {
       <div className="bg-zinc-950/80 backdrop-blur-xl border border-zinc-800/90 rounded-3xl p-6 sm:p-8 shadow-2xl">
         <div className="flex items-center justify-between mb-6 pb-3 border-b border-zinc-800/80">
           <h2 className="text-base font-bold text-white font-mono uppercase tracking-wider">
-            Audit Stream ({activity.length})
+            Recent Activity ({activity.length})
           </h2>
         </div>
 
@@ -89,7 +89,7 @@ function AdminActivity() {
           ) : (
             <div className="text-center py-16">
               <Activity className="w-12 h-12 mx-auto text-zinc-600 mb-3" />
-              <p className="text-zinc-500 font-mono text-xs">No audit events recorded yet</p>
+              <p className="text-zinc-500 font-mono text-xs">No activity recorded yet</p>
             </div>
           )}
         </div>

@@ -29,7 +29,7 @@ function AdminHealth() {
     return (
       <div className="flex flex-col items-center justify-center h-80 space-y-4">
         <div className="w-8 h-8 border-3 border-purple-500/20 border-t-purple-500 rounded-full animate-spin"></div>
-        <p className="font-mono text-xs text-zinc-500 tracking-widest uppercase">Pinging System Subroutines...</p>
+        <p className="font-mono text-xs text-zinc-500 tracking-widest uppercase">Checking system status...</p>
       </div>
     );
   }
@@ -50,26 +50,26 @@ function AdminHealth() {
 
   const systems = [
     {
-      name: 'Primary Database (Turso / LibSQL)',
-      desc: 'Distributed edge replication & storage',
+      name: 'Database',
+      desc: 'Turso SQLite database',
       status: health?.database || 'healthy',
       icon: Database,
     },
     {
-      name: 'Core Application API',
-      desc: 'Node.js Express production server',
+      name: 'API Server',
+      desc: 'Node.js backend API',
       status: health?.api || 'healthy',
       icon: Server,
     },
     {
-      name: 'Payment Settlement Gateway',
-      desc: 'Paystack checkout & webhook receiver',
+      name: 'Payment Gateway',
+      desc: 'Paystack checkout and webhooks',
       status: health?.payment_gateway || 'healthy',
       icon: ShieldCheck,
     },
     {
-      name: 'Email Delivery Subsystem',
-      desc: 'Transactional tickets & receipt alerts',
+      name: 'Email Service',
+      desc: 'Ticket and receipt emails',
       status: health?.email_service || 'healthy',
       icon: Radio,
     },
@@ -82,13 +82,13 @@ function AdminHealth() {
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-950/50 border border-purple-500/30 text-purple-300 text-[10px] font-mono font-bold tracking-widest uppercase mb-2">
             <Activity className="w-3 h-3 text-emerald-400" />
-            <span>// PLATFORM DIAGNOSTICS</span>
+            <span>STATUS</span>
           </div>
           <h1 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
-            System Pulse &amp; Telemetry
+            System Status
           </h1>
           <p className="text-zinc-400 text-xs sm:text-sm mt-1">
-            Real-time infrastructure heartbeat, gateway latency, and edge status
+            Live status of database, API server, payments, and email services
           </p>
         </div>
 
@@ -141,12 +141,12 @@ function AdminHealth() {
         <div className="flex items-center justify-between mb-4 pb-3 border-b border-zinc-800/80">
           <div>
             <h2 className="text-base sm:text-lg font-bold text-white tracking-tight">
-              Incident &amp; Exception Watch
+              System Errors
             </h2>
-            <p className="text-xs text-zinc-400 font-mono mt-0.5">// 60-MINUTE EXCEPTION POOL</p>
+            <p className="text-xs text-zinc-400 font-mono mt-0.5">Last 60 minutes</p>
           </div>
           <span className="px-3 py-1 rounded-full bg-purple-500/10 text-purple-300 border border-purple-500/30 text-xs font-mono font-bold">
-            Zero Critical Outages
+            Zero Outages
           </span>
         </div>
 

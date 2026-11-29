@@ -42,7 +42,7 @@ function AdminLogin() {
           <img src="/logo-white2.svg" alt="2DAWN" className="h-10 w-auto mb-3" />
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-950/50 border border-purple-500/30 text-purple-300 text-[10px] font-mono font-bold tracking-widest uppercase">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-            <span>COMMAND CENTER AUTH // V2</span>
+            <span>ADMIN LOGIN</span>
           </div>
         </div>
 
@@ -53,7 +53,7 @@ function AdminLogin() {
               Sign In
             </h1>
             <p className="text-zinc-400 text-xs sm:text-sm mt-1.5 font-medium">
-              Authorized personnel only. All access is logged.
+              Please enter your admin credentials to continue.
             </p>
           </div>
 
@@ -67,7 +67,7 @@ function AdminLogin() {
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
               <label htmlFor="admin-email" className="block text-xs font-bold font-mono uppercase tracking-wider text-zinc-300 mb-2">
-                Operator Email
+                Email Address
               </label>
               <input
                 id="admin-email"
@@ -75,14 +75,14 @@ function AdminLogin() {
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
                 className="w-full px-5 py-3.5 bg-black/60 border border-zinc-700/80 rounded-2xl focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition text-sm text-white placeholder-zinc-500 font-medium"
-                placeholder="root@twodawn.co"
+                placeholder="admin@twodawn.co"
                 required
               />
             </div>
 
             <div>
               <label htmlFor="admin-password" className="block text-xs font-bold font-mono uppercase tracking-wider text-zinc-300 mb-2">
-                Security Key / Password
+                Password
               </label>
               <div className="relative">
                 <input
@@ -112,11 +112,11 @@ function AdminLogin() {
               {loading ? (
                 <>
                   <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                  <span>Verifying Credentials...</span>
+                  <span>Signing In...</span>
                 </>
               ) : (
                 <>
-                  <span>Enter Command Center</span>
+                  <span>Sign In</span>
                   <ArrowRight className="w-4 h-4" />
                 </>
               )}
@@ -125,7 +125,7 @@ function AdminLogin() {
 
           <div className="mt-8 pt-6 border-t border-zinc-800/80 text-center">
             <p className="text-[11px] font-mono text-zinc-500">
-              SECURE TLS 1.3 // 2DAWN ENCRYPTED NODE
+              2DAWN Platform Administration
             </p>
           </div>
         </div>

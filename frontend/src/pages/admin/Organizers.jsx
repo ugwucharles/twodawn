@@ -238,7 +238,7 @@ function AdminOrganizers() {
     return (
       <div className="flex flex-col items-center justify-center h-80 space-y-4">
         <div className="w-8 h-8 border-3 border-purple-500/20 border-t-purple-500 rounded-full animate-spin"></div>
-        <p className="font-mono text-xs text-zinc-500 tracking-widest uppercase">Loading Promoter Registry...</p>
+        <p className="font-mono text-xs text-zinc-500 tracking-widest uppercase">Loading organizers...</p>
       </div>
     );
   }
@@ -250,13 +250,13 @@ function AdminOrganizers() {
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-950/50 border border-purple-500/30 text-purple-300 text-[10px] font-mono font-bold tracking-widest uppercase mb-2">
             <Users className="w-3 h-3 text-purple-400" />
-            <span>// DIRECTORY &amp; AUDIT</span>
+            <span>ORGANIZERS</span>
           </div>
           <h1 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
-            Promoter Registry
+            Organizers
           </h1>
           <p className="text-zinc-400 text-xs sm:text-sm mt-1">
-            Verified organizers, event creators, and Paystack split subaccounts on 2DAWN
+            Manage organizers, accounts, and bank payout details
           </p>
         </div>
         <button
@@ -264,7 +264,7 @@ function AdminOrganizers() {
           className="px-5 py-3 bg-[#7c3aed] hover:bg-[#6d28d9] text-white rounded-2xl font-bold uppercase tracking-wider text-xs transition-all shadow-lg shadow-purple-900/40 flex items-center justify-center gap-2 shrink-0"
         >
           <Plus className="w-4 h-4" />
-          <span>Add Promoter</span>
+          <span>Add Organizer</span>
         </button>
       </div>
 
@@ -273,7 +273,7 @@ function AdminOrganizers() {
         <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
         <input
           type="text"
-          placeholder="Search by promoter name, email, or @handle..."
+          placeholder="Search by name, email, or username..."
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
           className="w-full pl-11 pr-4 py-3.5 bg-zinc-950/80 backdrop-blur-xl border border-zinc-800 rounded-2xl text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-purple-500 font-medium"
@@ -284,7 +284,7 @@ function AdminOrganizers() {
       <div className="bg-zinc-950/80 backdrop-blur-xl border border-zinc-800/90 rounded-3xl p-6 sm:p-8 shadow-2xl">
         <div className="flex items-center justify-between mb-6 pb-3 border-b border-zinc-800/80">
           <h2 className="text-base font-bold text-white font-mono uppercase tracking-wider">
-            All Registered Accounts ({filteredOrganizers.length})
+            All Organizers ({filteredOrganizers.length})
           </h2>
         </div>
 
@@ -326,7 +326,7 @@ function AdminOrganizers() {
                         Events: <strong className="text-white">{org.events_count || 0}</strong>
                       </span>
                       <span className="text-xs font-mono text-zinc-300 bg-zinc-900/80 px-2.5 py-1 rounded-xl border border-zinc-800">
-                        Volume: <strong className="text-emerald-400">₦{((org.total_revenue || 0) / 100).toLocaleString()}</strong>
+                        Sales: <strong className="text-emerald-400">₦{((org.total_revenue || 0) / 100).toLocaleString()}</strong>
                       </span>
                     </div>
                   </div>
@@ -336,14 +336,14 @@ function AdminOrganizers() {
                   <button
                     onClick={() => openEditModal(org)}
                     className="p-2.5 text-zinc-400 hover:text-white hover:bg-zinc-800/80 rounded-xl transition-colors border border-zinc-800"
-                    title="Edit account & payout bank"
+                    title="Edit organizer"
                   >
                     <Edit2 className="w-4 h-4" />
                   </button>
                   <button
                     onClick={() => handleDeleteOrganizer(org.id)}
                     className="p-2.5 text-zinc-400 hover:text-rose-400 hover:bg-rose-500/10 rounded-xl transition-colors border border-zinc-800 hover:border-rose-500/30"
-                    title="Delete account"
+                    title="Delete organizer"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -353,7 +353,7 @@ function AdminOrganizers() {
           ) : (
             <div className="text-center py-16">
               <Users className="w-12 h-12 mx-auto text-zinc-600 mb-3" />
-              <p className="text-zinc-500 font-mono text-xs">No promoters matching your query</p>
+              <p className="text-zinc-500 font-mono text-xs">No organizers found</p>
             </div>
           )}
         </div>
@@ -366,7 +366,7 @@ function AdminOrganizers() {
               total={filteredOrganizers.length}
               pageSize={PAGE_SIZE}
               onPageChange={setCurrentPage}
-              itemLabel="promoters"
+              itemLabel="organizers"
             />
           </div>
         )}
@@ -379,9 +379,9 @@ function AdminOrganizers() {
             <div className="flex items-center justify-between border-b border-zinc-800/80 pb-4">
               <div>
                 <h2 className="text-xl font-bold text-white">
-                  {editingOrganizer ? 'Edit Promoter Account' : 'Register New Promoter'}
+                  {editingOrganizer ? 'Edit Organizer' : 'Add New Organizer'}
                 </h2>
-                <p className="text-xs text-zinc-500 font-mono mt-0.5">// UCC ACCOUNT &amp; PAYSTACK SUBACCOUNT CONTROLLER</p>
+                <p className="text-xs text-zinc-500 font-mono mt-0.5">ORGANIZER ACCOUNT &amp; BANK DETAILS</p>
               </div>
               <button 
                 onClick={() => setModalOpen(false)} 
@@ -394,7 +394,7 @@ function AdminOrganizers() {
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
                 <label className="block text-xs font-bold font-mono text-zinc-300 uppercase tracking-wider mb-1.5">
-                  Organizer Legal Name / Brand
+                  Organizer Name
                 </label>
                 <input
                   type="text"
@@ -408,7 +408,7 @@ function AdminOrganizers() {
 
               <div>
                 <label className="block text-xs font-bold font-mono text-zinc-300 uppercase tracking-wider mb-1.5">
-                  Corporate Email
+                  Email Address
                 </label>
                 <input
                   type="email"
@@ -422,7 +422,7 @@ function AdminOrganizers() {
 
               <div>
                 <label className="block text-xs font-bold font-mono text-zinc-300 uppercase tracking-wider mb-1.5">
-                  Username (@handle)
+                  Username
                 </label>
                 <input
                   type="text"
@@ -437,14 +437,14 @@ function AdminOrganizers() {
               {!editingOrganizer && (
                 <div>
                   <label className="block text-xs font-bold font-mono text-zinc-300 uppercase tracking-wider mb-1.5">
-                    Temporary Master Key / Password
+                    Password
                   </label>
                   <input
                     type="password"
                     required
                     value={formData.password}
                     onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                    placeholder="Enter secure initial password"
+                    placeholder="Enter password"
                     className="w-full px-4 py-3 bg-black/60 border border-zinc-700 rounded-2xl text-sm text-white focus:outline-none focus:border-purple-500 font-medium"
                   />
                 </div>
@@ -454,7 +454,7 @@ function AdminOrganizers() {
               <div className="pt-4 border-t border-zinc-800/80 space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold font-mono text-purple-400 uppercase tracking-wider">
-                    Paystack Split Payout Account
+                    Bank Account for Payouts
                   </span>
                   {editingOrganizer?.paystack_subaccount_code && (
                     <code className="text-[11px] font-mono text-emerald-400 bg-emerald-950/50 px-2 py-0.5 rounded border border-emerald-500/30">
@@ -463,7 +463,7 @@ function AdminOrganizers() {
                   )}
                 </div>
                 <p className="text-[11px] text-zinc-400">
-                  Verified with Paystack on save. Updating this updates the organizer&apos;s Paystack subaccount in place.
+                  Bank details are verified automatically with Paystack.
                 </p>
 
                 <div>
@@ -475,7 +475,7 @@ function AdminOrganizers() {
                     onChange={handleBankChange}
                     className="w-full px-4 py-3 bg-black/60 border border-zinc-700 rounded-2xl text-sm text-white focus:outline-none focus:border-purple-500 font-medium"
                   >
-                    <option value="">-- Select Settlement Bank --</option>
+                    <option value="">-- Select Bank --</option>
                     {banks.map((b, i) => (
                       <option key={`${b.code}-${i}`} value={b.code}>
                         {b.name}
@@ -502,12 +502,12 @@ function AdminOrganizers() {
                 <div>
                   <div className="flex items-center justify-between mb-1">
                     <label className="block text-xs font-bold font-mono text-zinc-300 uppercase tracking-wider">
-                      Resolved Account Name
+                      Account Name
                     </label>
                     {resolvingBank && (
                       <span className="flex items-center text-[11px] text-purple-400 font-mono">
                         <Loader2 className="w-3 h-3 animate-spin mr-1" />
-                        Resolving...
+                        Verifying...
                       </span>
                     )}
                   </div>
@@ -515,7 +515,7 @@ function AdminOrganizers() {
                     type="text"
                     readOnly
                     value={formData.account_name}
-                    placeholder="Auto-resolved via Paystack"
+                    placeholder="Auto-verified with Paystack"
                     className="w-full px-4 py-2.5 bg-zinc-900 border border-zinc-800 rounded-2xl text-xs font-mono text-emerald-400 cursor-not-allowed"
                   />
                   {bankError && <p className="text-xs text-rose-400 mt-1">{bankError}</p>}
@@ -535,7 +535,7 @@ function AdminOrganizers() {
                   disabled={saving || resolvingBank}
                   className="px-6 py-3 bg-[#7c3aed] hover:bg-[#6d28d9] disabled:opacity-50 text-white rounded-2xl text-xs font-bold uppercase tracking-wider transition-all shadow-lg shadow-purple-900/40"
                 >
-                  {saving ? 'Saving...' : 'Save Promoter'}
+                  {saving ? 'Saving...' : 'Save Organizer'}
                 </button>
               </div>
             </form>

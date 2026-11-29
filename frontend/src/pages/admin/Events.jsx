@@ -138,7 +138,7 @@ function AdminEvents() {
     return (
       <div className="flex flex-col items-center justify-center h-80 space-y-4">
         <div className="w-8 h-8 border-3 border-purple-500/20 border-t-purple-500 rounded-full animate-spin"></div>
-        <p className="font-mono text-xs text-zinc-500 tracking-widest uppercase">Connecting to Stage Inventory...</p>
+        <p className="font-mono text-xs text-zinc-500 tracking-widest uppercase">Loading events...</p>
       </div>
     );
   }
@@ -150,13 +150,13 @@ function AdminEvents() {
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-950/50 border border-purple-500/30 text-purple-300 text-[10px] font-mono font-bold tracking-widest uppercase mb-2">
             <Calendar className="w-3 h-3 text-purple-400" />
-            <span>// STAGE &amp; TICKET CATALOG</span>
+            <span>EVENTS &amp; TICKETS</span>
           </div>
           <h1 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
-            Events Management
+            Events
           </h1>
           <p className="text-zinc-400 text-xs sm:text-sm mt-1">
-            Publish, edit dates, and control live status of platform events
+            View, edit, and manage all events on the platform
           </p>
         </div>
 
@@ -174,7 +174,7 @@ function AdminEvents() {
         <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
         <input
           type="text"
-          placeholder="Search events by headline or venue..."
+          placeholder="Search events by title or venue..."
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
           className="w-full pl-11 pr-4 py-3.5 bg-zinc-950/80 backdrop-blur-xl border border-zinc-800 rounded-2xl text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-purple-500 font-medium"
@@ -185,7 +185,7 @@ function AdminEvents() {
       <div className="bg-zinc-950/80 backdrop-blur-xl border border-zinc-800/90 rounded-3xl p-6 sm:p-8 shadow-2xl">
         <div className="flex items-center justify-between mb-6 pb-3 border-b border-zinc-800/80">
           <h2 className="text-base font-bold text-white font-mono uppercase tracking-wider">
-            All Listed Stages ({filteredEvents.length})
+            All Events ({filteredEvents.length})
           </h2>
         </div>
 
@@ -213,7 +213,7 @@ function AdminEvents() {
                     </p>
                     <div className="flex items-center gap-3 mt-3">
                       <span className="text-xs font-mono text-zinc-300 bg-zinc-900/80 px-2.5 py-1 rounded-xl border border-zinc-800">
-                        Door: <strong className="text-white">₦{((event.price || 0) / 100).toLocaleString()}</strong>
+                        Price: <strong className="text-white">₦{((event.price || 0) / 100).toLocaleString()}</strong>
                       </span>
                       <span className="text-xs font-mono text-zinc-300 bg-zinc-900/80 px-2.5 py-1 rounded-xl border border-zinc-800">
                         Capacity: <strong className="text-zinc-300">{event.capacity || 100}</strong>
@@ -238,7 +238,7 @@ function AdminEvents() {
                   <button
                     onClick={() => openEditModal(event)}
                     className="p-2.5 text-zinc-400 hover:text-white hover:bg-zinc-800/80 rounded-xl transition-colors border border-zinc-800"
-                    title="Edit stage"
+                    title="Edit event"
                   >
                     <Edit2 className="w-4 h-4" />
                   </button>
@@ -246,7 +246,7 @@ function AdminEvents() {
                   <button
                     onClick={() => handleDeleteEvent(event.id)}
                     className="p-2.5 text-zinc-400 hover:text-rose-400 hover:bg-rose-500/10 rounded-xl transition-colors border border-zinc-800 hover:border-rose-500/30"
-                    title="Delete stage"
+                    title="Delete event"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -256,7 +256,7 @@ function AdminEvents() {
           ) : (
             <div className="text-center py-16">
               <Calendar className="w-12 h-12 mx-auto text-zinc-600 mb-3" />
-              <p className="text-zinc-500 font-mono text-xs">No events matching query</p>
+              <p className="text-zinc-500 font-mono text-xs">No events found</p>
             </div>
           )}
         </div>
@@ -282,9 +282,9 @@ function AdminEvents() {
             <div className="flex items-center justify-between border-b border-zinc-800/80 pb-4">
               <div>
                 <h2 className="text-xl font-bold text-white">
-                  {editingEvent ? 'Modify Event Stage' : 'Configure New Event'}
+                  {editingEvent ? 'Edit Event' : 'Add New Event'}
                 </h2>
-                <p className="text-xs text-zinc-500 font-mono mt-0.5">// STAGE PRODUCTION CONFIG</p>
+                <p className="text-xs text-zinc-500 font-mono mt-0.5">EVENT DETAILS</p>
               </div>
               <button 
                 onClick={() => setModalOpen(false)} 
@@ -297,7 +297,7 @@ function AdminEvents() {
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
                 <label className="block text-xs font-bold font-mono text-zinc-300 uppercase tracking-wider mb-1.5">
-                  Event Headline / Title
+                  Event Title
                 </label>
                 <input
                   type="text"
@@ -311,7 +311,7 @@ function AdminEvents() {
 
               <div>
                 <label className="block text-xs font-bold font-mono text-zinc-300 uppercase tracking-wider mb-1.5">
-                  Venue / Location
+                  Venue
                 </label>
                 <input
                   type="text"
@@ -326,7 +326,7 @@ function AdminEvents() {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-bold font-mono text-zinc-300 uppercase tracking-wider mb-1.5">
-                    Starting Pass (₦)
+                    Ticket Price (₦)
                   </label>
                   <input
                     type="number"
@@ -338,7 +338,7 @@ function AdminEvents() {
                 </div>
                 <div>
                   <label className="block text-xs font-bold font-mono text-zinc-300 uppercase tracking-wider mb-1.5">
-                    Hall Capacity
+                    Capacity
                   </label>
                   <input
                     type="number"
@@ -352,7 +352,7 @@ function AdminEvents() {
 
               <div>
                 <label className="block text-xs font-bold font-mono text-zinc-300 uppercase tracking-wider mb-1.5">
-                  Doors Open Date &amp; Time
+                  Start Date &amp; Time
                 </label>
                 <input
                   type="datetime-local"
@@ -372,7 +372,7 @@ function AdminEvents() {
                   className="w-4 h-4 rounded border-zinc-700 bg-black text-purple-600 focus:ring-purple-500"
                 />
                 <label htmlFor="is_published" className="text-xs font-bold font-mono uppercase text-zinc-300">
-                  Publish to Public Discovery Feed immediately
+                  Publish event immediately
                 </label>
               </div>
 
@@ -388,7 +388,7 @@ function AdminEvents() {
                   type="submit"
                   className="px-6 py-3 bg-[#7c3aed] hover:bg-[#6d28d9] text-white rounded-2xl text-xs font-bold uppercase tracking-wider transition-all shadow-lg shadow-purple-900/40"
                 >
-                  Save Stage
+                  Save Event
                 </button>
               </div>
             </form>

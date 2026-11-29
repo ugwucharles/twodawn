@@ -33,7 +33,7 @@ function AdminAnalytics() {
     return (
       <div className="flex flex-col items-center justify-center h-80 space-y-4">
         <div className="w-8 h-8 border-3 border-purple-500/20 border-t-purple-500 rounded-full animate-spin"></div>
-        <p className="font-mono text-xs text-zinc-500 tracking-widest uppercase">Calculating Conversion Telemetry...</p>
+        <p className="font-mono text-xs text-zinc-500 tracking-widest uppercase">Loading analytics...</p>
       </div>
     );
   }
@@ -54,8 +54,8 @@ function AdminAnalytics() {
   const successPct = totalAttempts > 0 ? Math.round((data.stats.orders_total / totalAttempts) * 100) : 0;
 
   const funnelItems = [
-    { name: 'Checkout Sessions Initiated', count: totalAttempts, percentage: 100, icon: ShoppingBag, color: 'from-blue-600 to-cyan-500' },
-    { name: 'Settled & Verified Payments', count: data.stats.orders_total || 0, percentage: successPct, icon: DollarSign, color: 'from-purple-600 to-emerald-500' },
+    { name: 'Checkouts Started', count: totalAttempts, percentage: 100, icon: ShoppingBag, color: 'from-blue-600 to-cyan-500' },
+    { name: 'Successful Payments', count: data.stats.orders_total || 0, percentage: successPct, icon: DollarSign, color: 'from-purple-600 to-emerald-500' },
   ];
 
   return (
@@ -65,13 +65,13 @@ function AdminAnalytics() {
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-950/50 border border-purple-500/30 text-purple-300 text-[10px] font-mono font-bold tracking-widest uppercase mb-2">
             <Activity className="w-3 h-3 text-purple-400" />
-            <span>// CONVERSION TELEMETRY</span>
+            <span>ANALYTICS</span>
           </div>
           <h1 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
-            Analytics &amp; Funnel Hub
+            Analytics
           </h1>
           <p className="text-zinc-400 text-xs sm:text-sm mt-1">
-            Conversion velocity, average order values, and stage performance metrics
+            Sales conversion rates, order values, and event performance
           </p>
         </div>
       </div>
@@ -83,9 +83,9 @@ function AdminAnalytics() {
             <TrendingUp className="w-6 h-6" />
           </div>
           <div>
-            <p className="text-xs font-mono font-bold uppercase tracking-wider text-zinc-400">Average Order Basket</p>
+            <p className="text-xs font-mono font-bold uppercase tracking-wider text-zinc-400">Average Order Value</p>
             <p className="text-2xl sm:text-3xl font-black text-white mt-1 font-mono tracking-tight">{formatCurrency(avgOrderValue)}</p>
-            <p className="text-[10px] font-mono text-zinc-500 mt-0.5">Calculated across verified tickets</p>
+            <p className="text-[10px] font-mono text-zinc-500 mt-0.5">Average amount spent per checkout</p>
           </div>
         </div>
 
@@ -94,9 +94,9 @@ function AdminAnalytics() {
             <ShoppingBag className="w-6 h-6" />
           </div>
           <div>
-            <p className="text-xs font-mono font-bold uppercase tracking-wider text-zinc-400">Passes Per Checkout</p>
+            <p className="text-xs font-mono font-bold uppercase tracking-wider text-zinc-400">Tickets Per Order</p>
             <p className="text-2xl sm:text-3xl font-black text-white mt-1 font-mono tracking-tight">{avgTicketsPerOrder}</p>
-            <p className="text-[10px] font-mono text-zinc-500 mt-0.5">Average ticket quantity per cart</p>
+            <p className="text-[10px] font-mono text-zinc-500 mt-0.5">Average number of tickets per purchase</p>
           </div>
         </div>
       </div>
@@ -105,8 +105,8 @@ function AdminAnalytics() {
       <div className="bg-zinc-950/80 backdrop-blur-xl border border-zinc-800/90 rounded-3xl p-6 sm:p-8 shadow-2xl">
         <div className="flex items-center justify-between mb-6 pb-3 border-b border-zinc-800/80">
           <div>
-            <h2 className="text-lg font-bold text-white tracking-tight">Customer Checkout Funnel</h2>
-            <p className="text-xs text-zinc-400 font-mono mt-0.5">// GATEWAY CONVERSION SUCCESS</p>
+            <h2 className="text-lg font-bold text-white tracking-tight">Checkout Funnel</h2>
+            <p className="text-xs text-zinc-400 font-mono mt-0.5">PAYMENT CONVERSION</p>
           </div>
           <span className="px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 text-xs font-mono font-bold">
             {successPct}% Conversion
@@ -140,8 +140,8 @@ function AdminAnalytics() {
       <div className="bg-zinc-950/80 backdrop-blur-xl border border-zinc-800/90 rounded-3xl p-6 sm:p-8 shadow-2xl overflow-hidden">
         <div className="flex items-center justify-between mb-6 pb-3 border-b border-zinc-800/80">
           <div>
-            <h2 className="text-lg font-bold text-white tracking-tight">Event Performance Telemetry</h2>
-            <p className="text-xs text-zinc-400 font-mono mt-0.5">// REVENUE BY STAGE &amp; PRODUCTION</p>
+            <h2 className="text-lg font-bold text-white tracking-tight">Event Performance</h2>
+            <p className="text-xs text-zinc-400 font-mono mt-0.5">SALES BY EVENT</p>
           </div>
         </div>
 
@@ -164,7 +164,7 @@ function AdminAnalytics() {
             ))
           ) : (
             <div className="text-center py-10 text-zinc-600 font-mono text-xs">
-              // NO PRODUCTION METRICS RECORDED
+              No event data recorded yet
             </div>
           )}
         </div>
@@ -174,10 +174,10 @@ function AdminAnalytics() {
             <thead>
               <tr className="border-b border-zinc-800/80 text-[10px] font-mono font-bold text-zinc-400 uppercase tracking-widest">
                 <th className="pb-4 pr-4">Event Title</th>
-                <th className="pb-4 px-4">Stage / Venue</th>
+                <th className="pb-4 px-4">Venue</th>
                 <th className="pb-4 px-4">Capacity</th>
-                <th className="pb-4 px-4">Tickets Issued</th>
-                <th className="pb-4 pl-4 text-right font-semibold text-white">Gross Volume</th>
+                <th className="pb-4 px-4">Tickets Sold</th>
+                <th className="pb-4 pl-4 text-right font-semibold text-white">Total Revenue</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-800/60">
@@ -198,7 +198,7 @@ function AdminAnalytics() {
               ) : (
                 <tr>
                   <td colSpan="5" className="text-center py-12 text-zinc-600 font-mono text-xs">
-                    // NO PRODUCTION METRICS RECORDED
+                    No event data recorded yet
                   </td>
                 </tr>
               )}
