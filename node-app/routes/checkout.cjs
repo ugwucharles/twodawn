@@ -539,6 +539,7 @@ function createCheckoutRouter() {
       safe.buyer_phone = p.slice(0, 4) + '****' + p.slice(-3);
     }
     delete safe.ip_address;
+    delete safe.created_ip;
     return safe;
   }
 
