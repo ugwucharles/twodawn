@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import api from '../../services/api';
-import { Calendar, Plus, Edit2, Trash2, Globe, EyeOff, Search, MapPin, Users, Ticket, X } from 'lucide-react';
+import { Plus, Edit2, Trash2, Globe, EyeOff, Search, X } from 'lucide-react';
 import TablePagination from '../../components/admin/TablePagination';
 
 function AdminEvents() {
@@ -146,13 +146,9 @@ function AdminEvents() {
   return (
     <div className="space-y-8">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-zinc-800/80">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-zinc-800">
         <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-950/50 border border-purple-500/30 text-purple-300 text-[10px] font-mono font-bold tracking-widest uppercase mb-2">
-            <Calendar className="w-3 h-3 text-purple-400" />
-            <span>EVENTS &amp; TICKETS</span>
-          </div>
-          <h1 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
             Events
           </h1>
           <p className="text-zinc-400 text-xs sm:text-sm mt-1">
@@ -162,7 +158,7 @@ function AdminEvents() {
 
         <button
           onClick={openCreateModal}
-          className="px-5 py-3 bg-[#7c3aed] hover:bg-[#6d28d9] text-white rounded-2xl font-bold uppercase tracking-wider text-xs transition-all shadow-lg shadow-purple-900/40 flex items-center justify-center gap-2 shrink-0"
+          className="px-4 py-2.5 bg-[#7c3aed] hover:bg-[#6d28d9] text-white rounded-xl font-bold uppercase tracking-wider text-xs transition-all shadow-md shadow-purple-900/40 flex items-center justify-center gap-2 shrink-0"
         >
           <Plus className="w-4 h-4" />
           <span>Add New Event</span>
@@ -177,48 +173,43 @@ function AdminEvents() {
           placeholder="Search events by title or venue..."
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
-          className="w-full pl-11 pr-4 py-3.5 bg-zinc-950/80 backdrop-blur-xl border border-zinc-800 rounded-2xl text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-purple-500 font-medium"
+          className="w-full pl-11 pr-4 py-3 bg-zinc-950/80 border border-zinc-800 rounded-xl text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-purple-500 font-medium"
         />
       </div>
 
       {/* Events Card Matrix */}
-      <div className="bg-zinc-950/80 backdrop-blur-xl border border-zinc-800/90 rounded-3xl p-6 sm:p-8 shadow-2xl">
-        <div className="flex items-center justify-between mb-6 pb-3 border-b border-zinc-800/80">
-          <h2 className="text-base font-bold text-white font-mono uppercase tracking-wider">
+      <div className="bg-zinc-950/80 border border-zinc-800/90 rounded-2xl p-5 sm:p-6 shadow-xl">
+        <div className="flex items-center justify-between mb-5 pb-3 border-b border-zinc-800/80">
+          <h2 className="text-sm font-bold text-white font-mono uppercase tracking-wider">
             All Events ({filteredEvents.length})
           </h2>
         </div>
 
-        <div className="space-y-4">
+        <div className="space-y-3">
           {paginatedEvents.length > 0 ? (
             paginatedEvents.map((event, index) => (
               <div 
                 key={event.id || index} 
-                className="flex flex-col md:flex-row md:items-center justify-between p-5 bg-black/60 border border-zinc-800/90 rounded-2xl gap-4 hover:border-purple-500/40 transition-all group"
+                className="flex flex-col md:flex-row md:items-center justify-between p-4 sm:p-5 bg-zinc-900/40 border border-zinc-800 rounded-xl gap-4 hover:border-purple-500/40 transition-all group"
               >
-                <div className="flex items-start gap-4">
-                  <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-purple-800 to-indigo-700 flex items-center justify-center font-bold text-white text-base shadow-md shadow-purple-950/50 shrink-0">
-                    <Calendar className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h3 className="text-base font-bold text-white group-hover:text-purple-300 transition-colors">
-                      {event.title}
-                    </h3>
-                    <p className="text-xs text-zinc-400 font-mono mt-1 flex items-center gap-2">
-                      <span className="text-purple-400">
-                        {event.starts_at ? new Date(event.starts_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'TBD'}
-                      </span>
-                      <span>•</span>
-                      <span>📍 {event.venue || 'No venue specified'}</span>
-                    </p>
-                    <div className="flex items-center gap-3 mt-3">
-                      <span className="text-xs font-mono text-zinc-300 bg-zinc-900/80 px-2.5 py-1 rounded-xl border border-zinc-800">
-                        Price: <strong className="text-white">₦{((event.price || 0) / 100).toLocaleString()}</strong>
-                      </span>
-                      <span className="text-xs font-mono text-zinc-300 bg-zinc-900/80 px-2.5 py-1 rounded-xl border border-zinc-800">
-                        Capacity: <strong className="text-zinc-300">{event.capacity || 100}</strong>
-                      </span>
-                    </div>
+                <div>
+                  <h3 className="text-base font-bold text-white group-hover:text-purple-300 transition-colors">
+                    {event.title}
+                  </h3>
+                  <p className="text-xs text-zinc-400 font-mono mt-1 flex items-center gap-2">
+                    <span className="text-purple-400 font-semibold">
+                      {event.starts_at ? new Date(event.starts_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'TBD'}
+                    </span>
+                    <span>•</span>
+                    <span>{event.venue || 'No venue specified'}</span>
+                  </p>
+                  <div className="flex items-center gap-3 mt-2.5">
+                    <span className="text-xs font-mono text-zinc-300 bg-zinc-900 px-2.5 py-1 rounded-lg border border-zinc-800">
+                      Price: <strong className="text-white">₦{((event.price || 0) / 100).toLocaleString()}</strong>
+                    </span>
+                    <span className="text-xs font-mono text-zinc-300 bg-zinc-900 px-2.5 py-1 rounded-lg border border-zinc-800">
+                      Capacity: <strong className="text-zinc-300">{event.capacity || 100}</strong>
+                    </span>
                   </div>
                 </div>
 

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import api from '../../services/api';
-import { BarChart3, TrendingUp, DollarSign, Ticket, ShoppingBag, Activity, ShieldCheck, Sparkles } from 'lucide-react';
+import { TrendingUp, DollarSign, ShoppingBag } from 'lucide-react';
 
 function AdminAnalytics() {
   const [data, setData] = useState(null);
@@ -61,13 +61,9 @@ function AdminAnalytics() {
   return (
     <div className="space-y-8">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-zinc-800/80">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-zinc-800">
         <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-950/50 border border-purple-500/30 text-purple-300 text-[10px] font-mono font-bold tracking-widest uppercase mb-2">
-            <Activity className="w-3 h-3 text-purple-400" />
-            <span>ANALYTICS</span>
-          </div>
-          <h1 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
             Analytics
           </h1>
           <p className="text-zinc-400 text-xs sm:text-sm mt-1">

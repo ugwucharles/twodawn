@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import api from '../../services/api';
-import { DollarSign, Search, Copy, Check, Filter, ArrowDownLeft, ShieldCheck, AlertCircle } from 'lucide-react';
+import { DollarSign, Search, Copy, Check, ArrowDownLeft, AlertCircle } from 'lucide-react';
 import TablePagination from '../../components/admin/TablePagination';
 
 function AdminTransactions() {
@@ -84,13 +84,9 @@ function AdminTransactions() {
   return (
     <div className="space-y-8">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-zinc-800/80">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-zinc-800">
         <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-950/50 border border-purple-500/30 text-purple-300 text-[10px] font-mono font-bold tracking-widest uppercase mb-2">
-            <DollarSign className="w-3 h-3 text-emerald-400" />
-            <span>TRANSACTIONS</span>
-          </div>
-          <h1 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
             Transactions
           </h1>
           <p className="text-zinc-400 text-xs sm:text-sm mt-1">
@@ -98,10 +94,7 @@ function AdminTransactions() {
           </p>
         </div>
 
-        <div className="bg-zinc-950/80 border border-zinc-800 rounded-2xl px-5 py-3 flex items-center gap-3 self-start sm:self-auto">
-          <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-400">
-            <ShieldCheck className="w-4 h-4" />
-          </div>
+        <div className="bg-zinc-950/80 border border-zinc-800 rounded-xl px-4 py-2.5 flex items-center gap-3 self-start sm:self-auto">
           <div>
             <p className="text-[10px] font-mono text-zinc-500 uppercase font-bold">Total Sales</p>
             <p className="text-base font-black text-emerald-400 font-mono">

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import api from '../../services/api';
-import { DollarSign, Landmark, Check, X, Calendar, Clock } from 'lucide-react';
+import { DollarSign, Landmark, Check, X, Calendar } from 'lucide-react';
 
 function AdminWithdrawals() {
   const [withdrawals, setWithdrawals] = useState([]);
@@ -52,13 +52,9 @@ function AdminWithdrawals() {
   return (
     <div className="space-y-6 sm:space-y-8">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-zinc-800/80">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-zinc-800">
         <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-950/50 border border-purple-500/30 text-purple-300 text-[10px] font-mono font-bold tracking-widest uppercase mb-2">
-            <Landmark className="w-3 h-3 text-purple-400" />
-            <span>PAYOUTS</span>
-          </div>
-          <h1 className="text-2xl sm:text-4xl font-extrabold text-white tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
             Withdrawals
           </h1>
           <p className="text-zinc-400 text-xs sm:text-sm mt-1">
@@ -66,10 +62,7 @@ function AdminWithdrawals() {
           </p>
         </div>
 
-        <div className="bg-zinc-950/80 border border-zinc-800 rounded-2xl px-5 py-3 flex items-center gap-3 self-start sm:self-auto">
-          <div className="p-2 rounded-xl bg-purple-500/10 text-purple-400">
-            <Clock className="w-4 h-4" />
-          </div>
+        <div className="bg-zinc-950/80 border border-zinc-800 rounded-xl px-4 py-2.5 flex items-center gap-3 self-start sm:self-auto">
           <div>
             <p className="text-[10px] font-mono text-zinc-500 uppercase font-bold">Pending Approval ({pendingCount})</p>
             <p className="text-base font-black text-white font-mono">

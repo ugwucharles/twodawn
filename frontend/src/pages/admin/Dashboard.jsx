@@ -8,11 +8,8 @@ import {
   Database, 
   AlertCircle, 
   Landmark, 
-  ArrowUpRight,
-  TrendingUp,
-  Calendar,
-  Layers,
-  Activity
+  TrendingUp, 
+  Calendar
 } from 'lucide-react';
 
 function CustomAreaChart({ labels = [], data = [], color = 'purple', type = 'number' }) {
@@ -189,80 +186,66 @@ function AdminDashboard() {
       subtitle: 'Total sales processed',
       value: formatCurrency(stats?.stats?.revenue_total || 0),
       icon: DollarSign,
-      glow: 'purple',
+      href: '/ucc/transactions',
+      feature: true,
     },
     {
       title: 'Platform Earnings',
       subtitle: 'Platform fees collected',
       value: formatCurrency(stats?.stats?.twodawn_earnings_total || 0),
       icon: Landmark,
-      glow: 'emerald',
+      href: '/ucc/transactions',
     },
     {
       title: 'Sales Today',
       subtitle: 'Last 24 hours',
       value: formatCurrency(stats?.stats?.revenue_today || 0),
       icon: TrendingUp,
-      glow: 'blue',
+      href: '/ucc/transactions',
     },
     {
       title: 'Earnings Today',
       subtitle: 'Platform fees today',
       value: formatCurrency(stats?.stats?.twodawn_earnings_today || 0),
       icon: Landmark,
-      glow: 'cyan',
+      href: '/ucc/transactions',
     },
     {
       title: 'Total Tickets Sold',
       subtitle: 'All tickets issued',
       value: (stats?.stats?.tickets_total || 0).toLocaleString(),
       icon: Ticket,
-      glow: 'orange',
+      href: '/ucc/events',
     },
     {
       title: 'Tickets Sold Today',
       subtitle: 'Tickets in last 24h',
       value: (stats?.stats?.tickets_today || 0).toLocaleString(),
       icon: Ticket,
-      glow: 'pink',
+      href: '/ucc/events',
     },
     {
       title: 'Active Organizers',
       subtitle: 'Registered organizers',
       value: (stats?.stats?.organizers_total || 0).toLocaleString(),
       icon: Users,
-      glow: 'violet',
+      href: '/ucc/organizers',
     },
     {
       title: 'Failed Payments',
       subtitle: 'Unsuccessful checkouts',
       value: (stats?.stats?.payments_failed || 0).toLocaleString(),
       icon: AlertCircle,
-      glow: 'rose',
+      href: '/ucc/transactions',
     },
   ];
 
-  const glowStyles = {
-    purple: 'hover:border-purple-500/50 hover:shadow-purple-950/40 text-purple-400 bg-purple-500/10',
-    emerald: 'hover:border-emerald-500/50 hover:shadow-emerald-950/40 text-emerald-400 bg-emerald-500/10',
-    blue: 'hover:border-blue-500/50 hover:shadow-blue-950/40 text-blue-400 bg-blue-500/10',
-    cyan: 'hover:border-cyan-500/50 hover:shadow-cyan-950/40 text-cyan-400 bg-cyan-500/10',
-    orange: 'hover:border-orange-500/50 hover:shadow-orange-950/40 text-orange-400 bg-orange-500/10',
-    pink: 'hover:border-pink-500/50 hover:shadow-pink-950/40 text-pink-400 bg-pink-500/10',
-    violet: 'hover:border-violet-500/50 hover:shadow-violet-950/40 text-violet-400 bg-violet-500/10',
-    rose: 'hover:border-rose-500/50 hover:shadow-rose-950/40 text-rose-400 bg-rose-500/10',
-  };
-
   return (
     <div className="space-y-8">
-      {/* Top Banner Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-zinc-800/80">
+      {/* Top Header (matches JMB clean header layout) */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-zinc-800">
         <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-950/50 border border-purple-500/30 text-purple-300 text-[10px] font-mono font-bold tracking-widest uppercase mb-2">
-            <Activity className="w-3 h-3 text-emerald-400" />
-            <span>LIVE OVERVIEW</span>
-          </div>
-          <h1 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
             Dashboard
           </h1>
           <p className="text-zinc-400 text-xs sm:text-sm mt-1">
@@ -273,40 +256,50 @@ function AdminDashboard() {
         <div className="flex items-center gap-2">
           <Link
             to="/ucc/transactions"
-            className="px-4 py-2.5 rounded-2xl bg-[#7c3aed] hover:bg-[#6d28d9] text-white font-bold text-xs uppercase tracking-wider transition-all shadow-lg shadow-purple-900/40 flex items-center gap-1.5"
+            className="px-4 py-2.5 rounded-xl bg-[#7c3aed] hover:bg-[#6d28d9] text-white font-bold text-xs uppercase tracking-wider transition-all shadow-md shadow-purple-900/40"
           >
-            <span>View Transactions</span>
-            <ArrowUpRight className="w-3.5 h-3.5" />
+            View Transactions
           </Link>
         </div>
       </div>
 
-      {/* 8-Card KPI Matrix Grid */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
+      {/* JMB-Style KPI Stat Cards Grid */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {statCards.map((stat, index) => {
           const Icon = stat.icon;
           return (
-            <div
+            <Link
               key={index}
-              className={`bg-zinc-950/80 backdrop-blur-xl border border-zinc-800/90 rounded-2xl sm:rounded-3xl p-4 sm:p-6 transition-all duration-300 shadow-xl relative overflow-hidden group ${glowStyles[stat.glow]}`}
+              to={stat.href}
+              className={`group rounded-2xl border p-4 sm:p-5 flex flex-col justify-between gap-3 transition-all ${
+                stat.feature
+                  ? 'bg-purple-950/30 border-purple-500/40 text-white hover:border-purple-500/70 shadow-lg shadow-purple-950/40'
+                  : 'bg-zinc-950/80 border-zinc-800 text-white hover:border-zinc-700 shadow-xl'
+              }`}
             >
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex-1 min-w-0">
-                  <p className="text-[10px] sm:text-[11px] font-mono uppercase tracking-wider text-zinc-400 font-bold truncate">
-                    {stat.title}
-                  </p>
-                  <p className="text-lg sm:text-2xl lg:text-3xl font-black text-white mt-1.5 sm:mt-2 tracking-tight truncate">
-                    {stat.value}
-                  </p>
-                  <p className="text-[10px] text-zinc-500 mt-1 font-mono truncate">
-                    {stat.subtitle}
-                  </p>
-                </div>
-                <div className={`p-2 sm:p-3 rounded-xl sm:rounded-2xl border border-white/5 shrink-0 ${glowStyles[stat.glow]}`}>
-                  <Icon className="w-4 h-4 sm:w-5 sm:h-5" />
-                </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className={`text-[10px] sm:text-[11px] font-mono font-bold uppercase tracking-wider truncate ${
+                  stat.feature ? 'text-purple-300' : 'text-zinc-400'
+                }`}>
+                  {stat.title}
+                </span>
+                <span className={`w-8 h-8 sm:w-9 sm:h-9 rounded-xl grid place-items-center shrink-0 transition-transform group-hover:scale-105 ${
+                  stat.feature
+                    ? 'bg-[#7c3aed] text-white'
+                    : 'bg-zinc-900 border border-zinc-800 text-purple-400'
+                }`}>
+                  <Icon className="w-4 h-4" />
+                </span>
               </div>
-            </div>
+              <div>
+                <p className="text-lg sm:text-2xl lg:text-3xl font-black text-white font-mono tracking-tight truncate">
+                  {stat.value}
+                </p>
+                <p className="text-[10px] sm:text-[11px] text-zinc-500 mt-1 font-mono truncate">
+                  {stat.subtitle}
+                </p>
+              </div>
+            </Link>
           );
         })}
       </div>
@@ -425,10 +418,10 @@ function AdminDashboard() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <Link
             to="/ucc/organizers"
-            className="flex items-center space-x-3.5 p-4 bg-black/60 border border-zinc-800 hover:border-purple-500/40 rounded-2xl transition-all group"
+            className="flex items-center space-x-3.5 p-4 bg-zinc-900/60 border border-zinc-800 hover:border-purple-500/50 rounded-2xl transition-all group"
           >
-            <div className="p-2.5 rounded-xl bg-purple-500/10 text-purple-400 group-hover:scale-110 transition-transform">
-              <Users className="w-5 h-5" />
+            <div className="w-9 h-9 rounded-xl grid place-items-center bg-zinc-900 border border-zinc-800 text-purple-400 group-hover:scale-105 transition-transform">
+              <Users className="w-4 h-4" />
             </div>
             <div>
               <p className="text-xs font-bold text-white group-hover:text-purple-300 transition-colors">Organizers</p>
@@ -438,39 +431,39 @@ function AdminDashboard() {
 
           <Link
             to="/ucc/transactions"
-            className="flex items-center space-x-3.5 p-4 bg-black/60 border border-zinc-800 hover:border-purple-500/40 rounded-2xl transition-all group"
+            className="flex items-center space-x-3.5 p-4 bg-zinc-900/60 border border-zinc-800 hover:border-purple-500/50 rounded-2xl transition-all group"
           >
-            <div className="p-2.5 rounded-xl bg-emerald-500/10 text-emerald-400 group-hover:scale-110 transition-transform">
-              <DollarSign className="w-5 h-5" />
+            <div className="w-9 h-9 rounded-xl grid place-items-center bg-zinc-900 border border-zinc-800 text-purple-400 group-hover:scale-105 transition-transform">
+              <DollarSign className="w-4 h-4" />
             </div>
             <div>
-              <p className="text-xs font-bold text-white group-hover:text-emerald-300 transition-colors">Transactions</p>
+              <p className="text-xs font-bold text-white group-hover:text-purple-300 transition-colors">Transactions</p>
               <p className="text-[10px] text-zinc-500 font-mono">Payment records</p>
             </div>
           </Link>
 
           <Link
             to="/ucc/withdrawals"
-            className="flex items-center space-x-3.5 p-4 bg-black/60 border border-zinc-800 hover:border-purple-500/40 rounded-2xl transition-all group"
+            className="flex items-center space-x-3.5 p-4 bg-zinc-900/60 border border-zinc-800 hover:border-purple-500/50 rounded-2xl transition-all group"
           >
-            <div className="p-2.5 rounded-xl bg-blue-500/10 text-blue-400 group-hover:scale-110 transition-transform">
-              <Landmark className="w-5 h-5" />
+            <div className="w-9 h-9 rounded-xl grid place-items-center bg-zinc-900 border border-zinc-800 text-purple-400 group-hover:scale-105 transition-transform">
+              <Landmark className="w-4 h-4" />
             </div>
             <div>
-              <p className="text-xs font-bold text-white group-hover:text-blue-300 transition-colors">Withdrawals</p>
+              <p className="text-xs font-bold text-white group-hover:text-purple-300 transition-colors">Withdrawals</p>
               <p className="text-[10px] text-zinc-500 font-mono">Payout requests</p>
             </div>
           </Link>
 
           <Link
             to="/ucc/health"
-            className="flex items-center space-x-3.5 p-4 bg-black/60 border border-zinc-800 hover:border-purple-500/40 rounded-2xl transition-all group"
+            className="flex items-center space-x-3.5 p-4 bg-zinc-900/60 border border-zinc-800 hover:border-purple-500/50 rounded-2xl transition-all group"
           >
-            <div className="p-2.5 rounded-xl bg-orange-500/10 text-orange-400 group-hover:scale-110 transition-transform">
-              <Database className="w-5 h-5" />
+            <div className="w-9 h-9 rounded-xl grid place-items-center bg-zinc-900 border border-zinc-800 text-purple-400 group-hover:scale-105 transition-transform">
+              <Database className="w-4 h-4" />
             </div>
             <div>
-              <p className="text-xs font-bold text-white group-hover:text-orange-300 transition-colors">System Status</p>
+              <p className="text-xs font-bold text-white group-hover:text-purple-300 transition-colors">System Status</p>
               <p className="text-[10px] text-zinc-500 font-mono">Server &amp; database</p>
             </div>
           </Link>
