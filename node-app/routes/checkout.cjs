@@ -410,17 +410,25 @@ function createCheckoutRouter() {
       const signature = req.headers['x-paystack-signature'];
       const secret = process.env.PAYSTACK_SECRET_KEY;
 
-      if (secret && signature) {
-        const crypto = require('crypto');
-        const payloadToVerify = req.rawBody || Buffer.from(JSON.stringify(req.body || {}));
-        const expected = crypto
-          .createHmac('sha512', secret)
-          .update(payloadToVerify)
-          .digest('hex');
-        if (expected !== signature) {
-          console.warn('⚠️ Paystack webhook: invalid signature');
-          return res.status(400).json({ ok: false, error: 'Invalid signature' });
-        }
+      if (!signature) {
+        console.warn('⚠️ Paystack webhook: missing x-paystack-signature header');
+        return res.status(401).json({ ok: false, error: 'Missing x-paystack-signature header' });
+      }
+
+      if (!secret) {
+        console.error('⚠️ Paystack webhook: PAYSTACK_SECRET_KEY is not configured');
+        return res.status(500).json({ ok: false, error: 'Server configuration error' });
+      }
+
+      const crypto = require('crypto');
+      const payloadToVerify = req.rawBody || Buffer.from(JSON.stringify(req.body || {}));
+      const expected = crypto
+        .createHmac('sha512', secret)
+        .update(payloadToVerify)
+        .digest('hex');
+      if (expected !== signature) {
+        console.warn('⚠️ Paystack webhook: invalid signature');
+        return res.status(400).json({ ok: false, error: 'Invalid signature' });
       }
 
       const { event, data } = req.body || {};
@@ -497,8 +505,13 @@ function createCheckoutRouter() {
       const signature = req.headers['monnify-signature'];
       const rawBody = req.rawBody || Buffer.from(JSON.stringify(req.body || {}));
 
+      if (!signature) {
+        console.warn('⚠️ Monnify webhook: missing monnify-signature header');
+        return res.status(401).json({ ok: false, error: 'Missing monnify-signature header' });
+      }
+
       const { verifyMonnifyWebhookSignature } = require('../services/monnifyService.cjs');
-      if (signature && !verifyMonnifyWebhookSignature(rawBody, signature)) {
+      if (!verifyMonnifyWebhookSignature(rawBody, signature)) {
         console.warn('⚠️ Monnify webhook: invalid signature');
         return res.status(400).json({ ok: false, error: 'Invalid signature' });
       }
@@ -518,6 +531,17 @@ function createCheckoutRouter() {
     }
   });
 
+  function sanitizePublicOrder(order) {
+    if (!order) return order;
+    const safe = { ...order };
+    if (safe.buyer_phone && String(safe.buyer_phone).length > 4) {
+      const p = String(safe.buyer_phone);
+      safe.buyer_phone = p.slice(0, 4) + '****' + p.slice(-3);
+    }
+    delete safe.ip_address;
+    return safe;
+  }
+
   // GET /orders/:reference - order lookup
   router.get('/orders/:reference', async (req, res) => {
     try {
@@ -529,7 +553,7 @@ function createCheckoutRouter() {
         if (!order) {
           return res.status(404).json({ ok: false, message: 'Product order not found' });
         }
-        return res.json({ ok: true, order });
+        return res.json({ ok: true, order: sanitizePublicOrder(order) });
       }
 
       const order = await findOrderByReference(reference);
@@ -538,7 +562,7 @@ function createCheckoutRouter() {
         return res.status(404).json({ ok: false, message: 'Order not found' });
       }
 
-      return res.json({ ok: true, order });
+      return res.json({ ok: true, order: sanitizePublicOrder(order) });
     } catch (error) {
       console.error('Order lookup error:', error);
       return res.status(500).json({ ok: false, message: error.message || 'Failed to lookup order' });

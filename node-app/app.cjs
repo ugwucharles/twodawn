@@ -50,24 +50,29 @@ function createApp() {
 
   app.use((req, res, next) => {
     const origin = req.headers.origin;
-    const allowedOrigins = [
+    const allowedExact = [
       'https://twodawn.com.ng',
       'https://www.twodawn.com.ng',
+      'https://twodawn-staging.vercel.app',
       'https://twodawn-frontend-real.vercel.app',
       'https://twodawn-frontend.vercel.app',
       'http://localhost:5173',
       'http://localhost:3000'
     ];
     
-    if (origin && (allowedOrigins.includes(origin) || origin.endsWith('.vercel.app') || origin.includes('staging') || origin.includes('twodawn.com.ng'))) {
+    const isTwodawnVercel = origin && /^https:\/\/(twodawn|twodawn-[a-z0-9_-]+)\.vercel\.app$/i.test(origin);
+    const isTwodawnDomain = origin && /^https:\/\/(www\.)?twodawn\.com\.ng$/i.test(origin);
+    const isAllowed = origin && (allowedExact.includes(origin) || isTwodawnVercel || isTwodawnDomain);
+
+    if (isAllowed) {
       res.setHeader('Access-Control-Allow-Origin', origin);
+      res.setHeader('Access-Control-Allow-Credentials', 'true');
     } else if (!origin) {
       res.setHeader('Access-Control-Allow-Origin', '*');
     }
     
     res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-    res.setHeader('Access-Control-Allow-Credentials', 'true');
     
     if (req.method === 'OPTIONS') {
       return res.sendStatus(200);

@@ -1,6 +1,19 @@
 const express = require('express');
 const { attachSessionUser, requireAuthenticated, requireAdmin } = require('../services/sessionAuth.cjs');
 const { sendAuthResult, unauthenticatedResult, forbiddenResult } = require('../lib/authHttp.cjs');
+const { createRateLimiter } = require('../lib/rateLimiter.cjs');
+
+const authLimiter = createRateLimiter({
+  windowMs: 5 * 60 * 1000,
+  max: 15,
+  message: 'Too many authentication attempts. Please wait 5 minutes before trying again.'
+});
+
+const passwordResetLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 5,
+  message: 'Too many password reset requests. Please wait 15 minutes before trying again.'
+});
 const {
   authHealthResult,
   sessionResult,
@@ -61,14 +74,17 @@ function createAuthRouter() {
 
   router.post(
     '/admin/login',
+    authLimiter,
     asyncRoute(async (req, res) => sendAuthResult(req, res, await adminLoginResult(req)))
   );
   router.post(
     '/organizer/login',
+    authLimiter,
     asyncRoute(async (req, res) => sendAuthResult(req, res, await organizerLoginResult(req)))
   );
   router.post(
     '/organizer/register',
+    authLimiter,
     asyncRoute(async (req, res) => sendAuthResult(req, res, await organizerRegisterResult(req)))
   );
   router.post('/logout', (req, res) => sendAuthResult(req, res, logoutResult()));
@@ -95,10 +111,12 @@ function createAuthRouter() {
   );
   router.post(
     '/password/forgot',
+    passwordResetLimiter,
     asyncRoute(async (req, res) => sendAuthResult(req, res, await passwordForgotResult(req)))
   );
   router.post(
     '/password/reset',
+    passwordResetLimiter,
     asyncRoute(async (req, res) => sendAuthResult(req, res, await passwordResetResult(req)))
   );
 
@@ -174,12 +192,14 @@ function createPublicAuthRouter() {
   router.get('/xyz/login', proxyAuthPage);
   router.post(
     '/xyz/login',
+    authLimiter,
     asyncRoute(async (req, res) => sendAuthResult(req, res, await adminLoginResult(req)))
   );
 
   router.get('/organizer/login', proxyAuthPage);
   router.post(
     '/organizer/login',
+    authLimiter,
     asyncRoute(async (req, res) => {
       console.log('POST /organizer/login received by Node.js backend');
       console.log('Request body:', req.body);
@@ -197,11 +217,13 @@ function createPublicAuthRouter() {
   router.get('/organizer/register', proxyAuthPage);
   router.post(
     '/organizer/register',
+    authLimiter,
     asyncRoute(async (req, res) => sendAuthResult(req, res, await organizerRegisterResult(req)))
   );
 
   router.post(
     '/organizer/google-auth',
+    authLimiter,
     asyncRoute(async (req, res) => sendAuthResult(req, res, await organizerGoogleLoginResult(req)))
   );
 
@@ -397,12 +419,14 @@ function createPublicAuthRouter() {
   router.get('/forgot-password', proxyAuthPage);
   router.post(
     '/forgot-password',
+    passwordResetLimiter,
     asyncRoute(async (req, res) => sendAuthResult(req, res, await passwordForgotResult(req)))
   );
 
   router.get('/reset-password/:token', proxyAuthPage);
   router.post(
     '/reset-password',
+    passwordResetLimiter,
     asyncRoute(async (req, res) => sendAuthResult(req, res, await passwordResetResult(req)))
   );
 
