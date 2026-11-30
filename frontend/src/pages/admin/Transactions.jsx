@@ -1,7 +1,8 @@
 import { useState, useEffect, useMemo } from 'react';
 import api from '../../services/api';
-import { DollarSign, Search, Copy, Check, ArrowDownLeft, AlertCircle } from 'lucide-react';
+import { DollarSign, Search, Copy, Check, ArrowDownLeft, AlertCircle, Eye } from 'lucide-react';
 import TablePagination from '../../components/admin/TablePagination';
+import BookingDetailModal from '../../components/admin/BookingDetailModal';
 
 function AdminTransactions() {
   const [transactions, setTransactions] = useState([]);
@@ -9,6 +10,7 @@ function AdminTransactions() {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [copiedRef, setCopiedRef] = useState(null);
+  const [selectedOrderRef, setSelectedOrderRef] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
   const PAGE_SIZE = 10;
 
@@ -151,7 +153,8 @@ function AdminTransactions() {
               return (
                 <div 
                   key={txn.id || index} 
-                  className="flex flex-col sm:flex-row sm:items-center justify-between p-4 sm:p-5 bg-black/60 border border-zinc-800/90 rounded-2xl gap-3 hover:border-purple-500/40 transition-all group"
+                  onClick={() => setSelectedOrderRef(txn.paystack_reference || txn.id)}
+                  className="flex flex-col sm:flex-row sm:items-center justify-between p-4 sm:p-5 bg-black/60 border border-zinc-800/90 rounded-2xl gap-3 hover:border-purple-500/40 transition-all group cursor-pointer"
                 >
                   <div className="flex items-start gap-3.5">
                     <div className={`p-2.5 rounded-xl border mt-0.5 shrink-0 ${
@@ -164,11 +167,15 @@ function AdminTransactions() {
 
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="text-xs sm:text-sm font-bold font-mono text-white tracking-tight truncate">
+                        <span className="text-xs sm:text-sm font-bold font-mono text-white tracking-tight truncate group-hover:text-purple-300 transition-colors">
                           {txn.paystack_reference}
                         </span>
                         <button
-                          onClick={() => handleCopy(txn.paystack_reference)}
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleCopy(txn.paystack_reference);
+                          }}
                           className="p-1 text-zinc-500 hover:text-zinc-300 rounded transition"
                           title="Copy reference"
                         >
@@ -207,6 +214,18 @@ function AdminTransactions() {
                     }`}>
                       {isPaid ? 'paid' : 'failed'}
                     </span>
+
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedOrderRef(txn.paystack_reference || txn.id);
+                      }}
+                      className="hidden sm:inline-flex items-center justify-center p-2 rounded-xl bg-zinc-900/80 border border-zinc-800 text-zinc-400 group-hover:text-white group-hover:border-purple-500/40 transition"
+                      title="View details"
+                    >
+                      <Eye className="w-4 h-4" />
+                    </button>
                   </div>
                 </div>
               );
@@ -232,6 +251,14 @@ function AdminTransactions() {
           </div>
         )}
       </div>
+
+      {selectedOrderRef && (
+        <BookingDetailModal
+          orderId={selectedOrderRef}
+          onClose={() => setSelectedOrderRef(null)}
+          onUpdated={fetchTransactions}
+        />
+      )}
     </div>
   );
 }

@@ -158,19 +158,50 @@ async function getOrdersList(page = {}) {
   return rows;
 }
 
-async function getOrderById(orderId) {
-  const id = asPositiveInt(orderId);
-  if (!id) return null;
+async function getOrderById(orderIdentifier) {
+  if (!orderIdentifier) return null;
 
-  const rows = await query(`
-    SELECT o.*, e.title as event_title
-    FROM orders o
-    LEFT JOIN events e ON o.event_id = e.id
-    WHERE o.id = ?
-    LIMIT 1
-  `, [id]);
+  const id = asPositiveInt(orderIdentifier);
+  let rows;
+  if (id) {
+    rows = await query(`
+      SELECT o.*, e.title as event_title, e.venue as event_venue, e.starts_at as event_starts_at,
+             u.name as organizer_name, u.email as organizer_email
+      FROM orders o
+      LEFT JOIN events e ON o.event_id = e.id
+      LEFT JOIN users u ON e.user_id = u.id
+      WHERE o.id = ? OR o.paystack_reference = ?
+      LIMIT 1
+    `, [id, String(orderIdentifier)]);
+  } else {
+    rows = await query(`
+      SELECT o.*, e.title as event_title, e.venue as event_venue, e.starts_at as event_starts_at,
+             u.name as organizer_name, u.email as organizer_email
+      FROM orders o
+      LEFT JOIN events e ON o.event_id = e.id
+      LEFT JOIN users u ON e.user_id = u.id
+      WHERE o.paystack_reference = ?
+      LIMIT 1
+    `, [String(orderIdentifier)]);
+  }
 
-  return rows[0] || null;
+  const order = rows[0] || null;
+  if (!order) return null;
+
+  const rawStatus = String(order.status || '').toLowerCase();
+  const createdMs = order.created_at ? new Date(order.created_at).getTime() : 0;
+  const nowMs = Date.now();
+  const isAbandoned = rawStatus === 'pending' && createdMs > 0 && (nowMs - createdMs > 15 * 60 * 1000);
+
+  order.display_status = rawStatus;
+  if (isAbandoned) {
+    order.display_status = 'failed';
+    order.failure_reason = 'Payment abandoned — checkout window expired';
+  } else if (rawStatus === 'failed') {
+    order.failure_reason = 'Payment declined or verification failed';
+  }
+
+  return order;
 }
 
 async function getHostTokens(eventId) {

@@ -11,7 +11,9 @@ import {
   Database,
   Search,
   ChevronDown,
-  Plus
+  Plus,
+  Mail,
+  Tag
 } from 'lucide-react';
 
 const ADMIN_NAV_TREE = [
@@ -29,6 +31,7 @@ const ADMIN_NAV_TREE = [
     icon: Calendar,
     children: [
       { name: 'All Events', path: '/ucc/events' },
+      { name: 'Categories & Tags', path: '/ucc/categories' },
       { name: 'Add Event', path: '/organizer/events/create' },
     ],
   },
@@ -38,6 +41,7 @@ const ADMIN_NAV_TREE = [
     name: 'Orders & Payments',
     icon: DollarSign,
     children: [
+      { name: 'Customers & Attendees', path: '/ucc/customers' },
       { name: 'Transactions', path: '/ucc/transactions' },
       { name: 'Withdrawals', path: '/ucc/withdrawals' },
     ],
@@ -51,6 +55,13 @@ const ADMIN_NAV_TREE = [
       { name: 'All Organizers', path: '/ucc/organizers' },
       { name: 'Add Organizer', path: '/organizer/register' },
     ],
+  },
+  {
+    type: 'link',
+    id: 'mail',
+    name: 'Mail Broadcast',
+    path: '/ucc/mail',
+    icon: Mail,
   },
   {
     type: 'link',

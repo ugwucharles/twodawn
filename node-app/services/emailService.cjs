@@ -316,10 +316,67 @@ async function sendPasswordResetEmail({ to, resetUrl, ttlMinutes = 60 }) {
   });
 }
 
+async function sendBroadcastEmail({
+  to,
+  subject,
+  heading,
+  body,
+  ctaLabel,
+  ctaUrl,
+  includeGreeting = true,
+  recipientName = ''
+}) {
+  const safeHeading = escapeHtml(heading || subject || 'Update from 2DAWN');
+  const safeGreeting = includeGreeting 
+    ? (recipientName ? `Hi ${escapeHtml(recipientName)},` : 'Hello,')
+    : '';
+  
+  // Format body with paragraph breaks
+  const paragraphs = String(body || '')
+    .split(/\n\n+/)
+    .map(p => `<p style="margin:0 0 16px;color:#d4d4d8;font-size:15px;line-height:1.6">${escapeHtml(p).replace(/\n/g, '<br/>')}</p>`)
+    .join('');
+
+  const ctaButtonHtml = ctaLabel && ctaUrl ? `
+    <div style="margin:28px 0;text-align:center">
+      <a href="${escapeHtml(ctaUrl)}" target="_blank" style="display:inline-block;background:#7c3aed;color:#ffffff;text-decoration:none;font-weight:700;font-size:14px;padding:12px 28px;border-radius:12px;letter-spacing:0.02em">
+        ${escapeHtml(ctaLabel)}
+      </a>
+    </div>
+  ` : '';
+
+  const html = `
+    <div style="background-color:#09090b;padding:32px 16px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#ffffff;min-height:100%">
+      <div style="max-width:580px;margin:0 auto;background:#18181b;border:1px solid #27272a;border-radius:20px;overflow:hidden;box-shadow:0 10px 25px -5px rgba(0,0,0,0.5)">
+        <div style="background:linear-gradient(135deg,#7c3aed 0%,#4c1d95 100%);padding:24px 28px;border-bottom:1px solid #3f3f46">
+          <div style="font-size:11px;font-family:monospace;letter-spacing:2px;text-transform:uppercase;color:#ddd6fe;font-weight:700;margin-bottom:6px">2DAWN Announcement</div>
+          <h1 style="margin:0;font-size:22px;font-weight:800;color:#ffffff;line-height:1.3">${safeHeading}</h1>
+        </div>
+        <div style="padding:28px 28px 20px 28px">
+          ${safeGreeting ? `<p style="margin:0 0 16px;font-weight:600;color:#f4f4f5;font-size:15px">${safeGreeting}</p>` : ''}
+          ${paragraphs}
+          ${ctaButtonHtml}
+        </div>
+        <div style="background:#09090b;padding:18px 28px;border-top:1px solid #27272a;text-align:center">
+          <p style="margin:0;color:#71717a;font-size:12px;font-family:monospace">Sent by 2DAWN Super Admin • <a href="https://twodawn.com.ng" style="color:#a78bfa;text-decoration:none">twodawn.com.ng</a></p>
+        </div>
+      </div>
+    </div>
+  `;
+
+  return sendMailViaDriver({
+    to,
+    subject: subject || 'Notice from 2DAWN',
+    html,
+  });
+}
+
 module.exports = {
   sendTicketEmail,
   queueTicketEmail,
   processQueue,
   sendOwnerAlert,
   sendPasswordResetEmail,
+  sendBroadcastEmail,
+  sendMailViaDriver,
 };

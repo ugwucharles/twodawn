@@ -18,6 +18,9 @@ import AdminWithdrawals from './pages/admin/Withdrawals'
 import AdminAnalytics from './pages/admin/Analytics'
 import AdminActivity from './pages/admin/Activity'
 import AdminHealth from './pages/admin/Health'
+import AdminCustomers from './pages/admin/Customers'
+import AdminMailBroadcast from './pages/admin/MailBroadcast'
+import AdminCategories from './pages/admin/Categories'
 import AdminLogin from './pages/admin/Login'
 import AdminLayout from './components/admin/AdminLayout'
 import OrganizerDashboard from './pages/organizer/Dashboard'
@@ -101,9 +104,13 @@ function App() {
           <Route index element={<Navigate to="/ucc/dashboard" replace />} />
           <Route path="dashboard" element={<AdminDashboard />} />
           <Route path="events" element={<AdminEvents />} />
+          <Route path="categories" element={<AdminCategories />} />
+          <Route path="tags" element={<AdminCategories />} />
           <Route path="organizers" element={<AdminOrganizers />} />
+          <Route path="customers" element={<AdminCustomers />} />
           <Route path="transactions" element={<AdminTransactions />} />
           <Route path="withdrawals" element={<AdminWithdrawals />} />
+          <Route path="mail" element={<AdminMailBroadcast />} />
           <Route path="analytics" element={<AdminAnalytics />} />
           <Route path="activity" element={<AdminActivity />} />
           <Route path="health" element={<AdminHealth />} />

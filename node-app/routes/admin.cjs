@@ -22,10 +22,11 @@ const {
 const { proxyRequest } = require('../services/proxyRequest.cjs');
 const { isJsonRequest } = require('../lib/authHttp.cjs');
 const { attachSessionUser, requireAdmin } = require('../services/sessionAuth.cjs');
-const { sendTicketEmail } = require('../services/emailService.cjs');
+const { sendTicketEmail, sendBroadcastEmail } = require('../services/emailService.cjs');
 const { findOrderByReference } = require('../models/orderModel.cjs');
 const { findEventById } = require('../models/eventModel.cjs');
 const { query } = require('../db/client.cjs');
+const { ensureCategoriesSchema } = require('../db/ensureCategoriesSchema.cjs');
 
 function createAdminRouter() {
   const router = express.Router();
@@ -100,10 +101,10 @@ function createAdminRouter() {
     }
   });
 
-  // GET /admin/orders/:id - order details
+  // GET /admin/orders/:id - order details (supports integer ID or Paystack reference)
   router.get('/orders/:id', async (req, res) => {
     try {
-      const orderId = parseInt(req.params.id, 10);
+      const orderId = req.params.id;
       const order = await getOrderDetails(orderId);
       
       if (!order) {
@@ -729,6 +730,631 @@ function getBankCodeFromName(bankName) {
     } catch (error) {
       console.error('Resend all emails error:', error);
       return res.status(500).json({ ok: false, error: error.message });
+    }
+  });
+
+  // ==========================================
+  // CUSTOMER / ATTENDEE DIRECTORY
+  // ==========================================
+
+  // GET /ucc/customers - list customers / attendees
+  router.get('/customers', async (req, res) => {
+    try {
+      const { role = 'all', search = '', page = 1, pageSize = 20 } = req.query;
+      const pageNum = Math.max(1, parseInt(page, 10) || 1);
+      const limitNum = Math.max(1, parseInt(pageSize, 10) || 20);
+      const offset = (pageNum - 1) * limitNum;
+      const searchTrimmed = String(search || '').trim().toLowerCase();
+
+      // Fetch all registered users with their order aggregates
+      const userRows = await query(`
+        SELECT 
+          u.id,
+          u.name,
+          u.email,
+          u.username,
+          u.phone,
+          u.is_organizer,
+          COALESCE(u.role, CASE WHEN u.is_organizer = 1 THEN 'ORGANIZER' ELSE 'CUSTOMER' END) as role,
+          u.created_at,
+          COUNT(DISTINCT o.id) as orders_count,
+          COALESCE(SUM(CASE WHEN o.status IN ('paid', 'used') THEN o.quantity ELSE 0 END), 0) as tickets_count,
+          COALESCE(SUM(CASE WHEN o.status IN ('paid', 'used') THEN o.amount ELSE 0 END), 0) as total_spent,
+          MAX(o.created_at) as last_order_date
+        FROM users u
+        LEFT JOIN orders o ON LOWER(o.buyer_email) = LOWER(u.email)
+        GROUP BY u.id
+        ORDER BY u.created_at DESC
+      `);
+
+      // Also fetch guest attendees who bought tickets but don't have a registered account in users
+      const guestRows = await query(`
+        SELECT 
+          NULL as id,
+          MAX(buyer_name) as name,
+          LOWER(buyer_email) as email,
+          NULL as username,
+          MAX(buyer_phone) as phone,
+          0 as is_organizer,
+          'CUSTOMER' as role,
+          MIN(created_at) as created_at,
+          COUNT(id) as orders_count,
+          COALESCE(SUM(CASE WHEN status IN ('paid', 'used') THEN quantity ELSE 0 END), 0) as tickets_count,
+          COALESCE(SUM(CASE WHEN status IN ('paid', 'used') THEN amount ELSE 0 END), 0) as total_spent,
+          MAX(created_at) as last_order_date
+        FROM orders
+        WHERE buyer_email IS NOT NULL 
+          AND buyer_email != ''
+          AND LOWER(buyer_email) NOT IN (SELECT LOWER(email) FROM users WHERE email IS NOT NULL)
+        GROUP BY LOWER(buyer_email)
+      `);
+
+      const allList = [...userRows, ...guestRows];
+
+      // Calculate role counts
+      let countAll = allList.length;
+      let countCustomers = 0;
+      let countOrganizers = 0;
+      let countAdmins = 0;
+
+      for (const item of allList) {
+        const r = (item.role || '').toUpperCase();
+        if (r === 'ADMIN' || r === 'SUPER_ADMIN') {
+          countAdmins++;
+        } else if (item.is_organizer || r === 'ORGANIZER') {
+          countOrganizers++;
+        } else {
+          countCustomers++;
+        }
+      }
+
+      // Filter by role
+      let filtered = allList;
+      const roleFilter = role.toUpperCase();
+      if (roleFilter === 'CUSTOMER') {
+        filtered = filtered.filter(u => !u.is_organizer && (u.role || '').toUpperCase() !== 'ADMIN' && (u.role || '').toUpperCase() !== 'SUPER_ADMIN');
+      } else if (roleFilter === 'ORGANIZER') {
+        filtered = filtered.filter(u => u.is_organizer || (u.role || '').toUpperCase() === 'ORGANIZER');
+      } else if (roleFilter === 'ADMIN') {
+        filtered = filtered.filter(u => (u.role || '').toUpperCase() === 'ADMIN' || (u.role || '').toUpperCase() === 'SUPER_ADMIN');
+      }
+
+      // Filter by search
+      if (searchTrimmed) {
+        filtered = filtered.filter(u => 
+          (u.name && u.name.toLowerCase().includes(searchTrimmed)) ||
+          (u.email && u.email.toLowerCase().includes(searchTrimmed)) ||
+          (u.phone && u.phone.toLowerCase().includes(searchTrimmed)) ||
+          (u.username && u.username.toLowerCase().includes(searchTrimmed))
+        );
+      }
+
+      // Paginate
+      const total = filtered.length;
+      const totalPages = Math.max(1, Math.ceil(total / limitNum));
+      const paginated = filtered.slice(offset, offset + limitNum);
+
+      return res.json({
+        ok: true,
+        customers: paginated,
+        counts: {
+          all: countAll,
+          customers: countCustomers,
+          organizers: countOrganizers,
+          admins: countAdmins,
+        },
+        meta: {
+          page: pageNum,
+          pageSize: limitNum,
+          total,
+          totalPages,
+        }
+      });
+    } catch (error) {
+      console.error('Get customers error:', error);
+      return res.status(500).json({ ok: false, error: 'Failed to fetch customers' });
+    }
+  });
+
+  // GET /ucc/customers/:email - customer profile and booking history
+  router.get('/customers/:email', async (req, res) => {
+    try {
+      const email = decodeURIComponent(req.params.email || '').trim().toLowerCase();
+      if (!email) {
+        return res.status(400).json({ ok: false, error: 'Email parameter required' });
+      }
+
+      // Find user if registered
+      const users = await query(`SELECT * FROM users WHERE LOWER(email) = ? LIMIT 1`, [email]);
+      const user = users[0] || null;
+
+      // Find all orders by this email
+      const orders = await query(`
+        SELECT 
+          o.id,
+          o.paystack_reference,
+          o.ticket_code,
+          o.ticket_type,
+          o.quantity,
+          o.amount,
+          o.status,
+          o.created_at,
+          e.id as event_id,
+          e.title as event_title,
+          e.starts_at as event_starts_at,
+          e.venue as event_venue
+        FROM orders o
+        LEFT JOIN events e ON o.event_id = e.id
+        WHERE LOWER(o.buyer_email) = ?
+        ORDER BY o.created_at DESC
+      `, [email]);
+
+      const totalSpent = orders
+        .filter(o => o.status === 'paid' || o.status === 'used')
+        .reduce((sum, o) => sum + (o.amount || 0), 0);
+
+      const totalTickets = orders
+        .filter(o => o.status === 'paid' || o.status === 'used')
+        .reduce((sum, o) => sum + (o.quantity || 0), 0);
+
+      const customerProfile = {
+        email,
+        name: user?.name || orders[0]?.buyer_name || 'Anonymous Customer',
+        phone: user?.phone || orders[0]?.buyer_phone || null,
+        username: user?.username || null,
+        role: user ? (user.is_organizer ? 'ORGANIZER' : 'CUSTOMER') : 'GUEST_BUYER',
+        is_registered: !!user,
+        registered_at: user?.created_at || null,
+        orders_count: orders.length,
+        tickets_count: totalTickets,
+        total_spent: totalSpent,
+        orders,
+      };
+
+      return res.json({ ok: true, customer: customerProfile });
+    } catch (error) {
+      console.error('Get customer details error:', error);
+      return res.status(500).json({ ok: false, error: 'Failed to fetch customer profile' });
+    }
+  });
+
+  // ==========================================
+  // MAIL BROADCAST SYSTEM
+  // ==========================================
+
+  // GET /ucc/mail/overview - recipient stats, event targets, and history
+  router.get('/mail/overview', async (req, res) => {
+    try {
+      // 1. Calculate recipient counts
+      const allEmails = await query(`
+        SELECT DISTINCT LOWER(email) as email FROM (
+          SELECT email FROM users WHERE email IS NOT NULL AND email != ''
+          UNION
+          SELECT buyer_email as email FROM orders WHERE buyer_email IS NOT NULL AND buyer_email != '' AND status IN ('paid', 'used')
+        )
+      `);
+
+      const organizerEmails = await query(`
+        SELECT DISTINCT LOWER(email) as email FROM users WHERE is_organizer = 1 AND email IS NOT NULL AND email != ''
+      `);
+
+      const customerEmails = await query(`
+        SELECT DISTINCT LOWER(buyer_email) as email FROM orders WHERE buyer_email IS NOT NULL AND buyer_email != '' AND status IN ('paid', 'used')
+      `);
+
+      // 2. Fetch active events for targeted event broadcast
+      const events = await query(`
+        SELECT 
+          e.id, 
+          e.title, 
+          e.starts_at, 
+          COUNT(DISTINCT o.id) as booking_count
+        FROM events e
+        LEFT JOIN orders o ON o.event_id = e.id AND o.status IN ('paid', 'used')
+        WHERE (e.deleted_at IS NULL OR e.deleted_at = '')
+        GROUP BY e.id
+        ORDER BY e.created_at DESC
+        LIMIT 40
+      `);
+
+      // 3. Fetch broadcast history from activity_logs
+      const historyRows = await query(`
+        SELECT * FROM activity_logs 
+        WHERE action = 'broadcast_email'
+        ORDER BY created_at DESC 
+        LIMIT 20
+      `);
+
+      const history = historyRows.map(row => {
+        let details = {};
+        try {
+          details = typeof row.details === 'string' ? JSON.parse(row.details) : (row.details || {});
+        } catch (_) {}
+        return {
+          id: row.id,
+          subject: details.subject || 'Announcement',
+          audienceType: details.audienceType || 'ALL',
+          audienceLabel: details.audienceLabel || 'All Users',
+          totalRecipients: details.totalRecipients || 0,
+          sentCount: details.sentCount || 0,
+          failedCount: details.failedCount || 0,
+          sentByEmail: details.sentByEmail || 'Super Admin',
+          createdAt: row.created_at,
+        };
+      });
+
+      return res.json({
+        ok: true,
+        counts: {
+          all: allEmails.length,
+          organizers: organizerEmails.length,
+          customers: customerEmails.length,
+        },
+        events: events.map(e => ({
+          id: String(e.id),
+          title: e.title,
+          startsAt: e.starts_at,
+          bookingCount: Number(e.booking_count || 0),
+        })),
+        history,
+      });
+    } catch (error) {
+      console.error('Mail overview error:', error);
+      return res.status(500).json({ ok: false, error: 'Failed to fetch mail overview' });
+    }
+  });
+
+  // POST /ucc/mail/broadcast - send email broadcast
+  router.post('/mail/broadcast', async (req, res) => {
+    try {
+      const {
+        audienceType = 'ALL',
+        eventId = null,
+        customEmails = '',
+        subject,
+        heading,
+        body,
+        ctaLabel,
+        ctaUrl,
+        includeGreeting = true,
+        isTest = false,
+        testEmail = null,
+      } = req.body;
+
+      if (!subject || !subject.trim()) {
+        return res.status(400).json({ ok: false, error: 'Subject is required' });
+      }
+      if (!body || !body.trim()) {
+        return res.status(400).json({ ok: false, error: 'Message body is required' });
+      }
+
+      // Handle test send
+      if (isTest) {
+        const targetTestEmail = (testEmail || req.user?.email || 'admin@twodawn.com.ng').trim();
+        const testRes = await sendBroadcastEmail({
+          to: targetTestEmail,
+          subject: `[TEST] ${subject.trim()}`,
+          heading: heading ? `[TEST] ${heading.trim()}` : `[TEST] ${subject.trim()}`,
+          body: body.trim(),
+          ctaLabel: ctaLabel ? ctaLabel.trim() : '',
+          ctaUrl: ctaUrl ? ctaUrl.trim() : '',
+          includeGreeting,
+          recipientName: 'Admin Tester',
+        });
+
+        return res.json({
+          ok: true,
+          message: `Test email dispatched to ${targetTestEmail}`,
+          result: testRes,
+        });
+      }
+
+      // Gather recipient list based on audienceType
+      let recipients = [];
+      let audienceLabel = 'All Users & Customers';
+
+      if (audienceType === 'CUSTOM') {
+        const tokens = String(customEmails || '')
+          .split(/[\r\n,;]+/)
+          .map(s => s.trim().toLowerCase())
+          .filter(s => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s));
+        recipients = Array.from(new Set(tokens)).map(email => ({ email, name: '' }));
+        audienceLabel = `Custom List (${recipients.length} recipients)`;
+      } else if (audienceType === 'EVENT') {
+        if (!eventId) {
+          return res.status(400).json({ ok: false, error: 'Event ID is required for event audience' });
+        }
+        const eventRows = await query(`SELECT title FROM events WHERE id = ? LIMIT 1`, [eventId]);
+        const eventTitle = eventRows[0]?.title || `Event #${eventId}`;
+        audienceLabel = `Attendees: ${eventTitle}`;
+
+        const rows = await query(`
+          SELECT DISTINCT LOWER(buyer_email) as email, buyer_name as name 
+          FROM orders 
+          WHERE event_id = ? AND buyer_email IS NOT NULL AND buyer_email != '' AND status IN ('paid', 'used')
+        `, [eventId]);
+        recipients = rows;
+      } else if (audienceType === 'ORGANIZERS') {
+        audienceLabel = 'All Organizers';
+        const rows = await query(`
+          SELECT DISTINCT LOWER(email) as email, name 
+          FROM users 
+          WHERE is_organizer = 1 AND email IS NOT NULL AND email != ''
+        `);
+        recipients = rows;
+      } else if (audienceType === 'CUSTOMERS') {
+        audienceLabel = 'All Ticket Buyers';
+        const rows = await query(`
+          SELECT DISTINCT LOWER(buyer_email) as email, buyer_name as name 
+          FROM orders 
+          WHERE buyer_email IS NOT NULL AND buyer_email != '' AND status IN ('paid', 'used')
+        `);
+        recipients = rows;
+      } else {
+        // ALL
+        audienceLabel = 'All Registered Users & Buyers';
+        const rows = await query(`
+          SELECT LOWER(email) as email, MAX(name) as name FROM (
+            SELECT email, name FROM users WHERE email IS NOT NULL AND email != ''
+            UNION
+            SELECT buyer_email as email, buyer_name as name FROM orders WHERE buyer_email IS NOT NULL AND buyer_email != '' AND status IN ('paid', 'used')
+          ) GROUP BY LOWER(email)
+        `);
+        recipients = rows;
+      }
+
+      if (!recipients.length) {
+        return res.status(400).json({ ok: false, error: 'No recipients found for this audience' });
+      }
+
+      let sentCount = 0;
+      let failedCount = 0;
+      const failedEmails = [];
+
+      for (const r of recipients) {
+        try {
+          const resMail = await sendBroadcastEmail({
+            to: r.email,
+            subject: subject.trim(),
+            heading: heading ? heading.trim() : subject.trim(),
+            body: body.trim(),
+            ctaLabel: ctaLabel ? ctaLabel.trim() : '',
+            ctaUrl: ctaUrl ? ctaUrl.trim() : '',
+            includeGreeting,
+            recipientName: r.name || '',
+          });
+
+          if (resMail && resMail.success !== false) {
+            sentCount++;
+          } else {
+            failedCount++;
+            failedEmails.push(r.email);
+          }
+        } catch (e) {
+          failedCount++;
+          failedEmails.push(r.email);
+        }
+      }
+
+      // Log broadcast to activity_logs
+      try {
+        const { logActivity } = require('../models/adminModel.cjs');
+        await logActivity(
+          'broadcast_email',
+          'mail',
+          Date.now(),
+          {
+            subject: subject.trim(),
+            audienceType,
+            audienceLabel,
+            totalRecipients: recipients.length,
+            sentCount,
+            failedCount,
+            sentByEmail: req.user?.email || 'Super Admin',
+          },
+          req.user?.id || null
+        );
+      } catch (logErr) {
+        console.error('Failed to log broadcast activity:', logErr);
+      }
+
+      return res.json({
+        ok: true,
+        message: `Broadcast complete: ${sentCount} sent, ${failedCount} failed`,
+        totalRecipients: recipients.length,
+        sentCount,
+        failedCount,
+        failedEmails: failedEmails.slice(0, 10),
+      });
+    } catch (error) {
+      console.error('Broadcast send error:', error);
+      return res.status(500).json({ ok: false, error: error.message || 'Failed to dispatch broadcast' });
+    }
+  });
+
+  // ==========================================
+  // EVENT CATEGORIES & TAG MANAGEMENT
+  // ==========================================
+
+  // GET /ucc/categories - breakdown of categories with live stats
+  router.get('/categories', async (req, res) => {
+    try {
+      await ensureCategoriesSchema();
+
+      // Fetch saved categories
+      const savedCategories = await query(`
+        SELECT * FROM categories ORDER BY is_standard DESC, name ASC
+      `);
+
+      // Compute live stats from events table
+      const eventStats = await query(`
+        SELECT 
+          category,
+          COUNT(id) as total_events,
+          SUM(CASE WHEN is_published = 1 THEN 1 ELSE 0 END) as published_events
+        FROM events
+        WHERE (deleted_at IS NULL OR deleted_at = '')
+        GROUP BY category
+      `);
+
+      const statsMap = new Map();
+      for (const s of eventStats) {
+        if (s.category) {
+          statsMap.set(String(s.category).toLowerCase().trim(), s);
+        }
+      }
+
+      const categories = savedCategories.map(cat => {
+        const match = statsMap.get(cat.name.toLowerCase().trim());
+        return {
+          id: cat.id,
+          name: cat.name,
+          slug: cat.slug,
+          isStandard: Boolean(cat.is_standard),
+          totalEvents: Number(match?.total_events || 0),
+          publishedEvents: Number(match?.published_events || 0),
+          createdAt: cat.created_at,
+        };
+      });
+
+      return res.json({ ok: true, categories });
+    } catch (error) {
+      console.error('Get categories error:', error);
+      return res.status(500).json({ ok: false, error: 'Failed to fetch categories' });
+    }
+  });
+
+  // POST /ucc/categories - add category
+  router.post('/categories', async (req, res) => {
+    try {
+      await ensureCategoriesSchema();
+      const { name } = req.body;
+      const trimmed = String(name || '').trim();
+      if (trimmed.length < 2) {
+        return res.status(400).json({ ok: false, error: 'Category name must be at least 2 characters' });
+      }
+
+      const slug = trimmed.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+      const result = await query(
+        `INSERT INTO categories (name, slug, is_standard) VALUES (?, ?, 0)`,
+        [trimmed, slug]
+      );
+
+      return res.json({
+        ok: true,
+        category: {
+          id: result.insertId,
+          name: trimmed,
+          slug,
+          isStandard: false,
+          totalEvents: 0,
+          publishedEvents: 0,
+        }
+      });
+    } catch (error) {
+      if (String(error.message || '').includes('UNIQUE')) {
+        return res.status(400).json({ ok: false, error: 'A category with this name already exists' });
+      }
+      console.error('Add category error:', error);
+      return res.status(500).json({ ok: false, error: 'Failed to add category' });
+    }
+  });
+
+  // DELETE /ucc/categories/:id - delete custom category
+  router.delete('/categories/:id', async (req, res) => {
+    try {
+      await ensureCategoriesSchema();
+      const catId = parseInt(req.params.id, 10);
+      if (!catId) {
+        return res.status(400).json({ ok: false, error: 'Invalid category ID' });
+      }
+
+      const rows = await query(`SELECT is_standard FROM categories WHERE id = ?`, [catId]);
+      if (!rows.length) {
+        return res.status(404).json({ ok: false, error: 'Category not found' });
+      }
+      if (rows[0].is_standard) {
+        return res.status(400).json({ ok: false, error: 'Standard system categories cannot be deleted' });
+      }
+
+      await query(`DELETE FROM categories WHERE id = ?`, [catId]);
+      return res.json({ ok: true, message: 'Category removed successfully' });
+    } catch (error) {
+      console.error('Delete category error:', error);
+      return res.status(500).json({ ok: false, error: 'Failed to delete category' });
+    }
+  });
+
+  // GET /ucc/tags - list tags / wristbands products
+  router.get('/tags', async (req, res) => {
+    try {
+      await ensureCategoriesSchema();
+      const tags = await query(`
+        SELECT * FROM tags ORDER BY id DESC
+      `);
+      return res.json({ ok: true, tags });
+    } catch (error) {
+      console.error('Get tags error:', error);
+      return res.status(500).json({ ok: false, error: 'Failed to fetch tags' });
+    }
+  });
+
+  // POST /ucc/tags - create tag product
+  router.post('/tags', async (req, res) => {
+    try {
+      await ensureCategoriesSchema();
+      const {
+        name,
+        badge = '',
+        badge_variant = 'neutral',
+        pack_label = 'Pack of 100 bands',
+        price_ngn = 0,
+        image_url = '',
+        description = '',
+      } = req.body;
+
+      if (!name || !name.trim()) {
+        return res.status(400).json({ ok: false, error: 'Tag/Wristband name is required' });
+      }
+
+      const result = await query(`
+        INSERT INTO tags (name, badge, badge_variant, pack_label, price_ngn, image_url, description, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'))
+      `, [name.trim(), badge.trim(), badge_variant, pack_label.trim(), Number(price_ngn) || 0, image_url, description.trim()]);
+
+      return res.json({
+        ok: true,
+        tag: {
+          id: result.insertId,
+          name: name.trim(),
+          badge: badge.trim(),
+          badge_variant,
+          pack_label: pack_label.trim(),
+          price_ngn: Number(price_ngn) || 0,
+          image_url,
+          description: description.trim(),
+        }
+      });
+    } catch (error) {
+      console.error('Create tag error:', error);
+      return res.status(500).json({ ok: false, error: 'Failed to create tag product' });
+    }
+  });
+
+  // DELETE /ucc/tags/:id - delete tag product
+  router.delete('/tags/:id', async (req, res) => {
+    try {
+      await ensureCategoriesSchema();
+      const tagId = parseInt(req.params.id, 10);
+      if (!tagId) {
+        return res.status(400).json({ ok: false, error: 'Invalid tag ID' });
+      }
+
+      await query(`DELETE FROM tags WHERE id = ?`, [tagId]);
+      return res.json({ ok: true, message: 'Tag product deleted' });
+    } catch (error) {
+      console.error('Delete tag error:', error);
+      return res.status(500).json({ ok: false, error: 'Failed to delete tag product' });
     }
   });
 
