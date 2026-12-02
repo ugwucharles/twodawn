@@ -324,12 +324,6 @@ function OrderConfirmation() {
               className="apple-card-in relative"
               style={{ perspective: '1200px' }}
             >
-              {/* Subtle stacked card edge underneath for real physical depth */}
-              <div
-                aria-hidden="true"
-                className="absolute inset-x-5 -bottom-2.5 h-10 rounded-b-[26px] bg-white/80 shadow-[0_12px_30px_-8px_rgba(0,0,0,0.07),0_0_0_1px_rgba(0,0,0,0.03)] pointer-events-none"
-              />
-
               <div
                 ref={cardRef}
                 onMouseMove={handleMouseMove}
@@ -358,9 +352,12 @@ function OrderConfirmation() {
                 {/* Top Event Header */}
                 <div className="px-6 sm:px-7 pt-6 pb-5">
                   <div className="flex items-center justify-between gap-2 mb-3">
-                    <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#7C3AED]">
-                      2DAWN Pass
-                    </span>
+                    <div className="flex items-center gap-2">
+                      <img src="/logo-auth.svg" alt="2DAWN" className="h-5 w-auto" />
+                      <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#7C3AED]">
+                        Pass
+                      </span>
+                    </div>
                     <div className="flex items-center gap-1.5">
                       {isSandbox && (
                         <span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-[#F5F5F7] text-[#6E6E73]">
@@ -465,8 +462,8 @@ function OrderConfirmation() {
             </div>
 
             {/* Clean Apple Pill Actions */}
-            <div className="apple-actions-in mt-8 flex flex-col gap-2.5">
-              {isPaid && (
+            {isPaid && (
+              <div className="apple-actions-in mt-7 flex flex-col gap-2.5">
                 <a
                   href={`${API_BASE_URL || ''}/orders/${encodeURIComponent(order.paystack_reference)}/download`}
                   target="_blank"
@@ -476,38 +473,20 @@ function OrderConfirmation() {
                   <Download className="w-4 h-4" />
                   <span>Download Ticket</span>
                 </a>
-              )}
 
-              <div className="flex items-center gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => navigate('/find-tickets')}
-                  className="flex-1 py-3 px-5 rounded-full bg-white hover:bg-[#FAFAFC] border border-black/[0.08] text-[#1D1D1F] text-sm font-medium active:scale-[0.985] transition"
-                >
-                  My Tickets
-                </button>
-
-                {isPaid && eventInfo?.whatsapp_group_url ? (
+                {eventInfo?.whatsapp_group_url && (
                   <a
                     href={eventInfo.whatsapp_group_url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex-1 py-3 px-5 rounded-full bg-white hover:bg-[#FAFAFC] border border-black/[0.08] text-[#1D1D1F] text-sm font-medium flex items-center justify-center gap-1.5 active:scale-[0.985] transition"
+                    className="w-full py-3 px-5 rounded-full bg-white hover:bg-[#FAFAFC] border border-black/[0.08] text-[#1D1D1F] text-sm font-medium flex items-center justify-center gap-1.5 active:scale-[0.985] transition"
                   >
                     <MessageCircle className="w-4 h-4 text-[#34C759]" />
-                    <span>Group</span>
+                    <span>Join Group</span>
                   </a>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => navigate('/events')}
-                    className="flex-1 py-3 px-5 rounded-full bg-white hover:bg-[#FAFAFC] border border-black/[0.08] text-[#1D1D1F] text-sm font-medium active:scale-[0.985] transition"
-                  >
-                    Events
-                  </button>
                 )}
               </div>
-            </div>
+            )}
           </div>
         )}
       </main>
