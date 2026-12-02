@@ -63,7 +63,7 @@ function AdminHealth() {
     },
     {
       name: 'Payment Gateway',
-      desc: 'Paystack checkout and webhooks',
+      desc: 'Flutterwave checkout and webhooks',
       status: health?.payment_gateway || 'healthy',
       icon: ShieldCheck,
     },

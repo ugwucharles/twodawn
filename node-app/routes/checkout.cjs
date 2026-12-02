@@ -13,6 +13,9 @@ const {
   generateReference,
   calculateQuote,
   initializePaystackPayment,
+  initializeFlutterwavePayment,
+  verifyFlutterwaveTransaction,
+  getOrganizerFlutterwaveSubaccountForEvent,
   finalizePayment,
   finalizeZeroCostOrder,
 } = require('../services/checkoutService.cjs');
@@ -20,14 +23,30 @@ const { proxyRequest } = require('../services/proxyRequest.cjs');
 const { sendTicketEmail } = require('../services/emailService.cjs');
 const { isJsonRequest } = require('../lib/authHttp.cjs');
 const { ensureOrdersSchema } = require('../db/ensureOrdersSchema.cjs');
-const { resolvePaystackCallbackUrl: resolvePaystackCallbackUrlFromRequest, resolveMonnifyCallbackUrl } = require('../lib/filtering.cjs');
+const {
+  resolvePaystackCallbackUrl: resolvePaystackCallbackUrlFromRequest,
+  resolveMonnifyCallbackUrl,
+  resolveFlutterwaveCallbackUrl,
+} = require('../lib/filtering.cjs');
 
-async function finalizeProductPayment(reference) {
+async function finalizeProductPayment(reference, transactionId = null) {
   const { findProductOrderByReference, markProductOrderPaid } = require('../models/productModel.cjs');
   const { verifyPaystackTransaction } = require('../services/checkoutService.cjs');
   const order = await findProductOrderByReference(reference);
   if (!order) return { success: false, error: 'Product order not found' };
   if (order.status === 'paid') return { success: true, order };
+
+  const isFlutterwave = String(reference).startsWith('PR_FLW_') || Boolean(transactionId);
+  if (isFlutterwave) {
+    const flwData = await verifyFlutterwaveTransaction(reference, transactionId);
+    const flwStatus = String(flwData?.status || '').toLowerCase();
+    const paidKobo = Math.round(Number(flwData?.amount || 0) * 100);
+    if (flwStatus !== 'successful' || flwData?.currency !== 'NGN' || paidKobo < order.amount * 0.99) {
+      return { success: false, error: 'Flutterwave payment verification failed' };
+    }
+    return { success: true, order: await markProductOrderPaid(reference) };
+  }
+
   const transaction = await verifyPaystackTransaction(reference);
   if (transaction.status !== 'success' || transaction.currency !== 'NGN' || transaction.amount < order.amount * 0.99) return { success: false, error: 'Payment verification failed' };
   return { success: true, order: await markProductOrderPaid(reference) };
@@ -261,10 +280,33 @@ function createCheckoutRouter() {
       const serviceFeeKobo = isFreeTicketPromo ? 0 : (quote.service_fee_kobo || 0);
       const organizerPayoutKobo = isFreeTicketPromo ? 0 : (quote.organizer_payout_kobo || 0);
 
-      // Look up organizer's Paystack subaccount for split payment
-      const { getOrganizerSubaccountForEvent } = require('../services/paystackSubaccountService.cjs');
-      const subaccountCode = finalAmount > 0 ? await getOrganizerSubaccountForEvent(event) : null;
-      const usedSplit = Boolean(subaccountCode && finalAmount > serviceFeeKobo);
+      // Determine active payment provider: 'flutterwave' (default), 'monnify', or 'paystack'
+      const requestHost = req.get('host') || '';
+      const isStagingEnv = process.env.IS_STAGING === 'true' || 
+                           process.env.STAGING === 'true' || 
+                           process.env.NODE_ENV === 'staging' || 
+                           requestHost.includes('vercel.app') || 
+                           requestHost.includes('staging') ||
+                           (process.env.VERCEL_ENV && process.env.VERCEL_ENV !== 'production') || 
+                           (process.env.VERCEL_GIT_COMMIT_REF && process.env.VERCEL_GIT_COMMIT_REF !== 'main');
+      const requestedProvider = String(req.query.provider || req.body?.provider || process.env.PAYMENT_PROVIDER || 'flutterwave').toLowerCase();
+      const isMonnify = requestedProvider === 'monnify';
+      const isPaystack = requestedProvider === 'paystack';
+      const isFlutterwave = !isMonnify && !isPaystack;
+      const activeProvider = isMonnify ? 'monnify' : (isPaystack ? 'paystack' : 'flutterwave');
+      const isTestOrder = isMonnify || isStagingEnv;
+
+      // Look up organizer subaccount for split payment
+      let subaccountCode = null;
+      if (finalAmount > 0) {
+        if (isFlutterwave) {
+          subaccountCode = await getOrganizerFlutterwaveSubaccountForEvent(event);
+        } else if (isPaystack) {
+          const { getOrganizerSubaccountForEvent } = require('../services/paystackSubaccountService.cjs');
+          subaccountCode = await getOrganizerSubaccountForEvent(event);
+        }
+      }
+      const usedSplit = Boolean(subaccountCode && finalAmount > serviceFeeKobo && organizerPayoutKobo > 0);
 
       // For zero-cost orders, check rate limiting
       if (finalAmount <= 0) {
@@ -290,23 +332,8 @@ function createCheckoutRouter() {
         }
       }
 
-      // Determine active payment provider: 'monnify' or 'paystack'
-      const requestHost = req.get('host') || '';
-      const isStagingEnv = process.env.IS_STAGING === 'true' || 
-                           process.env.STAGING === 'true' || 
-                           process.env.NODE_ENV === 'staging' || 
-                           requestHost.includes('vercel.app') || 
-                           requestHost.includes('staging') ||
-                           (process.env.VERCEL_ENV && process.env.VERCEL_ENV !== 'production') || 
-                           (process.env.VERCEL_GIT_COMMIT_REF && process.env.VERCEL_GIT_COMMIT_REF !== 'main');
-      const requestedProvider = String(req.query.provider || req.body?.provider || process.env.PAYMENT_PROVIDER || (isStagingEnv ? 'monnify' : 'paystack')).toLowerCase();
-      const isMonnify = requestedProvider === 'monnify';
-      const isTestOrder = isMonnify || isStagingEnv;
-
       // Create order
-      const reference = isMonnify
-        ? `MNF_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`
-        : generateReference();
+      const reference = generateReference(activeProvider);
       const order = await createOrder({
         event_id: eventId,
         ticket_type: ticket_type || null,
@@ -324,7 +351,7 @@ function createCheckoutRouter() {
         used_split: usedSplit,
         subaccount_code: subaccountCode,
         is_test: isTestOrder ? 1 : 0,
-        payment_provider: isMonnify ? 'monnify' : 'paystack',
+        payment_provider: activeProvider,
       });
 
       // If zero cost, finalize immediately
@@ -351,9 +378,13 @@ function createCheckoutRouter() {
         const { initializeMonnifyPayment } = require('../services/monnifyService.cjs');
         const monnifyRes = await initializeMonnifyPayment(order, callbackUrl, event);
         authUrl = monnifyRes.checkoutUrl;
-      } else {
+      } else if (isPaystack) {
         const callbackUrl = resolvePaystackCallbackUrl(req);
         authUrl = await initializePaystackPayment(order, callbackUrl, event);
+      } else {
+        const callbackUrl = resolveFlutterwaveCallbackUrl(req);
+        const flwRes = await initializeFlutterwavePayment(order, callbackUrl, event);
+        authUrl = flwRes.checkoutUrl;
       }
 
       if (isJsonRequest(req)) {
@@ -527,6 +558,84 @@ function createCheckoutRouter() {
       return res.status(200).json({ requestSuccessful: true, responseMessage: 'success', responseCode: '0' });
     } catch (error) {
       console.error('Monnify webhook error:', error);
+      return res.status(500).json({ ok: false });
+    }
+  });
+
+  // GET /flutterwave/callback - Flutterwave payment redirect callback
+  router.get('/flutterwave/callback', async (req, res) => {
+    try {
+      const reference = String(req.query.tx_ref || req.query.reference || req.query.trxref || '').trim();
+      const transactionId = req.query.transaction_id ? String(req.query.transaction_id).trim() : null;
+      const status = String(req.query.status || '').toLowerCase();
+      console.log('🔔 Flutterwave callback received:', { reference, transactionId, status });
+
+      const targetFrontend = resolveFrontendUrl(req);
+
+      if (!reference) {
+        console.warn('⚠️ Flutterwave callback: missing tx_ref');
+        return res.redirect(`${targetFrontend}/events`);
+      }
+
+      if (status === 'cancelled') {
+        console.log('ℹ️ Flutterwave payment cancelled by buyer:', reference);
+        return res.redirect(`${targetFrontend}/events?payment=cancelled`);
+      }
+
+      const result = reference.startsWith('PR_')
+        ? await finalizeProductPayment(reference, transactionId)
+        : await finalizePayment(reference, transactionId);
+
+      console.log('💰 Flutterwave payment finalization result:', result.success ? 'SUCCESS' : 'FAILED', result.error || '');
+
+      if (!result.success) {
+        if (isJsonRequest(req)) {
+          return res.status(400).json({ ok: false, message: result.error });
+        }
+        return res.redirect(`${targetFrontend}/events?payment=failed`);
+      }
+
+      const redirectUrl = resolveOrderConfirmationUrl(reference, req);
+      console.log('✅ Flutterwave redirecting to confirmation page:', redirectUrl);
+      return res.redirect(redirectUrl);
+    } catch (error) {
+      console.error('❌ Flutterwave callback error:', error);
+      const targetFrontend = resolveFrontendUrl(req);
+      return res.redirect(`${targetFrontend}/events?payment=error`);
+    }
+  });
+
+  // POST /flutterwave/webhook - Flutterwave webhook (verif-hash verified)
+  router.post('/flutterwave/webhook', async (req, res) => {
+    try {
+      const { verifyFlutterwaveWebhookSignature } = require('../services/flutterwaveService.cjs');
+      const check = verifyFlutterwaveWebhookSignature(req);
+      if (!check.ok) {
+        console.warn(`⚠️ Flutterwave webhook rejected: ${check.error}`);
+        return res.status(check.status).json({ ok: false, error: check.error });
+      }
+
+      const event = req.body?.event;
+      const data = req.body?.data || {};
+      const txRef = data.tx_ref || data.txRef || '';
+      const transactionId = data.id || null;
+      const txStatus = String(data.status || '').toLowerCase();
+
+      if (
+        (event === 'charge.completed' || txStatus === 'successful') &&
+        txStatus === 'successful' &&
+        txRef
+      ) {
+        if (String(txRef).startsWith('PR_')) {
+          await finalizeProductPayment(txRef, transactionId);
+        } else {
+          await finalizePayment(txRef, transactionId);
+        }
+      }
+
+      return res.status(200).json({ status: 'ok' });
+    } catch (error) {
+      console.error('Flutterwave webhook error:', error);
       return res.status(500).json({ ok: false });
     }
   });

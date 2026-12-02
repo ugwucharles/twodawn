@@ -306,7 +306,7 @@ function BookingDetailModal({ orderId, onClose, onUpdated }) {
                   <div>
                     <span className="text-[10px] font-mono text-zinc-500 uppercase block">Gateway</span>
                     <span className="text-xs font-bold font-mono text-zinc-300 uppercase">
-                      {order.payment_provider || 'Paystack'}
+                      {order.payment_provider || (String(order.paystack_reference || '').startsWith('PA_') ? 'Paystack' : 'Flutterwave')}
                     </span>
                   </div>
                 </div>

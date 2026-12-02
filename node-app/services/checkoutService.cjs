@@ -11,6 +11,11 @@ const {
 const { sendTicketEmail } = require('./emailService.cjs');
 const { getOrganizerSubaccountForEvent } = require('./paystackSubaccountService.cjs');
 const { initializeMonnifyPayment, verifyMonnifyTransaction } = require('./monnifyService.cjs');
+const {
+  initializeFlutterwavePayment,
+  verifyFlutterwaveTransaction,
+  getOrganizerFlutterwaveSubaccountForEvent,
+} = require('./flutterwaveService.cjs');
 const { query } = require('../db/client.cjs');
 const crypto = require('crypto');
 
@@ -18,8 +23,11 @@ const crypto = require('crypto');
 const FEE_PERCENT = 0.05;
 const FEE_FIXED_KOBO = 10000;
 
-function generateReference() {
-  return 'PA_' + crypto.randomBytes(8).toString('hex');
+function generateReference(provider = 'flutterwave') {
+  const token = crypto.randomBytes(8).toString('hex');
+  if (provider === 'paystack') return 'PA_' + token;
+  if (provider === 'monnify') return `MNF_${Date.now()}_${token.slice(0, 6)}`;
+  return 'FLW_' + token;
 }
 
 /**
@@ -175,7 +183,7 @@ async function verifyPaystackTransaction(reference) {
   return data.data;
 }
 
-async function finalizePayment(reference) {
+async function finalizePayment(reference, transactionId = null) {
   const order = await findOrderByReference(reference);
   if (!order) {
     return { success: false, error: 'Order not found' };
@@ -194,7 +202,12 @@ async function finalizePayment(reference) {
 
   try {
     let transaction;
-    const isMonnify = String(reference).startsWith('MNF_') || String(reference).startsWith('MNFY');
+    const refStr = String(reference || '');
+    const provider = String(order.payment_provider || '').toLowerCase();
+    const isMonnify = provider === 'monnify' || refStr.startsWith('MNF_') || refStr.startsWith('MNFY');
+    const isFlutterwave =
+      !isMonnify &&
+      (provider === 'flutterwave' || refStr.startsWith('FLW_') || Boolean(transactionId));
 
     if (isMonnify) {
       const monnifyData = await verifyMonnifyTransaction(reference);
@@ -208,6 +221,23 @@ async function finalizePayment(reference) {
         amount: Math.round(Number(monnifyData.amount || 0) * 100),
         currency: monnifyData.currencyCode || 'NGN',
         subaccount: null,
+      };
+    } else if (isFlutterwave) {
+      const flwData = await verifyFlutterwaveTransaction(reference, transactionId);
+      const flwStatus = String(flwData.status || '').toLowerCase();
+      if (flwStatus !== 'successful') {
+        await updateOrderStatusByReference(reference, 'failed');
+        return { success: false, error: `Flutterwave verification failed: status=${flwData.status}` };
+      }
+      if (flwData.tx_ref && String(flwData.tx_ref) !== refStr) {
+        await updateOrderStatusByReference(reference, 'failed');
+        return { success: false, error: 'Flutterwave transaction reference mismatch' };
+      }
+      transaction = {
+        status: 'success',
+        amount: Math.round(Number(flwData.amount || 0) * 100), // Convert Naira to kobo
+        currency: flwData.currency || 'NGN',
+        subaccount: order.subaccount_code ? { subaccount_code: order.subaccount_code } : null,
       };
     } else {
       transaction = await verifyPaystackTransaction(reference);
@@ -228,7 +258,7 @@ async function finalizePayment(reference) {
       return { success: false, error: 'Payment amount mismatch' };
     }
 
-    const isTestOrder = Boolean(order.is_test || isMonnify || String(reference).startsWith('MNF_'));
+    const isTestOrder = Boolean(order.is_test || isMonnify || refStr.startsWith('MNF_'));
 
     // Only decrement capacity and increment coupon uses for real production orders so staging never impacts live inventory
     if (!isTestOrder) {
@@ -239,8 +269,8 @@ async function finalizePayment(reference) {
       }
     }
 
-    // Record whether Paystack actually split this transaction to a subaccount
-    const hasPaystackSplit = Boolean(
+    // Record whether split settlement was used for this transaction
+    const hasSplit = Boolean(
       (transaction.subaccount && transaction.subaccount.subaccount_code) ||
       order.used_split
     );
@@ -251,7 +281,7 @@ async function finalizePayment(reference) {
 
     await query(
       `UPDATE orders SET status = 'paid', used_split = ?, subaccount_code = COALESCE(?, subaccount_code), updated_at = datetime('now') WHERE paystack_reference = ?`,
-      [hasPaystackSplit ? 1 : 0, subaccountCode, reference]
+      [hasSplit ? 1 : 0, subaccountCode, reference]
     );
 
     const updatedOrder = await findOrderByReference(reference);
@@ -317,6 +347,9 @@ module.exports = {
   verifyPaystackTransaction,
   initializeMonnifyPayment,
   verifyMonnifyTransaction,
+  initializeFlutterwavePayment,
+  verifyFlutterwaveTransaction,
+  getOrganizerFlutterwaveSubaccountForEvent,
   finalizePayment,
   finalizeZeroCostOrder,
 };

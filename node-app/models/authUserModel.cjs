@@ -21,6 +21,7 @@ const AUTH_USER_SELECT = `
   account_number,
   account_name,
   paystack_subaccount_code,
+  flutterwave_subaccount_id,
   created_at,
   updated_at
 `;

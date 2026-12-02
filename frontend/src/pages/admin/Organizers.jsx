@@ -301,9 +301,9 @@ function AdminOrganizers() {
                       <span className="px-2 py-0.5 rounded-full bg-purple-500/10 text-purple-400 text-[10px] border border-purple-500/20 font-mono font-bold uppercase tracking-wider">
                         Verified
                       </span>
-                      {org.paystack_subaccount_code && (
+                      {(org.flutterwave_subaccount_id || org.paystack_subaccount_code) && (
                         <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 text-[10px] border border-emerald-500/20 font-mono font-bold tracking-wider">
-                          Split: {org.paystack_subaccount_code}
+                          Split: {org.flutterwave_subaccount_id || org.paystack_subaccount_code}
                         </span>
                       )}
                     </div>
@@ -444,20 +444,20 @@ function AdminOrganizers() {
                 </div>
               )}
 
-              {/* Paystack Payout Bank Details (Admin Override) */}
+              {/* Payout Bank Details (Admin Override) */}
               <div className="pt-4 border-t border-zinc-800/80 space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold font-mono text-purple-400 uppercase tracking-wider">
                     Bank Account for Payouts
                   </span>
-                  {editingOrganizer?.paystack_subaccount_code && (
+                  {(editingOrganizer?.flutterwave_subaccount_id || editingOrganizer?.paystack_subaccount_code) && (
                     <code className="text-[11px] font-mono text-emerald-400 bg-emerald-950/50 px-2 py-0.5 rounded border border-emerald-500/30">
-                      {editingOrganizer.paystack_subaccount_code}
+                      {editingOrganizer.flutterwave_subaccount_id || editingOrganizer.paystack_subaccount_code}
                     </code>
                   )}
                 </div>
                 <p className="text-[11px] text-zinc-400">
-                  Bank details are verified automatically with Paystack.
+                  Bank details are verified automatically with Flutterwave.
                 </p>
 
                 <div>
@@ -509,7 +509,7 @@ function AdminOrganizers() {
                     type="text"
                     readOnly
                     value={formData.account_name}
-                    placeholder="Auto-verified with Paystack"
+                    placeholder="Auto-verified with Flutterwave"
                     className="w-full px-4 py-2.5 bg-zinc-900 border border-zinc-800 rounded-2xl text-xs font-mono text-emerald-400 cursor-not-allowed"
                   />
                   {bankError && <p className="text-xs text-rose-400 mt-1">{bankError}</p>}

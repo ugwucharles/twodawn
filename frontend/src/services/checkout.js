@@ -18,17 +18,16 @@ export const getQuote = async (eventId, options = {}) => {
 }
 
 export const createOrder = async (eventId, orderData) => {
-  const isStaging = typeof window !== 'undefined' && 
-    (window.location.hostname.includes('vercel.app') || 
-     window.location.hostname.includes('staging') ||
-     window.location.hostname === 'localhost' ||
-     new URLSearchParams(window.location.search).get('provider') === 'monnify' ||
-     import.meta.env.VITE_PAYMENT_PROVIDER === 'monnify');
+  const queryProvider = typeof window !== 'undefined'
+    ? new URLSearchParams(window.location.search).get('provider')
+    : null;
+  const envProvider = import.meta.env.VITE_PAYMENT_PROVIDER || null;
+  const provider = orderData.provider || queryProvider || envProvider || 'flutterwave';
 
   const payload = {
     ...orderData,
     frontend_origin: typeof window !== 'undefined' ? window.location.origin : null,
-    provider: orderData.provider || (isStaging ? 'monnify' : 'paystack'),
+    provider,
   };
 
   const response = await api.post(`/events/${eventId}/orders`, payload)

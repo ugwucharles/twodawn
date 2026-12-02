@@ -217,25 +217,22 @@ function createAdminRouter() {
     }
   });
 
-  // GET /admin/bank/resolve - resolve bank account name for admin
+  // GET /admin/bank/resolve - resolve bank account name for admin via Flutterwave
   router.get('/bank/resolve', async (req, res) => {
     try {
       const { account_number, bank_code } = req.query;
       if (!account_number || !bank_code) {
         return res.status(400).json({ ok: false, message: 'Account number and bank code are required' });
       }
-      const url = `https://api.paystack.co/bank/resolve?account_number=${encodeURIComponent(account_number)}&bank_code=${encodeURIComponent(bank_code)}`;
-      const response = await fetch(url, {
-        headers: { Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY || ''}` }
-      });
-      const data = await response.json();
-      if (!data.status) {
-        return res.status(400).json({ ok: false, message: data.message || 'Could not resolve account name' });
+      const { resolveFlutterwaveBankAccount } = require('../services/flutterwaveService.cjs');
+      const resolved = await resolveFlutterwaveBankAccount(account_number, bank_code);
+      if (!resolved.ok) {
+        return res.status(400).json({ ok: false, message: resolved.message || 'Could not resolve account name' });
       }
       return res.json({
         ok: true,
-        account_name: data.data.account_name,
-        account_number: data.data.account_number
+        account_name: resolved.account_name,
+        account_number: resolved.account_number
       });
     } catch (error) {
       console.error('Admin resolve bank error:', error);
@@ -480,33 +477,32 @@ function createAdminRouter() {
     }
   });
 
-  // GET /admin/paystack-status - check live Paystack balance, settlements, and transaction details
+  // GET /admin/flutterwave-status - check live Flutterwave NGN balance
+  router.get('/flutterwave-status', async (req, res) => {
+    try {
+      const { getFlutterwaveBalance, isFlutterwaveConfigured } = require('../services/flutterwaveService.cjs');
+      if (!isFlutterwaveConfigured()) {
+        return res.status(500).json({ ok: false, error: 'Flutterwave secret key is not configured' });
+      }
+      const balanceRes = await getFlutterwaveBalance();
+      return res.json({ ok: true, provider: 'flutterwave', balance: balanceRes });
+    } catch (error) {
+      console.error('Flutterwave status error:', error);
+      return res.status(500).json({ ok: false, error: error.message });
+    }
+  });
+
+  // GET /admin/paystack-status - alias returning active gateway balance
   router.get('/paystack-status', async (req, res) => {
     try {
-      const secret = process.env.PAYSTACK_SECRET_KEY;
-      if (!secret) {
-        return res.status(500).json({ ok: false, error: 'Paystack secret key is not configured' });
+      const { getFlutterwaveBalance, isFlutterwaveConfigured } = require('../services/flutterwaveService.cjs');
+      if (isFlutterwaveConfigured()) {
+        const balanceRes = await getFlutterwaveBalance();
+        return res.json({ ok: true, provider: 'flutterwave', balance: balanceRes });
       }
-
-      const headers = {
-        Authorization: `Bearer ${secret}`,
-        'Content-Type': 'application/json',
-      };
-
-      const [balanceRes, settlementRes, txRes] = await Promise.all([
-        fetch('https://api.paystack.co/balance', { headers }).then(r => r.json()).catch(e => ({ error: e.message })),
-        fetch('https://api.paystack.co/settlement?perPage=5', { headers }).then(r => r.json()).catch(e => ({ error: e.message })),
-        fetch('https://api.paystack.co/transaction/verify/PA_3a6c098f2c1d180e', { headers }).then(r => r.json()).catch(e => ({ error: e.message })),
-      ]);
-
-      return res.json({
-        ok: true,
-        balance: balanceRes,
-        settlements: settlementRes,
-        transaction: txRes,
-      });
+      return res.status(500).json({ ok: false, error: 'Flutterwave secret key is not configured' });
     } catch (error) {
-      console.error('Paystack status error:', error);
+      console.error('Gateway status error:', error);
       return res.status(500).json({ ok: false, error: error.message });
     }
   });
@@ -530,21 +526,21 @@ function createAdminRouter() {
 
 function getBankCodeFromName(bankName) {
   const name = String(bankName || '').toLowerCase();
-  if (name.includes('opay') || name.includes('paycom')) return '999992';
+  if (name.includes('opay') || name.includes('paycom')) return '100004';
   if (name.includes('guaranty') || name.includes('gtb') || name.includes('gtbank')) return '058';
   if (name.includes('access')) return '044';
   if (name.includes('zenith')) return '057';
   if (name.includes('united bank') || name.includes('uba')) return '033';
-  if (name.includes('sterling')) return '050';
+  if (name.includes('sterling')) return '232';
   if (name.includes('first bank') || name.includes('firstbank')) return '011';
-  if (name.includes('wema')) return '094';
-  if (name.includes('kuda')) return '50211';
+  if (name.includes('wema')) return '035';
+  if (name.includes('kuda')) return '090267';
   if (name.includes('moniepoint')) return '50515';
-  if (name.includes('palmpay')) return '999991';
+  if (name.includes('palmpay')) return '100033';
   return null;
 }
 
-  // PATCH /admin/withdrawals/:id/approve - approve withdrawal
+  // PATCH /admin/withdrawals/:id/approve - approve withdrawal via Flutterwave Transfers API
   router.patch('/withdrawals/:id/approve', async (req, res) => {
     try {
       const withdrawalId = parseInt(req.params.id, 10);
@@ -568,53 +564,18 @@ function getBankCodeFromName(bankName) {
         return res.status(400).json({ ok: false, error: 'Could not resolve bank code for bank: ' + w.bank_name });
       }
 
-      const secret = process.env.PAYSTACK_SECRET_KEY;
-      if (!secret) {
-        return res.status(500).json({ ok: false, error: 'Paystack secret key is not configured' });
+      const { initiateFlutterwaveTransfer, isFlutterwaveConfigured } = require('../services/flutterwaveService.cjs');
+      if (!isFlutterwaveConfigured()) {
+        return res.status(500).json({ ok: false, error: 'Flutterwave secret key is not configured' });
       }
 
-      const recipientResponse = await fetch('https://api.paystack.co/transferrecipient', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${secret}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          type: 'nuban',
-          name: w.account_name,
-          account_number: w.account_number,
-          bank_code: bankCode,
-          currency: 'NGN'
-        })
+      const transferData = await initiateFlutterwaveTransfer({
+        account_bank: bankCode,
+        account_number: w.account_number,
+        amountNaira: Number(w.amount),
+        narration: `2DAWN Organizer Payout (#${w.id})`,
+        reference: `2DAWN_WD_${w.id}_${Date.now()}`,
       });
-      const recipientData = await recipientResponse.json();
-
-      if (!recipientData.status) {
-        console.error('Paystack recipient creation failed:', recipientData);
-        return res.status(400).json({ ok: false, error: `Paystack Recipient failed: ${recipientData.message}` });
-      }
-
-      const recipientCode = recipientData.data.recipient_code;
-
-      const transferResponse = await fetch('https://api.paystack.co/transfer', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${secret}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          source: 'balance',
-          amount: Math.round(w.amount * 100),
-          recipient: recipientCode,
-          reason: `2DAWN Organizer Payout (#${w.id})`
-        })
-      });
-      const transferData = await transferResponse.json();
-
-      if (!transferData.status) {
-        console.error('Paystack Transfer failed:', transferData);
-        return res.status(400).json({ ok: false, error: `Paystack Transfer failed: ${transferData.message}` });
-      }
 
       const now = new Date().toISOString();
       await query(`
@@ -623,10 +584,10 @@ function getBankCodeFromName(bankName) {
         WHERE id = ?
       `, [now, withdrawalId]);
 
-      return res.json({ ok: true, message: 'Withdrawal approved and paid out via Paystack successfully!', data: transferData.data });
+      return res.json({ ok: true, message: 'Withdrawal approved and paid out via Flutterwave successfully!', data: transferData });
     } catch (error) {
       console.error('Approve withdrawal error:', error);
-      return res.status(500).json({ ok: false, error: 'Failed to approve withdrawal' });
+      return res.status(500).json({ ok: false, error: error.message || 'Failed to approve withdrawal' });
     }
   });
 

@@ -22,6 +22,7 @@ const USERS_TABLE_SQL = `
     account_number TEXT,
     account_name TEXT,
     paystack_subaccount_code TEXT,
+    flutterwave_subaccount_id TEXT,
     created_at TEXT,
     updated_at TEXT
   )
@@ -44,6 +45,7 @@ const COLUMN_MIGRATIONS = [
   { column: 'account_number', sql: 'ALTER TABLE users ADD COLUMN account_number TEXT' },
   { column: 'account_name', sql: 'ALTER TABLE users ADD COLUMN account_name TEXT' },
   { column: 'paystack_subaccount_code', sql: 'ALTER TABLE users ADD COLUMN paystack_subaccount_code TEXT' },
+  { column: 'flutterwave_subaccount_id', sql: 'ALTER TABLE users ADD COLUMN flutterwave_subaccount_id TEXT' },
   { column: 'created_at', sql: 'ALTER TABLE users ADD COLUMN created_at TEXT' },
   { column: 'updated_at', sql: 'ALTER TABLE users ADD COLUMN updated_at TEXT' },
 ];

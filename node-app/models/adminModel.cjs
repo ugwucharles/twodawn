@@ -458,7 +458,7 @@ async function getAllTransactions(limit = 50, offset = 0, status = null) {
 
     if (rawStatus === 'failed') {
       display_status = 'failed';
-      failure_reason = 'Payment declined or failed Paystack verification';
+      failure_reason = 'Payment declined or failed gateway verification';
     } else if (isAbandoned) {
       display_status = 'failed';
       failure_reason = 'No payment made — checkout abandoned before completion';
@@ -490,23 +490,28 @@ async function getSystemHealth() {
   // 2. API – if we reached here the process is alive
   results.api = 'healthy';
 
-  // 3. Payment Gateway – hit Paystack's public status / ping endpoint
+  // 3. Payment Gateway – ping Flutterwave v3 banks endpoint
   try {
-    const https = require('https');
-    await new Promise((resolve, reject) => {
-      const req = https.get(
-        'https://api.paystack.co/bank',
-        { headers: { Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY || ''}`, 'Content-Type': 'application/json' } },
-        (res) => {
-          if (res.statusCode >= 200 && res.statusCode < 500) resolve();
-          else reject(new Error(`HTTP ${res.statusCode}`));
-          res.resume();
-        }
-      );
-      req.on('error', reject);
-      req.setTimeout(5000, () => { req.destroy(); reject(new Error('timeout')); });
-    });
-    results.payment_gateway = 'healthy';
+    const flwKey = String(process.env.FLUTTERWAVE_SECRET_KEY || process.env.FLW_SECRET_KEY || '').trim();
+    if (!flwKey) {
+      results.payment_gateway = 'unhealthy';
+    } else {
+      const https = require('https');
+      await new Promise((resolve, reject) => {
+        const req = https.get(
+          'https://api.flutterwave.com/v3/banks/NG',
+          { headers: { Authorization: `Bearer ${flwKey}`, 'Content-Type': 'application/json' } },
+          (res) => {
+            if (res.statusCode >= 200 && res.statusCode < 400) resolve();
+            else reject(new Error(`HTTP ${res.statusCode}`));
+            res.resume();
+          }
+        );
+        req.on('error', reject);
+        req.setTimeout(5000, () => { req.destroy(); reject(new Error('timeout')); });
+      });
+      results.payment_gateway = 'healthy';
+    }
   } catch (e) {
     results.payment_gateway = 'unhealthy';
   }

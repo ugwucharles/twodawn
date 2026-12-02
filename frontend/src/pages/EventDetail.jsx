@@ -475,7 +475,7 @@ function EventDetail() {
                         {isFreeEvent(event) ? 'Get Ticket for Free' : 'Get Tickets'}
                       </Link>
                     )}
-                    <p className="text-center text-xs text-gray-400 mt-2">Secure checkout powered by Paystack</p>
+                    <p className="text-center text-xs text-gray-400 mt-2">Secure checkout powered by Flutterwave</p>
                   </div>
                 </>
               )}

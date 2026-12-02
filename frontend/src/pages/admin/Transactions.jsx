@@ -44,8 +44,17 @@ function AdminTransactions() {
   const getFailureReason = (txn) => {
     if (txn.failure_reason) return txn.failure_reason;
     if (txn.status === 'pending') return 'No payment made — checkout abandoned before completion';
-    if (txn.status === 'failed') return 'Payment declined or failed Paystack verification';
+    if (txn.status === 'failed') return 'Payment declined or failed gateway verification';
     return null;
+  };
+
+  const getProviderLabel = (txn) => {
+    const provider = String(txn.payment_provider || '').toLowerCase();
+    const ref = String(txn.paystack_reference || '');
+    if (provider === 'flutterwave' || ref.startsWith('FLW_')) return 'Flutterwave';
+    if (provider === 'monnify' || ref.startsWith('MNF_')) return 'Monnify';
+    if (provider === 'paystack' || ref.startsWith('PA_')) return 'Paystack';
+    return 'Flutterwave';
   };
 
   const filtered = useMemo(() => {
@@ -203,7 +212,7 @@ function AdminTransactions() {
                         ₦{((txn.amount || 0) / 100).toLocaleString('en-NG', { minimumFractionDigits: 2 })}
                       </p>
                       <p className="text-[10px] font-mono text-zinc-500">
-                        {isPaid ? 'Paid via Paystack' : 'Failed Payment'}
+                        {isPaid ? `Paid via ${getProviderLabel(txn)}` : 'Failed Payment'}
                       </p>
                     </div>
 

@@ -151,7 +151,7 @@ export default function ProductDetail() {
             <div className="mt-7 space-y-4 text-sm text-zinc-400">
               <p className="flex gap-3">
                 <LockKeyhole className="w-5 h-5 shrink-0 text-purple-400" />
-                Secure payment powered by Paystack.
+                Secure payment powered by Flutterwave.
               </p>
               <p className="flex gap-3">
                 <Package className="w-5 h-5 shrink-0 text-purple-400" />

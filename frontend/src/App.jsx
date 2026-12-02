@@ -90,6 +90,7 @@ function App() {
         <Route path="/events/:id/checkout" element={<Checkout />} />
         <Route path="/orders/:reference" element={<OrderConfirmation />} />
         <Route path="/payment-success" element={<PaymentSuccess />} />
+        <Route path="/flutterwave/callback" element={<PaymentSuccess />} />
         <Route path="/paystack/callback" element={<PaymentSuccess />} />
         <Route path="/monnify/callback" element={<PaymentSuccess />} />
         <Route path="/login" element={<Login />} />

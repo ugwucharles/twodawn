@@ -245,13 +245,13 @@ export default function OrganizerLayout() {
               Set Up Your Payout Bank Account
             </h3>
             <p className="text-sm text-gray-600 mt-2 leading-relaxed">
-              To receive ticket sales revenue directly to your Nigerian bank account via Paystack automatic split settlements, please link your bank details in your Wallet.
+              To receive ticket sales revenue directly to your Nigerian bank account via Flutterwave automatic split settlements, please link your bank details in your Wallet.
             </p>
 
             <div className="mt-4 p-3.5 rounded-2xl bg-purple-50 border border-purple-100 flex items-start gap-2.5 text-xs text-purple-900">
               <ShieldCheck className="w-4 h-4 text-[#7c3aed] shrink-0 mt-0.5" />
               <span>
-                Your bank account is verified instantly with Paystack so every paid ticket settles straight to you without delays.
+                Your bank account is verified instantly with Flutterwave so every paid ticket settles straight to you without delays.
               </span>
             </div>
 

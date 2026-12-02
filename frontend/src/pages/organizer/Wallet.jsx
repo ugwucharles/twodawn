@@ -219,12 +219,12 @@ function OrganizerWallet() {
       };
 
       setPayoutAccount(pa);
-      setSuccessMessage('Paystack Split payout account linked! All future ticket purchases will settle directly to your bank account.');
+      setSuccessMessage('Flutterwave Split payout account linked! All future ticket purchases will settle directly to your bank account.');
       await fetchWalletData();
       setTimeout(() => setSuccessMessage(''), 6000);
     } catch (err) {
       console.error('Failed to link payout account', err);
-      setErrorMessage(err.response?.data?.message || 'Failed to link payout account with Paystack.');
+      setErrorMessage(err.response?.data?.message || 'Failed to link payout account with Flutterwave.');
     } finally {
       setSubmitting(false);
     }
@@ -232,6 +232,7 @@ function OrganizerWallet() {
 
   const isAccountSet = Boolean(
     payoutAccount.payout_locked ||
+    payoutAccount.flutterwave_subaccount_id ||
     payoutAccount.paystack_subaccount_code ||
     (payoutAccount.account_number && payoutAccount.account_number.length === 10)
   );
@@ -246,7 +247,7 @@ function OrganizerWallet() {
       <div className="mb-10">
         <h1 className="text-3xl font-black text-gray-900 tracking-tight">Payouts &amp; Split Settlement</h1>
         <p className="text-gray-500 mt-1 font-medium">
-          Ticket sales are split automatically at checkout via Paystack and sent directly to your bank account — no manual withdrawal requests needed.
+          Ticket sales are split automatically at checkout via Flutterwave and sent directly to your bank account — no manual withdrawal requests needed.
         </p>
       </div>
 
@@ -276,7 +277,7 @@ function OrganizerWallet() {
               </p>
             </div>
             <p className="text-xs text-gray-400 mt-3 font-medium">
-              After 2DAWN fees (5% + ₦150/ticket) — ticket sales settle directly to your bank account via Paystack Split; this balance only holds funds on days Paystack does not credit immediately (such as weekends).
+              After 2DAWN fees (5% + ₦100/ticket) — ticket sales settle directly to your bank account via Flutterwave Split; this balance only holds funds on days settlements are pending (such as weekends).
             </p>
           </div>
           <div className="shrink-0">
@@ -294,17 +295,17 @@ function OrganizerWallet() {
         </div>
       </div>
 
-      {/* Paystack Split Bank Account Card */}
+      {/* Flutterwave Split Bank Account Card */}
       <div className="bg-white rounded-3xl p-8 shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-purple-200 mb-10">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6">
           <div>
             <h2 className="text-xl font-black text-gray-900 flex items-center gap-2">
               <Landmark className="w-5 h-5 text-purple-600" />
-              Paystack Split Settlement Account
+              Flutterwave Split Settlement Account
             </h2>
             <p className="text-sm text-gray-500 mt-1">
               {isAccountSet
-                ? 'Your payout bank account is linked and verified. All ticket earnings settle directly to this account via Paystack Split.'
+                ? 'Your payout bank account is linked and verified. All ticket earnings settle directly to this account via Flutterwave Split.'
                 : 'Enter your 10-digit account number below to automatically look up your bank, or choose your bank from the list. Once saved, only an admin can modify it.'}
             </p>
           </div>
@@ -422,14 +423,14 @@ function OrganizerWallet() {
                   className={`w-full px-4 py-3 rounded-xl border transition-all text-sm font-semibold bg-gray-50 text-gray-700 cursor-not-allowed ${
                     resolveError ? 'border-red-200' : 'border-gray-200'
                   }`}
-                  placeholder={resolvingAccount ? 'Verifying with Paystack...' : 'Auto-verified by Paystack'}
+                  placeholder={resolvingAccount ? 'Verifying with Flutterwave...' : 'Auto-verified by Flutterwave'}
                   disabled
                 />
                 {resolveError && (
                   <p className="text-xs text-red-500 mt-1 font-semibold">{resolveError}</p>
                 )}
                 {bankForm.account_name && !resolvingAccount && (
-                  <p className="text-xs text-emerald-600 mt-1 font-semibold">✓ Verified by Paystack</p>
+                  <p className="text-xs text-emerald-600 mt-1 font-semibold">✓ Verified by Flutterwave</p>
                 )}
               </div>
             </div>
@@ -439,7 +440,7 @@ function OrganizerWallet() {
               disabled={submitting || resolvingAccount || !bankForm.account_number || bankForm.account_number.length !== 10 || !bankForm.bank_code}
               className="mt-6 px-8 py-3 bg-[#8b5cf6] hover:bg-[#7c3aed] text-white font-bold rounded-2xl shadow-lg shadow-purple-200 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {submitting ? 'Linking Paystack Subaccount...' : 'Save & Activate Split Account'}
+              {submitting ? 'Linking Flutterwave Subaccount...' : 'Save & Activate Split Account'}
             </button>
           </form>
         )}

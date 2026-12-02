@@ -1,14 +1,24 @@
 const { query } = require('../db/client.cjs');
+const {
+  isFlutterwaveConfigured,
+  syncOrganizerFlutterwaveSubaccount,
+  getOrganizerFlutterwaveSubaccountForEvent,
+  getFlutterwaveNigerianBanks,
+  lookupFlutterwaveAccountByNumber,
+} = require('./flutterwaveService.cjs');
 
 /**
- * Resolves a Nigerian bank account via Paystack and creates or updates
- * the organizer's Paystack subaccount (like JMB's resolveBankChange).
+ * Resolves a Nigerian bank account and creates or updates the organizer's
+ * payout subaccount (Flutterwave primary, Paystack legacy fallback).
  *
  * @param {object} user - existing user row from users table
  * @param {object} input - { bank_code, account_number, bank_name }
  * @returns {Promise<{ ok: boolean, error?: string, data?: object }>}
  */
 async function syncOrganizerSubaccount(user, { bank_code, account_number, bank_name }) {
+  if (isFlutterwaveConfigured() || !process.env.PAYSTACK_SECRET_KEY) {
+    return await syncOrganizerFlutterwaveSubaccount(user, { bank_code, account_number, bank_name });
+  }
   const bankCode = String(bank_code || '').trim();
   const accountNumber = String(account_number || '').trim();
 
@@ -134,6 +144,9 @@ async function syncOrganizerSubaccount(user, { bank_code, account_number, bank_n
  * Looks up the organizer's Paystack subaccount code for a given event.
  */
 async function getOrganizerSubaccountForEvent(event) {
+  if (isFlutterwaveConfigured() || !process.env.PAYSTACK_SECRET_KEY) {
+    return await getOrganizerFlutterwaveSubaccountForEvent(event);
+  }
   if (!event || !event.user_id) return null;
 
   try {
@@ -191,6 +204,9 @@ let bankCache = {
 };
 
 async function getNigerianBankList() {
+  if (isFlutterwaveConfigured() || !process.env.PAYSTACK_SECRET_KEY) {
+    return await getFlutterwaveNigerianBanks();
+  }
   const now = Date.now();
   if (bankCache.banks && bankCache.banks.length > 0 && now - bankCache.cachedAt < 24 * 60 * 60 * 1000) {
     return bankCache.banks;
@@ -240,6 +256,9 @@ const TOP_BANKS_FOR_LOOKUP = [
 ];
 
 async function lookupAccountByNumber(accountNumber) {
+  if (isFlutterwaveConfigured() || !process.env.PAYSTACK_SECRET_KEY) {
+    return await lookupFlutterwaveAccountByNumber(accountNumber);
+  }
   const secretKey = process.env.PAYSTACK_SECRET_KEY;
   const cleanNum = String(accountNumber || '').trim();
   if (!secretKey || !/^\d{10}$/.test(cleanNum)) {

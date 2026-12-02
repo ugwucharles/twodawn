@@ -191,6 +191,26 @@ function resolveMonnifyCallbackUrl(req = {}, frontendOrigin = '', env = process.
   return base;
 }
 
+function resolveFlutterwaveCallbackUrl(req = {}, env = process.env) {
+  const configuredCallbackUrl = String(env.FLUTTERWAVE_CALLBACK_URL || env.FLW_CALLBACK_URL || '').trim();
+  if (
+    configuredCallbackUrl &&
+    !/(?:^https?:\/\/)?twodawn\.com\.ng(?:\/|$)/i.test(configuredCallbackUrl) &&
+    !/twodawn-frontend-real/i.test(configuredCallbackUrl)
+  ) {
+    return configuredCallbackUrl;
+  }
+
+  const requestHost = req?.get?.('host') || req?.headers?.host;
+  if (requestHost && (requestHost.includes('localhost') || requestHost.includes('127.0.0.1'))) {
+    const proto = req?.headers?.['x-forwarded-proto'] || req?.protocol || 'http';
+    return `${proto}://${requestHost}/flutterwave/callback`;
+  }
+
+  const backendBase = String(env.BACKEND_URL || env.APP_URL || env.API_BASE_URL || 'https://api.twodawn.com.ng').replace(/\/$/, '');
+  return `${backendBase}/flutterwave/callback`;
+}
+
 module.exports = {
   NIGERIAN_STATES,
   normalizeStateFilterValue,
@@ -199,4 +219,5 @@ module.exports = {
   matchesDateFilter,
   resolvePaystackCallbackUrl,
   resolveMonnifyCallbackUrl,
+  resolveFlutterwaveCallbackUrl,
 };

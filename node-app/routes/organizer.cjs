@@ -389,8 +389,9 @@ function createOrganizerRouter() {
           bank_code: user?.bank_code || '',
           account_number: user?.account_number || '',
           account_name: user?.account_name || '',
-          paystack_subaccount_code: user?.paystack_subaccount_code || '',
-          payout_locked: Boolean((user?.paystack_subaccount_code && user?.account_number) || (user?.bank_name && user?.account_number)),
+          paystack_subaccount_code: user?.flutterwave_subaccount_id || user?.paystack_subaccount_code || '',
+          flutterwave_subaccount_id: user?.flutterwave_subaccount_id || '',
+          payout_locked: Boolean(((user?.flutterwave_subaccount_id || user?.paystack_subaccount_code) && user?.account_number) || (user?.bank_name && user?.account_number)),
         },
         transactions: recentOrders.filter(o => o.status === 'paid' || o.status === 'used' || o.status === 'confirmed'),
         withdrawals: withdrawals || []
@@ -401,12 +402,12 @@ function createOrganizerRouter() {
     }
   });
 
-  // POST /organizer/wallet/withdraw - manual withdrawals disabled; payouts settle automatically via Paystack Split
+  // POST /organizer/wallet/withdraw - manual withdrawals disabled; payouts settle automatically via Flutterwave Split
   router.post('/wallet/withdraw', async (req, res) => {
     return res.status(400).json({
       ok: false,
       error: 'split_enabled',
-      message: 'Manual withdrawal requests are disabled. All ticket sales are settled directly to your bank account via Paystack Split.',
+      message: 'Manual withdrawal requests are disabled. All ticket sales are settled directly to your bank account via Flutterwave Split.',
     });
   });
 
@@ -422,7 +423,7 @@ function createOrganizerRouter() {
     }
   });
 
-  // GET /organizer/bank/resolve - resolve bank account name
+  // GET /organizer/bank/resolve - resolve bank account name via Flutterwave
   router.get('/bank/resolve', async (req, res) => {
     try {
       if (!req.auth || !req.auth.isAuthenticated) {
@@ -434,21 +435,16 @@ function createOrganizerRouter() {
         return res.status(400).json({ ok: false, message: 'Account number and bank code are required' });
       }
 
-      const url = `https://api.paystack.co/bank/resolve?account_number=${account_number}&bank_code=${bank_code}`;
-      const response = await fetch(url, {
-        headers: {
-          Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY || ''}`
-        }
-      });
-      const data = await response.json();
-      if (!data.status) {
-        return res.status(400).json({ ok: false, message: data.message || 'Could not resolve account name' });
+      const { resolveFlutterwaveBankAccount } = require('../services/flutterwaveService.cjs');
+      const resolved = await resolveFlutterwaveBankAccount(account_number, bank_code);
+      if (!resolved.ok) {
+        return res.status(400).json({ ok: false, message: resolved.message || 'Could not resolve account name' });
       }
 
       return res.json({
         ok: true,
-        account_name: data.data.account_name,
-        account_number: data.data.account_number
+        account_name: resolved.account_name,
+        account_number: resolved.account_number
       });
     } catch (error) {
       console.error('Resolve bank error:', error);
@@ -487,7 +483,7 @@ function createOrganizerRouter() {
       const { findAuthUserById } = require('../models/authUserModel.cjs');
       const currentUser = await findAuthUserById(userId);
 
-      const alreadyHasSubaccount = Boolean(currentUser.paystack_subaccount_code && currentUser.account_number);
+      const alreadyHasSubaccount = Boolean((currentUser.flutterwave_subaccount_id || currentUser.paystack_subaccount_code) && currentUser.account_number);
       if (alreadyHasSubaccount) {
         return res.status(403).json({
           ok: false,
@@ -515,7 +511,8 @@ function createOrganizerRouter() {
           bank_code: updated.bank_code || '',
           account_number: updated.account_number || '',
           account_name: updated.account_name || '',
-          paystack_subaccount_code: updated.paystack_subaccount_code || '',
+          paystack_subaccount_code: updated.flutterwave_subaccount_id || updated.paystack_subaccount_code || '',
+          flutterwave_subaccount_id: updated.flutterwave_subaccount_id || '',
           payout_locked: true,
         }
       });
@@ -594,10 +591,10 @@ function createOrganizerRouter() {
       const { findAuthUserById } = require('../models/authUserModel.cjs');
       const currentUser = await findAuthUserById(userId);
 
-      // Organizer can set their payout bank account ONCE; after a Paystack subaccount is created,
+      // Organizer can set their payout bank account ONCE; after a subaccount is created,
       // only an admin can change it.
       const hasBankInput = (bank_code && String(bank_code).trim() !== '') || (account_number && String(account_number).trim() !== '');
-      const alreadyHasSubaccount = Boolean(currentUser.paystack_subaccount_code && currentUser.account_number);
+      const alreadyHasSubaccount = Boolean((currentUser.flutterwave_subaccount_id || currentUser.paystack_subaccount_code) && currentUser.account_number);
 
       if (hasBankInput) {
         const tryingToChangeLockedAccount =
@@ -609,7 +606,7 @@ function createOrganizerRouter() {
           return res.status(403).json({
             ok: false,
             error: 'payout_locked',
-            message: 'Your payout bank account is already linked to Paystack. Only an administrator can change it.',
+            message: 'Your payout bank account is already linked to Flutterwave. Only an administrator can change it.',
           });
         }
 
