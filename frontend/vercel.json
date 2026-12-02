@@ -1,7 +1,22 @@
 {
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "Cross-Origin-Opener-Policy",
+          "value": "same-origin-allow-popups"
+        }
+      ]
+    }
+  ],
   "rewrites": [
+    {
+      "source": "/flutterwave/callback",
+      "destination": "https://api.twodawn.com.ng/flutterwave/callback"
+    },
     {
       "source": "/paystack/callback",
       "destination": "https://api.twodawn.com.ng/paystack/callback"

@@ -33,8 +33,15 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     const status = error.response?.status
-    const isAdminRoute = window.location.pathname.startsWith('/ucc')
-    if (status === 401 || (isAdminRoute && status === 403)) {
+    const pathname = window.location.pathname
+    const isAdminRoute = pathname.startsWith('/ucc')
+    const isAuthPage =
+      pathname === '/login' ||
+      pathname === '/register' ||
+      pathname === '/organizer/login' ||
+      pathname === '/ucc/login'
+
+    if ((status === 401 || (isAdminRoute && status === 403)) && !isAuthPage) {
       // Clear token and redirect to login
       localStorage.removeItem('token')
       window.location.href = isAdminRoute ? '/ucc/login' : '/login'

@@ -388,26 +388,12 @@ async function organizerGoogleLoginResult(req) {
       };
     }
 
-    const mode = String(req.body?.mode || 'signin').toLowerCase();
-
-    // Find or create organizer user
+    // Find or create organizer user seamlessly ("Continue with Google" signs in existing users
+    // or creates a new organizer account and sends them to /onboarding)
     let user = await findAuthUserByEmail(email);
     let isNewUser = false;
 
     if (!user) {
-      if (mode === 'signin') {
-        return {
-          ok: false,
-          status: 404,
-          body: {
-            ok: false,
-            error: 'account_not_found',
-            message: 'No account found with this Google email. You must sign up with Google first before signing in.',
-          },
-        };
-      }
-
-      // Mode is 'signup': create a new organizer account
       isNewUser = true;
       const config = readAuthConfig();
       // Generate a random secure password for social login fallback
