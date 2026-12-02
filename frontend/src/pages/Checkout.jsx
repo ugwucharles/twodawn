@@ -168,7 +168,7 @@ function Checkout() {
               <span className="w-2.5 h-2.5 rounded-full bg-purple-600 shrink-0 animate-pulse"></span>
               <div>
                 <span className="font-semibold">Staging Sandbox Mode: </span>
-                <span>Testing with Monnify Sandbox. Payments do not charge real money and do not alter live ticket inventory or live organizer balances.</span>
+                <span>Testing with Flutterwave Sandbox. Payments do not charge real money and do not alter live ticket inventory or live organizer balances.</span>
               </div>
             </div>
           )}

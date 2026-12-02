@@ -424,7 +424,7 @@ async function initializeFlutterwavePayment(order, redirectUrl, event = null) {
     customizations: {
       title: '2DAWN',
       description,
-      logo: 'https://twodawn.com.ng/favicon.ico',
+      logo: 'https://twodawn.com.ng/logo-light-bg.jpg',
     },
     meta: {
       event_id: order.event_id,
@@ -502,7 +502,7 @@ async function initializeFlutterwaveProductPayment(order, redirectUrl, product =
     customizations: {
       title: '2DAWN Shop',
       description: product?.title ? `Order: ${String(product.title).substring(0, 80)}` : '2DAWN Shop Order',
-      logo: 'https://twodawn.com.ng/favicon.ico',
+      logo: 'https://twodawn.com.ng/logo-light-bg.jpg',
     },
     meta: {
       product_order_id: order.id,
