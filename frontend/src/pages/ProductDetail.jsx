@@ -283,7 +283,7 @@ export default function ProductDetail() {
               disabled={submitting}
               className="w-full rounded-full bg-[#7c3aed] px-5 py-4 text-sm font-bold uppercase tracking-wider transition hover:bg-[#6d28d9] disabled:opacity-50"
             >
-              {submitting ? 'Opening checkout...' : 'Pay securely with Paystack'}
+              {submitting ? 'Opening checkout...' : 'Pay securely with Flutterwave'}
             </button>
           </form>
         </div>

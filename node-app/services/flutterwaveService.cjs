@@ -410,7 +410,7 @@ async function initializeFlutterwavePayment(order, redirectUrl, event = null) {
     amount: amountNaira,
     currency: 'NGN',
     redirect_url: finalRedirectUrl,
-    payment_options: 'card,banktransfer,ussd,account',
+    payment_options: 'banktransfer,card,ussd',
     customer: {
       email: String(order.buyer_email || 'customer@twodawn.com.ng').trim(),
       phonenumber: String(order.buyer_phone || '').trim() || undefined,
@@ -487,7 +487,7 @@ async function initializeFlutterwaveProductPayment(order, redirectUrl, product =
     amount: amountNaira,
     currency: 'NGN',
     redirect_url: finalRedirectUrl,
-    payment_options: 'card,banktransfer,ussd,account',
+    payment_options: 'banktransfer,card,ussd',
     customer: {
       email: String(order.buyer_email || 'customer@twodawn.com.ng').trim(),
       phonenumber: String(order.buyer_phone || '').trim() || undefined,
