@@ -351,6 +351,11 @@ async function syncOrganizerFlutterwaveSubaccount(user, { bank_code, account_num
 async function getOrganizerFlutterwaveSubaccountForEvent(event) {
   if (!event || !event.user_id) return null;
 
+  // Never mix Live subaccounts into Sandbox/Test mode or write Sandbox subaccounts into shared DB
+  if (isFlutterwaveTestKey()) {
+    return null;
+  }
+
   try {
     await ensureUsersSchema();
     const rows = await query(
@@ -431,15 +436,16 @@ async function initializeFlutterwavePayment(order, redirectUrl, event = null) {
     },
   };
 
-  // Attach organizer subaccount split:
+  // Attach organizer subaccount split in Live mode only:
   // Using flat_subaccount gives the organizer their exact net payout (organizerPayoutNaira),
   // while 2DAWN receives the remaining platform service fee and absorbs Flutterwave's fee.
-  let subaccountId = String(order.subaccount_code || '').trim();
-  if (!subaccountId.startsWith('RS_')) {
+  let subaccountId = isFlutterwaveTestKey() ? '' : String(order.subaccount_code || '').trim();
+  if (!isFlutterwaveTestKey() && !subaccountId.startsWith('RS_')) {
     subaccountId = (await getOrganizerFlutterwaveSubaccountForEvent(event)) || '';
   }
 
   const canSplit =
+    !isFlutterwaveTestKey() &&
     subaccountId.startsWith('RS_') &&
     organizerPayoutNaira > 0 &&
     organizerPayoutNaira < amountNaira &&

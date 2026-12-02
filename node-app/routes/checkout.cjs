@@ -88,7 +88,8 @@ function resolveFrontendUrl(req = null) {
 
 function resolveOrderConfirmationUrl(reference, req = null) {
   let frontendBase;
-  if (String(reference).startsWith('MNF_')) {
+  const refStr = String(reference || '');
+  if (refStr.startsWith('MNF_') || refStr.startsWith('FLW_TEST_')) {
     const host = req?.get?.('host') || req?.headers?.host || '';
     if (host.includes('localhost') || host.includes('127.0.0.1')) {
       frontendBase = 'http://localhost:5173';
@@ -333,7 +334,10 @@ function createCheckoutRouter() {
       }
 
       // Create order
-      const reference = generateReference(activeProvider);
+      const rawReference = generateReference(activeProvider);
+      const reference = isTestOrder && isFlutterwave
+        ? rawReference.replace(/^FLW_/, 'FLW_TEST_')
+        : rawReference;
       const order = await createOrder({
         event_id: eventId,
         ticket_type: ticket_type || null,
@@ -570,7 +574,9 @@ function createCheckoutRouter() {
       const status = String(req.query.status || '').toLowerCase();
       console.log('🔔 Flutterwave callback received:', { reference, transactionId, status });
 
-      const targetFrontend = resolveFrontendUrl(req);
+      const targetFrontend = reference.startsWith('FLW_TEST_')
+        ? 'https://twodawn-staging.vercel.app'
+        : resolveFrontendUrl(req);
 
       if (!reference) {
         console.warn('⚠️ Flutterwave callback: missing tx_ref');
@@ -600,7 +606,10 @@ function createCheckoutRouter() {
       return res.redirect(redirectUrl);
     } catch (error) {
       console.error('❌ Flutterwave callback error:', error);
-      const targetFrontend = resolveFrontendUrl(req);
+      const refFallback = String(req.query?.tx_ref || req.query?.reference || '');
+      const targetFrontend = refFallback.startsWith('FLW_TEST_')
+        ? 'https://twodawn-staging.vercel.app'
+        : resolveFrontendUrl(req);
       return res.redirect(`${targetFrontend}/events?payment=error`);
     }
   });

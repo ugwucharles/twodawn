@@ -258,7 +258,7 @@ async function finalizePayment(reference, transactionId = null) {
       return { success: false, error: 'Payment amount mismatch' };
     }
 
-    const isTestOrder = Boolean(order.is_test || isMonnify || refStr.startsWith('MNF_'));
+    const isTestOrder = Boolean(order.is_test || isMonnify || refStr.startsWith('MNF_') || refStr.startsWith('FLW_TEST_'));
 
     // Only decrement capacity and increment coupon uses for real production orders so staging never impacts live inventory
     if (!isTestOrder) {

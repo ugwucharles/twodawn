@@ -192,6 +192,25 @@ function resolveMonnifyCallbackUrl(req = {}, frontendOrigin = '', env = process.
 }
 
 function resolveFlutterwaveCallbackUrl(req = {}, env = process.env) {
+  const requestHost = req?.get?.('host') || req?.headers?.host || '';
+  if (requestHost && (requestHost.includes('localhost') || requestHost.includes('127.0.0.1'))) {
+    const proto = req?.headers?.['x-forwarded-proto'] || req?.protocol || 'http';
+    return `${proto}://${requestHost}/flutterwave/callback`;
+  }
+
+  // On staging/preview Vercel deployments, always route callbacks back to the staging API
+  // so Sandbox keys verify Sandbox transactions and redirect back to staging frontend.
+  const isStaging =
+    requestHost.includes('vercel.app') ||
+    requestHost.includes('staging') ||
+    (env.VERCEL_ENV && env.VERCEL_ENV !== 'production') ||
+    (env.VERCEL_GIT_COMMIT_REF && env.VERCEL_GIT_COMMIT_REF !== 'main');
+
+  if (isStaging) {
+    const stagingHost = requestHost.includes('vercel.app') ? requestHost : 'twodawn-staging-api.vercel.app';
+    return `https://${stagingHost}/flutterwave/callback`;
+  }
+
   const configuredCallbackUrl = String(env.FLUTTERWAVE_CALLBACK_URL || env.FLW_CALLBACK_URL || '').trim();
   if (
     configuredCallbackUrl &&
@@ -199,12 +218,6 @@ function resolveFlutterwaveCallbackUrl(req = {}, env = process.env) {
     !/twodawn-frontend-real/i.test(configuredCallbackUrl)
   ) {
     return configuredCallbackUrl;
-  }
-
-  const requestHost = req?.get?.('host') || req?.headers?.host;
-  if (requestHost && (requestHost.includes('localhost') || requestHost.includes('127.0.0.1'))) {
-    const proto = req?.headers?.['x-forwarded-proto'] || req?.protocol || 'http';
-    return `${proto}://${requestHost}/flutterwave/callback`;
   }
 
   const backendBase = String(env.BACKEND_URL || env.APP_URL || env.API_BASE_URL || 'https://api.twodawn.com.ng').replace(/\/$/, '');
