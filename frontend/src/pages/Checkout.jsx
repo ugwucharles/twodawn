@@ -285,15 +285,15 @@ function Checkout() {
               <div className="sticky top-8 flex flex-col gap-4">
 
                 <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-                  <div className="h-36 bg-gradient-to-br from-purple-100 to-purple-50 relative">
-                    {eventImage ? (
-                      <img src={eventImage} alt={event.title} className="absolute inset-0 w-full h-full object-cover" />
-                    ) : (
-                      <div className="absolute inset-0 flex items-center justify-center">
-                        <span className="text-4xl">🎟️</span>
-                      </div>
-                    )}
-                  </div>
+                  {eventImage ? (
+                    <div className="w-full bg-zinc-950">
+                      <img src={eventImage} alt={event.title} className="w-full h-auto block" />
+                    </div>
+                  ) : (
+                    <div className="h-36 bg-gradient-to-br from-purple-100 to-purple-50 flex items-center justify-center">
+                      <span className="text-4xl">🎟️</span>
+                    </div>
+                  )}
                   <div className="p-4">
                     <h3 className="font-extrabold text-gray-900 text-base leading-tight">{event.title}</h3>
                     {event.venue && (
