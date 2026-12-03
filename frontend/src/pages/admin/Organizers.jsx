@@ -1,43 +1,42 @@
 import { useState, useEffect, useMemo } from 'react';
 import api from '../../services/api';
-import { Users, Plus, Edit2, Trash2, Search, Loader2, X } from 'lucide-react';
+import { Users, Plus, Edit2, Trash2, Search, Loader2, X, RefreshCw } from 'lucide-react';
 import TablePagination from '../../components/admin/TablePagination';
 
 const DEFAULT_BANKS = [
   { name: 'Access Bank', code: '044' },
-  { name: 'Access Bank (Diamond)', code: '063' },
   { name: 'Ecobank Nigeria', code: '050' },
   { name: 'Fidelity Bank', code: '070' },
   { name: 'First Bank of Nigeria', code: '011' },
   { name: 'First City Monument Bank (FCMB)', code: '214' },
   { name: 'Guaranty Trust Bank (GTBank)', code: '058' },
-  { name: 'Heritage Bank', code: '030' },
   { name: 'Jaiz Bank', code: '301' },
   { name: 'Keystone Bank', code: '082' },
-  { name: 'Kuda Bank', code: '50211' },
-  { name: 'Moniepoint MFB', code: '50515' },
-  { name: 'OPay Digital Services Limited (PayCom)', code: '999992' },
-  { name: 'Optimus Bank', code: '107' },
-  { name: 'PalmPay', code: '999991' },
-  { name: 'Parallex Bank', code: '104' },
+  { name: 'Kuda Bank', code: '090267' },
+  { name: 'Moniepoint Microfinance Bank', code: '090405' },
+  { name: 'OPay Digital Services Limited', code: '100004' },
+  { name: 'PalmPay', code: '100033' },
   { name: 'Polaris Bank', code: '076' },
-  { name: 'Premium Trust Bank', code: '105' },
   { name: 'Providus Bank', code: '101' },
-  { name: 'Rubies MFB', code: '125' },
-  { name: 'Signature Bank', code: '106' },
   { name: 'Stanbic IBTC Bank', code: '221' },
   { name: 'Standard Chartered Bank', code: '068' },
   { name: 'Sterling Bank', code: '232' },
-  { name: 'Suntrust Bank', code: '100' },
-  { name: 'TAJ Bank', code: '302' },
-  { name: 'Titan Trust Bank', code: '102' },
   { name: 'Union Bank of Nigeria', code: '032' },
   { name: 'United Bank For Africa (UBA)', code: '033' },
   { name: 'Unity Bank', code: '215' },
-  { name: 'VFD Microfinance Bank', code: '566' },
+  { name: 'VFD Microfinance Bank', code: '090110' },
   { name: 'Wema Bank', code: '035' },
   { name: 'Zenith Bank', code: '057' },
 ];
+
+const LEGACY_BANK_MAP = {
+  '999992': '100004',
+  '999991': '100033',
+  '50211': '090267',
+  '50515': '090405',
+  '566': '090110',
+  '063': '044',
+};
 
 function AdminOrganizers() {
   const [organizers, setOrganizers] = useState([]);
@@ -53,6 +52,8 @@ function AdminOrganizers() {
   const [resolvingBank, setResolvingBank] = useState(false);
   const [bankError, setBankError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [syncingSplits, setSyncingSplits] = useState(false);
+  const [syncNotice, setSyncNotice] = useState(null);
 
   // Form states
   const [formData, setFormData] = useState({
@@ -174,12 +175,34 @@ function AdminOrganizers() {
       email: organizer.email || '',
       username: organizer.username || '',
       password: '',
-      bank_code: organizer.bank_code || '',
+      bank_code: LEGACY_BANK_MAP[organizer.bank_code] || organizer.bank_code || '',
       bank_name: organizer.bank_name || '',
       account_number: organizer.account_number || '',
       account_name: organizer.account_name || '',
     });
     setModalOpen(true);
+  };
+
+  const handleSyncAllSplits = async () => {
+    setSyncingSplits(true);
+    setSyncNotice(null);
+    try {
+      const res = await api.post('/ucc/organizers/sync-subaccounts');
+      if (res.data?.ok) {
+        setSyncNotice({
+          ok: true,
+          message: `Synced ${res.data.synced} organizer(s) to Flutterwave Split, ${res.data.already_linked} already linked, ${res.data.no_bank} missing bank details${res.data.failed > 0 ? `, ${res.data.failed} failed` : ''}.`,
+        });
+        fetchOrganizers();
+      }
+    } catch (err) {
+      setSyncNotice({
+        ok: false,
+        message: err.response?.data?.error || 'Failed to sync Flutterwave split subaccounts',
+      });
+    } finally {
+      setSyncingSplits(false);
+    }
   };
 
   const handleSubmit = async (e) => {
@@ -255,14 +278,35 @@ function AdminOrganizers() {
             Manage organizers, accounts, and bank payout details
           </p>
         </div>
-        <button
-          onClick={openCreateModal}
-          className="px-4 py-2.5 bg-[#7c3aed] hover:bg-[#6d28d9] text-white rounded-xl font-bold uppercase tracking-wider text-xs transition-all shadow-md shadow-purple-900/40 flex items-center justify-center gap-2 shrink-0"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Add Organizer</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={handleSyncAllSplits}
+            disabled={syncingSplits}
+            className="px-4 py-2.5 bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-200 rounded-xl font-bold uppercase tracking-wider text-xs transition-all flex items-center justify-center gap-2 shrink-0 disabled:opacity-50"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${syncingSplits ? 'animate-spin' : ''}`} />
+            <span>{syncingSplits ? 'Syncing Splits...' : 'Sync Flutterwave Splits'}</span>
+          </button>
+          <button
+            onClick={openCreateModal}
+            className="px-4 py-2.5 bg-[#7c3aed] hover:bg-[#6d28d9] text-white rounded-xl font-bold uppercase tracking-wider text-xs transition-all shadow-md shadow-purple-900/40 flex items-center justify-center gap-2 shrink-0"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Add Organizer</span>
+          </button>
+        </div>
       </div>
+
+      {syncNotice && (
+        <div className={`p-4 rounded-xl border text-xs font-mono ${
+          syncNotice.ok
+            ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+            : 'bg-rose-500/10 border-rose-500/30 text-rose-300'
+        }`}>
+          {syncNotice.message}
+        </div>
+      )}
 
       {/* Search Filter Bar */}
       <div className="relative">

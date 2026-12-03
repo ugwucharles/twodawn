@@ -270,7 +270,79 @@ function createAdminRouter() {
     }
   });
 
-  // PATCH /admin/organizers/:id - update organizer (including Paystack subaccount payout details)
+  // POST /admin/organizers/sync-subaccounts - sync all organizers with bank details into Flutterwave split subaccounts
+  router.post('/organizers/sync-subaccounts', async (req, res) => {
+    try {
+      const { ensureUsersSchema } = require('../db/ensureUsersSchema.cjs');
+      await ensureUsersSchema();
+      const { query } = require('../db/client.cjs');
+      const {
+        isFlutterwaveConfigured,
+        syncOrganizerFlutterwaveSubaccount,
+      } = require('../services/flutterwaveService.cjs');
+
+      if (!isFlutterwaveConfigured()) {
+        return res.status(500).json({ ok: false, error: 'Flutterwave secret key is not configured' });
+      }
+
+      const organizers = await query(`
+        SELECT id, name, email, whatsapp_number, bank_name, bank_code, account_number, account_name, flutterwave_subaccount_id
+        FROM users
+        WHERE is_organizer = 1
+      `);
+
+      let synced = 0;
+      let already_linked = 0;
+      let no_bank = 0;
+      let failed = 0;
+      const results = [];
+
+      for (const org of organizers || []) {
+        const existingId = String(org.flutterwave_subaccount_id || '').trim();
+        if (existingId.startsWith('RS_')) {
+          already_linked++;
+          results.push({ id: org.id, name: org.name, status: 'already_linked', subaccount_id: existingId });
+          continue;
+        }
+        if (!org.bank_code || !org.account_number) {
+          no_bank++;
+          results.push({ id: org.id, name: org.name, status: 'no_bank' });
+          continue;
+        }
+
+        const resSync = await syncOrganizerFlutterwaveSubaccount(org, {
+          bank_code: org.bank_code,
+          account_number: org.account_number,
+          bank_name: org.bank_name,
+        });
+
+        if (resSync.ok && resSync.data?.flutterwave_subaccount_id?.startsWith('RS_')) {
+          synced++;
+          results.push({
+            id: org.id,
+            name: org.name,
+            status: 'synced',
+            subaccount_id: resSync.data.flutterwave_subaccount_id,
+          });
+        } else {
+          failed++;
+          results.push({
+            id: org.id,
+            name: org.name,
+            status: 'failed',
+            error: resSync.error || 'Sync failed',
+          });
+        }
+      }
+
+      return res.json({ ok: true, synced, already_linked, no_bank, failed, results });
+    } catch (error) {
+      console.error('Sync subaccounts error:', error);
+      return res.status(500).json({ ok: false, error: error.message || 'Failed to sync subaccounts' });
+    }
+  });
+
+  // PATCH /admin/organizers/:id - update organizer (including Flutterwave subaccount payout details)
   router.patch('/organizers/:id', async (req, res) => {
     try {
       const { ensureUsersSchema } = require('../db/ensureUsersSchema.cjs');

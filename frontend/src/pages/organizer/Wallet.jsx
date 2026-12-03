@@ -4,39 +4,38 @@ import { Landmark, Loader2, ShieldCheck, Lock, CheckCircle, AlertCircle, Sparkle
 
 const DEFAULT_BANKS = [
   { name: 'Access Bank', code: '044' },
-  { name: 'Access Bank (Diamond)', code: '063' },
   { name: 'Ecobank Nigeria', code: '050' },
   { name: 'Fidelity Bank', code: '070' },
   { name: 'First Bank of Nigeria', code: '011' },
   { name: 'First City Monument Bank (FCMB)', code: '214' },
   { name: 'Guaranty Trust Bank (GTBank)', code: '058' },
-  { name: 'Heritage Bank', code: '030' },
   { name: 'Jaiz Bank', code: '301' },
   { name: 'Keystone Bank', code: '082' },
-  { name: 'Kuda Bank', code: '50211' },
-  { name: 'Moniepoint MFB', code: '50515' },
-  { name: 'OPay Digital Services Limited (PayCom)', code: '999992' },
-  { name: 'Optimus Bank', code: '107' },
-  { name: 'PalmPay', code: '999991' },
-  { name: 'Parallex Bank', code: '104' },
+  { name: 'Kuda Bank', code: '090267' },
+  { name: 'Moniepoint Microfinance Bank', code: '090405' },
+  { name: 'OPay Digital Services Limited', code: '100004' },
+  { name: 'PalmPay', code: '100033' },
   { name: 'Polaris Bank', code: '076' },
-  { name: 'Premium Trust Bank', code: '105' },
   { name: 'Providus Bank', code: '101' },
-  { name: 'Rubies MFB', code: '125' },
-  { name: 'Signature Bank', code: '106' },
   { name: 'Stanbic IBTC Bank', code: '221' },
   { name: 'Standard Chartered Bank', code: '068' },
   { name: 'Sterling Bank', code: '232' },
-  { name: 'Suntrust Bank', code: '100' },
-  { name: 'TAJ Bank', code: '302' },
-  { name: 'Titan Trust Bank', code: '102' },
   { name: 'Union Bank of Nigeria', code: '032' },
   { name: 'United Bank For Africa (UBA)', code: '033' },
   { name: 'Unity Bank', code: '215' },
-  { name: 'VFD Microfinance Bank', code: '566' },
+  { name: 'VFD Microfinance Bank', code: '090110' },
   { name: 'Wema Bank', code: '035' },
   { name: 'Zenith Bank', code: '057' },
 ];
+
+const LEGACY_BANK_MAP = {
+  '999992': '100004',
+  '999991': '100033',
+  '50211': '090267',
+  '50515': '090405',
+  '566': '090110',
+  '063': '044',
+};
 
 function OrganizerWallet() {
   const [wallet, setWallet] = useState({
@@ -82,9 +81,10 @@ function OrganizerWallet() {
       const pa = response.data.payout_account || {};
       setPayoutAccount(pa);
       if (pa.account_number) {
+        const normalizedCode = LEGACY_BANK_MAP[pa.bank_code] || pa.bank_code || '';
         setBankForm({
           bank_name: pa.bank_name || '',
-          bank_code: pa.bank_code || '',
+          bank_code: normalizedCode,
           account_number: pa.account_number || '',
           account_name: pa.account_name || '',
         });

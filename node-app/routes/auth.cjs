@@ -388,8 +388,9 @@ function createPublicAuthRouter() {
           bank_code: updated.bank_code || '',
           account_number: updated.account_number || '',
           account_name: updated.account_name || '',
-          paystack_subaccount_code: updated.paystack_subaccount_code || '',
-          payout_locked: Boolean((updated.paystack_subaccount_code && updated.account_number) || (updated.bank_name && updated.account_number)),
+          paystack_subaccount_code: updated.flutterwave_subaccount_id || updated.paystack_subaccount_code || '',
+          flutterwave_subaccount_id: updated.flutterwave_subaccount_id || '',
+          payout_locked: Boolean(((updated.flutterwave_subaccount_id || updated.paystack_subaccount_code) && updated.account_number) || (updated.bank_name && updated.account_number)),
         },
       });
     })
