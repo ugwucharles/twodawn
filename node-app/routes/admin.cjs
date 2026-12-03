@@ -535,7 +535,8 @@ function getBankCodeFromName(bankName) {
   if (name.includes('first bank') || name.includes('firstbank')) return '011';
   if (name.includes('wema')) return '035';
   if (name.includes('kuda')) return '090267';
-  if (name.includes('moniepoint')) return '50515';
+  if (name.includes('moniepoint')) return '090405';
+  if (name.includes('vfd')) return '090110';
   if (name.includes('palmpay')) return '100033';
   return null;
 }

@@ -37,7 +37,6 @@ function authHeaders() {
  */
 const FALLBACK_BANKS = [
   { name: 'Access Bank', code: '044' },
-  { name: 'Access Bank (Diamond)', code: '063' },
   { name: 'Ecobank Nigeria', code: '050' },
   { name: 'Fidelity Bank', code: '070' },
   { name: 'First Bank of Nigeria', code: '011' },
@@ -46,7 +45,7 @@ const FALLBACK_BANKS = [
   { name: 'Jaiz Bank', code: '301' },
   { name: 'Keystone Bank', code: '082' },
   { name: 'Kuda Bank', code: '090267' },
-  { name: 'Moniepoint MFB', code: '50515' },
+  { name: 'Moniepoint MFB', code: '090405' },
   { name: 'OPay Digital Services Limited', code: '100004' },
   { name: 'PalmPay', code: '100033' },
   { name: 'Polaris Bank', code: '076' },
@@ -57,10 +56,33 @@ const FALLBACK_BANKS = [
   { name: 'Union Bank of Nigeria', code: '032' },
   { name: 'United Bank For Africa (UBA)', code: '033' },
   { name: 'Unity Bank', code: '215' },
-  { name: 'VFD Microfinance Bank', code: '566' },
+  { name: 'VFD Microfinance Bank', code: '090110' },
   { name: 'Wema Bank', code: '035' },
   { name: 'Zenith Bank', code: '057' },
 ];
+
+const LEGACY_PAYSTACK_TO_FLW_BANK_CODE = {
+  '999992': '100004', // OPay
+  '999991': '100033', // PalmPay
+  '50211': '090267',  // Kuda
+  '50515': '090405',  // Moniepoint
+  '566': '090110',    // VFD MFB
+  '063': '044',       // Access Bank (Diamond)
+};
+
+function normalizeFlutterwaveBankCode(bankCode, bankName = '') {
+  const code = String(bankCode || '').trim();
+  if (LEGACY_PAYSTACK_TO_FLW_BANK_CODE[code]) {
+    return LEGACY_PAYSTACK_TO_FLW_BANK_CODE[code];
+  }
+  const nameLower = String(bankName || '').toLowerCase();
+  if (nameLower.includes('opay')) return '100004';
+  if (nameLower.includes('palmpay')) return '100033';
+  if (nameLower.includes('kuda')) return '090267';
+  if (nameLower.includes('moniepoint')) return '090405';
+  if (nameLower.includes('vfd')) return '090110';
+  return code;
+}
 
 let bankCache = {
   banks: null,
@@ -114,9 +136,9 @@ async function getFlutterwaveNigerianBanks() {
 /**
  * Resolves a Nigerian bank account name via Flutterwave v3 POST /accounts/resolve.
  */
-async function resolveFlutterwaveBankAccount(accountNumber, bankCode) {
+async function resolveFlutterwaveBankAccount(accountNumber, bankCode, bankName = '') {
   const cleanNum = String(accountNumber || '').trim();
-  const cleanCode = String(bankCode || '').trim();
+  const cleanCode = normalizeFlutterwaveBankCode(bankCode, bankName);
   if (!/^\d{10}$/.test(cleanNum) || !cleanCode) {
     return { ok: false, message: 'A valid 10-digit account number and bank code are required.' };
   }
@@ -152,7 +174,7 @@ async function resolveFlutterwaveBankAccount(accountNumber, bankCode) {
 const TOP_BANKS_FOR_LOOKUP = [
   { name: 'OPay Digital Services Limited', code: '100004' },
   { name: 'PalmPay', code: '100033' },
-  { name: 'Moniepoint MFB', code: '50515' },
+  { name: 'Moniepoint MFB', code: '090405' },
   { name: 'Kuda Bank', code: '090267' },
   { name: 'Guaranty Trust Bank (GTBank)', code: '058' },
   { name: 'Access Bank', code: '044' },
@@ -203,13 +225,33 @@ async function lookupFlutterwaveAccountByNumber(accountNumber) {
   return { ok: true, found: false };
 }
 
+async function findExistingFlutterwaveSubaccount(accountNumber, bankCode) {
+  try {
+    const res = await fetch(`${FLUTTERWAVE_BASE_URL}/subaccounts`, {
+      method: 'GET',
+      headers: authHeaders(),
+    });
+    const json = await res.json();
+    const list = Array.isArray(json?.data) ? json.data : [];
+    const match = list.find(
+      (s) =>
+        String(s.account_number || '').trim() === String(accountNumber).trim() &&
+        String(s.account_bank || '').trim() === String(bankCode).trim()
+    );
+    return match?.subaccount_id ? String(match.subaccount_id).trim() : null;
+  } catch (_) {
+    return null;
+  }
+}
+
 /**
  * Resolves an organizer's bank account via Flutterwave and creates a Flutterwave subaccount.
  */
 async function syncOrganizerFlutterwaveSubaccount(user, { bank_code, account_number, bank_name }) {
   await ensureUsersSchema();
 
-  const bankCode = String(bank_code || '').trim();
+  const rawBankCode = String(bank_code || '').trim();
+  const bankCode = normalizeFlutterwaveBankCode(rawBankCode, bank_name || user?.bank_name || '');
   const accountNumber = String(account_number || '').trim();
 
   if (!bankCode && !accountNumber) {
@@ -226,7 +268,7 @@ async function syncOrganizerFlutterwaveSubaccount(user, { bank_code, account_num
 
   if (
     user &&
-    String(user.bank_code || '').trim() === bankCode &&
+    normalizeFlutterwaveBankCode(user.bank_code, user.bank_name) === bankCode &&
     String(user.account_number || '').trim() === accountNumber &&
     currentSubaccount.startsWith('RS_')
   ) {
@@ -251,7 +293,7 @@ async function syncOrganizerFlutterwaveSubaccount(user, { bank_code, account_num
     let accountName = user?.account_name || '';
     if (secretKey) {
       try {
-        const resolved = await resolveFlutterwaveBankAccount(accountNumber, bankCode);
+        const resolved = await resolveFlutterwaveBankAccount(accountNumber, bankCode, bank_name || user?.bank_name || '');
         if (resolved.ok && resolved.account_name) {
           accountName = resolved.account_name;
         } else if (!isTest) {
@@ -272,7 +314,11 @@ async function syncOrganizerFlutterwaveSubaccount(user, { bank_code, account_num
 
     let subaccountId = currentSubaccount.startsWith('RS_') ? currentSubaccount : '';
 
-    if (secretKey) {
+    if (secretKey && !subaccountId) {
+      subaccountId = (await findExistingFlutterwaveSubaccount(accountNumber, bankCode)) || '';
+    }
+
+    if (secretKey && !subaccountId) {
       try {
         const payload = {
           account_bank: bankCode,
@@ -296,11 +342,17 @@ async function syncOrganizerFlutterwaveSubaccount(user, { bank_code, account_num
 
         if (subRes.ok && subJson?.status === 'success' && subJson?.data?.subaccount_id) {
           subaccountId = subJson.data.subaccount_id;
-        } else if (!isTest) {
-          return {
-            ok: false,
-            error: subJson?.message || 'Flutterwave rejected these bank details.',
-          };
+        } else {
+          // Check if Flutterwave rejected due to an existing subaccount
+          const existingId = await findExistingFlutterwaveSubaccount(accountNumber, bankCode);
+          if (existingId) {
+            subaccountId = existingId;
+          } else if (!isTest) {
+            return {
+              ok: false,
+              error: subJson?.message || 'Flutterwave rejected these bank details.',
+            };
+          }
         }
       } catch (e) {
         if (!isTest) throw e;

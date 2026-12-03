@@ -535,10 +535,30 @@ async function getSystemHealth() {
     // error_logs table might not exist
   }
 
+  // 5. Payment Split status
+  const flwKey = String(process.env.FLUTTERWAVE_SECRET_KEY || process.env.FLW_SECRET_KEY || '').trim();
+  let payment_split = 'unconfigured';
+  if (flwKey.startsWith('FLWSECK_TEST')) {
+    payment_split = 'sandbox';
+  } else if (flwKey && results.payment_gateway === 'healthy') {
+    try {
+      const orgRows = await query(`
+        SELECT COUNT(*) as total,
+               SUM(CASE WHEN COALESCE(flutterwave_subaccount_id, '') LIKE 'RS_%' THEN 1 ELSE 0 END) as linked
+        FROM users WHERE is_organizer = 1
+      `);
+      const linked = Number(orgRows[0]?.linked || 0);
+      payment_split = linked > 0 ? 'healthy' : 'ready';
+    } catch (_) {
+      payment_split = 'ready';
+    }
+  }
+
   return {
     database: results.database,
     api: results.api,
     payment_gateway: results.payment_gateway,
+    payment_split,
     email_service: results.email_service,
     recent_errors: recentErrors,
   };
