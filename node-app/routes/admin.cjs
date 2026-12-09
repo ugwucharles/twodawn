@@ -329,6 +329,9 @@ function createAdminRouter() {
           results.push({
             id: org.id,
             name: org.name,
+            bank_name: org.bank_name || '',
+            bank_code: org.bank_code || '',
+            account_number: org.account_number || '',
             status: 'failed',
             error: resSync.error || 'Sync failed',
           });

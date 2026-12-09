@@ -192,9 +192,11 @@ function AdminOrganizers() {
     try {
       const res = await api.post('/ucc/organizers/sync-subaccounts');
       if (res.data?.ok) {
+        const failedItems = (res.data.results || []).filter((r) => r.status === 'failed');
         setSyncNotice({
-          ok: true,
+          ok: failedItems.length === 0,
           message: `Synced ${res.data.synced} organizer(s) to Flutterwave Split, ${res.data.already_linked} already linked, ${res.data.no_bank} missing bank details${res.data.failed > 0 ? `, ${res.data.failed} failed` : ''}.`,
+          failedItems,
         });
         fetchOrganizers();
       }
@@ -302,12 +304,21 @@ function AdminOrganizers() {
       </div>
 
       {syncNotice && (
-        <div className={`p-4 rounded-xl border text-xs font-mono ${
+        <div className={`p-4 rounded-xl border text-xs font-mono space-y-2 ${
           syncNotice.ok
             ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
-            : 'bg-rose-500/10 border-rose-500/30 text-rose-300'
+            : 'bg-amber-500/10 border-amber-500/30 text-amber-200'
         }`}>
-          {syncNotice.message}
+          <p>{syncNotice.message}</p>
+          {Array.isArray(syncNotice.failedItems) && syncNotice.failedItems.length > 0 && (
+            <ul className="space-y-1 pt-1 border-t border-amber-500/20 text-[11px] text-rose-300">
+              {syncNotice.failedItems.map((item) => (
+                <li key={item.id || item.name}>
+                  • <strong>{item.name}</strong> ({item.bank_name || 'No bank'} / code: {item.bank_code || '—'} / {item.account_number || '—'}): {item.error}
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       )}
 
