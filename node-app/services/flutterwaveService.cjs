@@ -48,6 +48,7 @@ const FALLBACK_BANKS = [
   { name: 'Moniepoint MFB', code: '090405' },
   { name: 'OPay Digital Services Limited', code: '100004' },
   { name: 'PalmPay', code: '100033' },
+  { name: 'PocketApp', code: '100042' },
   { name: 'Polaris Bank', code: '076' },
   { name: 'Providus Bank', code: '101' },
   { name: 'Stanbic IBTC Bank', code: '221' },
@@ -68,6 +69,8 @@ const LEGACY_PAYSTACK_TO_FLW_BANK_CODE = {
   '50515': '090405',  // Moniepoint
   '566': '090110',    // VFD MFB
   '063': '044',       // Access Bank (Diamond)
+  '51204': '100042',  // PocketApp (Abeg)
+  '090531': '100042', // PocketApp legacy code
 };
 
 function normalizeFlutterwaveBankCode(bankCode, bankName = '') {
@@ -81,6 +84,7 @@ function normalizeFlutterwaveBankCode(bankCode, bankName = '') {
   if (nameLower.includes('kuda')) return '090267';
   if (nameLower.includes('moniepoint')) return '090405';
   if (nameLower.includes('vfd')) return '090110';
+  if (nameLower.includes('pocket') || nameLower.includes('abeg')) return '100042';
   return code;
 }
 
@@ -176,6 +180,7 @@ const TOP_BANKS_FOR_LOOKUP = [
   { name: 'PalmPay', code: '100033' },
   { name: 'Moniepoint MFB', code: '090405' },
   { name: 'Kuda Bank', code: '090267' },
+  { name: 'PocketApp', code: '100042' },
   { name: 'Guaranty Trust Bank (GTBank)', code: '058' },
   { name: 'Access Bank', code: '044' },
   { name: 'Zenith Bank', code: '057' },
@@ -661,11 +666,23 @@ async function getFlutterwaveBalance() {
   return await response.json();
 }
 
+/**
+ * Fetches recent payout transfers from Flutterwave.
+ */
+async function getFlutterwaveTransfers(page = 1) {
+  const response = await fetch(`${FLUTTERWAVE_BASE_URL}/transfers?page=${encodeURIComponent(String(page))}`, {
+    method: 'GET',
+    headers: authHeaders(),
+  });
+  return await response.json();
+}
+
 module.exports = {
   getFlutterwaveSecretKey,
   getFlutterwaveWebhookHash,
   isFlutterwaveConfigured,
   isFlutterwaveTestKey,
+  normalizeFlutterwaveBankCode,
   getFlutterwaveNigerianBanks,
   resolveFlutterwaveBankAccount,
   lookupFlutterwaveAccountByNumber,
@@ -677,4 +694,5 @@ module.exports = {
   verifyFlutterwaveWebhookSignature,
   initiateFlutterwaveTransfer,
   getFlutterwaveBalance,
+  getFlutterwaveTransfers,
 };

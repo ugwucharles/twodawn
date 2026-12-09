@@ -579,7 +579,165 @@ function createAdminRouter() {
     }
   });
 
-  // GET /admin/withdrawals - list all withdrawal requests
+  // GET /admin/payouts/overview - live Flutterwave balance, transfer history, active split subaccounts, and legacy withdrawal requests
+  router.get('/payouts/overview', async (req, res) => {
+    try {
+      const { ensureUsersSchema } = require('../db/ensureUsersSchema.cjs');
+      await ensureUsersSchema();
+      const { query } = require('../db/client.cjs');
+      const {
+        isFlutterwaveConfigured,
+        getFlutterwaveBalance,
+        getFlutterwaveTransfers,
+      } = require('../services/flutterwaveService.cjs');
+
+      const [organizers, legacyWithdrawals, balRes, trRes] = await Promise.all([
+        query(`
+          SELECT id, name, email, bank_name, bank_code, account_number, account_name, flutterwave_subaccount_id
+          FROM users
+          WHERE is_organizer = 1
+          ORDER BY name ASC
+        `),
+        query(`
+          SELECT w.*, u.name as organizer_name, u.email as organizer_email
+          FROM withdrawals w
+          LEFT JOIN users u ON w.user_id = u.id
+          ORDER BY w.created_at DESC
+        `).catch(() => []),
+        isFlutterwaveConfigured() ? getFlutterwaveBalance().catch(() => null) : Promise.resolve(null),
+        isFlutterwaveConfigured() ? getFlutterwaveTransfers(1).catch(() => null) : Promise.resolve(null),
+      ]);
+
+      const orgList = Array.isArray(organizers) ? organizers : [];
+      const activeSplits = orgList.filter((o) => String(o.flutterwave_subaccount_id || '').trim().startsWith('RS_'));
+      const pendingSync = orgList.filter(
+        (o) => !String(o.flutterwave_subaccount_id || '').trim().startsWith('RS_') && o.bank_code && o.account_number
+      );
+      const missingBank = orgList.filter((o) => !o.bank_code || !o.account_number);
+
+      const balanceData = balRes?.status === 'success' && balRes?.data ? balRes.data : null;
+      const transfersData = trRes?.status === 'success' && Array.isArray(trRes?.data)
+        ? trRes.data.map((t) => ({
+            id: t.id,
+            amount: Number(t.amount || 0),
+            fee: Number(t.fee || 0),
+            currency: t.currency || 'NGN',
+            status: t.status || 'UNKNOWN',
+            reference: t.reference || '',
+            narration: t.narration || '',
+            full_name: t.full_name || '',
+            account_number: t.account_number || '',
+            bank_name: t.bank_name || '',
+            bank_code: t.bank_code || '',
+            complete_message: t.complete_message || '',
+            created_at: t.created_at || null,
+          }))
+        : [];
+
+      return res.json({
+        ok: true,
+        balance: balanceData
+          ? {
+              currency: balanceData.currency || 'NGN',
+              available_balance: Number(balanceData.available_balance || 0),
+              ledger_balance: Number(balanceData.ledger_balance || 0),
+            }
+          : null,
+        transfers: transfersData,
+        splits: {
+          total_organizers: orgList.length,
+          active_count: activeSplits.length,
+          pending_sync_count: pendingSync.length,
+          missing_bank_count: missingBank.length,
+          active_organizers: activeSplits.map((o) => ({
+            id: o.id,
+            name: o.name,
+            email: o.email,
+            bank_name: o.bank_name,
+            account_number: o.account_number,
+            account_name: o.account_name,
+            subaccount_id: o.flutterwave_subaccount_id,
+          })),
+        },
+        legacy_withdrawals: Array.isArray(legacyWithdrawals) ? legacyWithdrawals : [],
+      });
+    } catch (error) {
+      console.error('Get payouts overview error:', error);
+      return res.status(500).json({ ok: false, error: 'Failed to load Flutterwave payouts overview' });
+    }
+  });
+
+  // POST /admin/bank/resolve - verify a Nigerian bank account via Flutterwave before direct payout
+  router.post('/bank/resolve', async (req, res) => {
+    try {
+      const { account_number, bank_code, bank_name } = req.body || {};
+      const { resolveFlutterwaveBankAccount } = require('../services/flutterwaveService.cjs');
+      const result = await resolveFlutterwaveBankAccount(account_number, bank_code, bank_name || '');
+      if (!result.ok) {
+        return res.status(400).json({ ok: false, error: result.message || 'Could not resolve bank account' });
+      }
+      return res.json({
+        ok: true,
+        account_name: result.account_name,
+        account_number: result.account_number,
+        bank_code: result.bank_code,
+      });
+    } catch (error) {
+      console.error('Admin bank resolve error:', error);
+      return res.status(500).json({ ok: false, error: error.message || 'Bank verification failed' });
+    }
+  });
+
+  // POST /admin/payouts/send - initiate a direct Flutterwave catch-up payout to a verified bank account
+  router.post('/payouts/send', async (req, res) => {
+    try {
+      const { account_bank, bank_name, account_number, amount, narration } = req.body || {};
+      const cleanAccount = String(account_number || '').trim();
+      const amountNaira = Number(amount);
+
+      if (!/^\d{10}$/.test(cleanAccount)) {
+        return res.status(400).json({ ok: false, error: 'Enter a valid 10-digit account number' });
+      }
+      if (!Number.isFinite(amountNaira) || amountNaira < 100) {
+        return res.status(400).json({ ok: false, error: 'Enter a valid amount of at least ₦100' });
+      }
+
+      const {
+        normalizeFlutterwaveBankCode,
+        resolveFlutterwaveBankAccount,
+        initiateFlutterwaveTransfer,
+      } = require('../services/flutterwaveService.cjs');
+
+      const bankCode = normalizeFlutterwaveBankCode(account_bank, bank_name || '');
+      if (!bankCode) {
+        return res.status(400).json({ ok: false, error: 'Select a valid bank' });
+      }
+
+      const resolved = await resolveFlutterwaveBankAccount(cleanAccount, bankCode, bank_name || '');
+      if (!resolved.ok) {
+        return res.status(400).json({ ok: false, error: resolved.message || 'Could not verify recipient account' });
+      }
+
+      const transferData = await initiateFlutterwaveTransfer({
+        account_bank: bankCode,
+        account_number: cleanAccount,
+        amountNaira,
+        narration: String(narration || '').trim() || '2DAWN Direct Organizer Payout',
+        reference: `2DAWN_DIRECT_${Date.now()}`,
+      });
+
+      return res.json({
+        ok: true,
+        message: `Payout of ₦${amountNaira.toLocaleString('en-NG')} queued to ${resolved.account_name}`,
+        transfer: transferData,
+      });
+    } catch (error) {
+      console.error('Direct payout error:', error);
+      return res.status(500).json({ ok: false, error: error.message || 'Failed to initiate Flutterwave payout' });
+    }
+  });
+
+  // GET /admin/withdrawals - list all legacy withdrawal requests
   router.get('/withdrawals', async (req, res) => {
     try {
       const { query } = require('../db/client.cjs');
@@ -599,6 +757,7 @@ function createAdminRouter() {
 function getBankCodeFromName(bankName) {
   const name = String(bankName || '').toLowerCase();
   if (name.includes('opay') || name.includes('paycom')) return '100004';
+  if (name.includes('pocket') || name.includes('abeg')) return '100042';
   if (name.includes('guaranty') || name.includes('gtb') || name.includes('gtbank')) return '058';
   if (name.includes('access')) return '044';
   if (name.includes('zenith')) return '057';

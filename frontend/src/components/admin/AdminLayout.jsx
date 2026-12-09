@@ -43,7 +43,7 @@ const ADMIN_NAV_TREE = [
     children: [
       { name: 'Customers & Attendees', path: '/ucc/customers' },
       { name: 'Transactions', path: '/ucc/transactions' },
-      { name: 'Withdrawals', path: '/ucc/withdrawals' },
+      { name: 'Payouts & Splits', path: '/ucc/withdrawals' },
     ],
   },
   {

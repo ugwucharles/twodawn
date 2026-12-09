@@ -450,8 +450,8 @@ function AdminDashboard() {
               <Landmark className="w-4 h-4" />
             </div>
             <div>
-              <p className="text-xs font-bold text-white group-hover:text-purple-300 transition-colors">Withdrawals</p>
-              <p className="text-[10px] text-zinc-500 font-mono">Payout requests</p>
+              <p className="text-xs font-bold text-white group-hover:text-purple-300 transition-colors">Payouts &amp; Splits</p>
+              <p className="text-[10px] text-zinc-500 font-mono">Flutterwave splits &amp; payouts</p>
             </div>
           </Link>
 

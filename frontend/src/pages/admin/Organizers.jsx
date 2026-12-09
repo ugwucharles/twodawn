@@ -16,6 +16,7 @@ const DEFAULT_BANKS = [
   { name: 'Moniepoint Microfinance Bank', code: '090405' },
   { name: 'OPay Digital Services Limited', code: '100004' },
   { name: 'PalmPay', code: '100033' },
+  { name: 'PocketApp', code: '100042' },
   { name: 'Polaris Bank', code: '076' },
   { name: 'Providus Bank', code: '101' },
   { name: 'Stanbic IBTC Bank', code: '221' },
@@ -36,6 +37,8 @@ const LEGACY_BANK_MAP = {
   '50515': '090405',
   '566': '090110',
   '063': '044',
+  '51204': '100042',
+  '090531': '100042',
 };
 
 function AdminOrganizers() {
