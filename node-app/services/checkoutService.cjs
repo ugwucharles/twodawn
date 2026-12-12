@@ -19,8 +19,8 @@ const {
 const { query } = require('../db/client.cjs');
 const crypto = require('crypto');
 
-// Platform fee constants: 5% + NGN 100 (10000 kobo) per ticket
-const FEE_PERCENT = 0.05;
+// Platform fee constants: 7% + NGN 100 (10000 kobo) per ticket
+const FEE_PERCENT = 0.07;
 const FEE_FIXED_KOBO = 10000;
 
 function generateReference(provider = 'flutterwave') {
@@ -34,7 +34,7 @@ function generateReference(provider = 'flutterwave') {
  * Calculates pricing and platform service fee breakdown.
  *
  * Like JMB's ServiceFeeCalculator:
- * - Platform service fee is always 5% + NGN 100 per paid ticket.
+ * - Platform service fee is always 7% + NGN 100 per paid ticket.
  * - If pass_fees_to_buyer is true (attendee bears fee):
  *     buyer pays subtotal + service_fee, organizer nets subtotal.
  * - If pass_fees_to_buyer is false (organizer bears fee):
