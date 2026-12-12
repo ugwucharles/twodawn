@@ -405,8 +405,37 @@ async function syncOrganizerFlutterwaveSubaccount(user, { bank_code, account_num
  * Looks up (or lazily creates from saved bank details) the organizer's Flutterwave subaccount ID (RS_...)
  * for split settlement on checkout.
  */
+/**
+ * Split kill switch (env-driven, no DB changes needed):
+ * - FLW_SPLIT_DISABLED=1                 -> disable split for ALL events
+ * - FLW_SPLIT_DISABLED_EVENT_IDS=22,23   -> disable split for specific events
+ * - FLW_SPLIT_DISABLED_USER_IDS=5,9      -> disable split for specific organizers
+ * When disabled, the full payment settles into 2DAWN's main wallet for manual payout.
+ */
+function parseIdList(value) {
+  return String(value || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+function isSplitDisabledForEvent(event) {
+  const globalFlag = String(process.env.FLW_SPLIT_DISABLED || '').trim().toLowerCase();
+  if (globalFlag === '1' || globalFlag === 'true') return true;
+  const eventId = event?.id != null ? String(event.id) : '';
+  const userId = event?.user_id != null ? String(event.user_id) : '';
+  if (eventId && parseIdList(process.env.FLW_SPLIT_DISABLED_EVENT_IDS).includes(eventId)) return true;
+  if (userId && parseIdList(process.env.FLW_SPLIT_DISABLED_USER_IDS).includes(userId)) return true;
+  return false;
+}
+
 async function getOrganizerFlutterwaveSubaccountForEvent(event) {
   if (!event || !event.user_id) return null;
+
+  if (isSplitDisabledForEvent(event)) {
+    console.log(`⏸️ Flutterwave split disabled for event #${event.id} (organizer #${event.user_id}) — settling to 2DAWN wallet`);
+    return null;
+  }
 
   // Never mix Live subaccounts into Sandbox/Test mode or write Sandbox subaccounts into shared DB
   if (isFlutterwaveTestKey()) {
@@ -496,8 +525,9 @@ async function initializeFlutterwavePayment(order, redirectUrl, event = null) {
   // Attach organizer subaccount split in Live mode only:
   // Using flat_subaccount gives the organizer their exact net payout (organizerPayoutNaira),
   // while 2DAWN receives the remaining platform service fee and absorbs Flutterwave's fee.
-  let subaccountId = isFlutterwaveTestKey() ? '' : String(order.subaccount_code || '').trim();
-  if (!isFlutterwaveTestKey() && !subaccountId.startsWith('RS_')) {
+  const splitDisabled = isSplitDisabledForEvent(event);
+  let subaccountId = isFlutterwaveTestKey() || splitDisabled ? '' : String(order.subaccount_code || '').trim();
+  if (!isFlutterwaveTestKey() && !splitDisabled && !subaccountId.startsWith('RS_')) {
     subaccountId = (await getOrganizerFlutterwaveSubaccountForEvent(event)) || '';
   }
 
@@ -688,6 +718,7 @@ module.exports = {
   lookupFlutterwaveAccountByNumber,
   syncOrganizerFlutterwaveSubaccount,
   getOrganizerFlutterwaveSubaccountForEvent,
+  isSplitDisabledForEvent,
   initializeFlutterwavePayment,
   initializeFlutterwaveProductPayment,
   verifyFlutterwaveTransaction,
