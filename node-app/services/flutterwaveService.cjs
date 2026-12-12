@@ -556,7 +556,10 @@ async function initializeFlutterwavePayment(order, redirectUrl, event = null) {
 
   const data = await response.json();
   if (!response.ok || data?.status !== 'success' || !data?.data?.link) {
-    throw new Error(data?.message || 'Flutterwave payment initialization failed');
+    const fieldError = Array.isArray(data?.errors) && data.errors.length > 0
+      ? data.errors.map((e) => e?.message).filter(Boolean).join('; ')
+      : '';
+    throw new Error(fieldError || data?.message || 'Flutterwave payment initialization failed');
   }
 
   return {
@@ -606,7 +609,10 @@ async function initializeFlutterwaveProductPayment(order, redirectUrl, product =
 
   const data = await response.json();
   if (!response.ok || data?.status !== 'success' || !data?.data?.link) {
-    throw new Error(data?.message || 'Unable to start Flutterwave payment');
+    const fieldError = Array.isArray(data?.errors) && data.errors.length > 0
+      ? data.errors.map((e) => e?.message).filter(Boolean).join('; ')
+      : '';
+    throw new Error(fieldError || data?.message || 'Unable to start Flutterwave payment');
   }
 
   return {

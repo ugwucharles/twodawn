@@ -227,8 +227,8 @@ function createCheckoutRouter() {
 
       // Validate request
       const body = req.body || {};
-      const buyer_name = body.buyer_name;
-      const buyer_email = body.buyer_email;
+      const buyer_name = String(body.buyer_name || '').trim();
+      const buyer_email = String(body.buyer_email || '').trim();
       const buyer_phone = body.buyer_phone;
       const quantity = body.quantity;
       const ticket_type = body.ticket_type;
@@ -237,6 +237,13 @@ function createCheckoutRouter() {
       if (!buyer_name || !buyer_email || !quantity) {
         if (isJsonRequest(req)) {
           return res.status(400).json({ ok: false, message: 'Missing required fields' });
+        }
+        return proxyRequest(req, res);
+      }
+
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(buyer_email)) {
+        if (isJsonRequest(req)) {
+          return res.status(400).json({ ok: false, message: 'Please enter a valid email address' });
         }
         return proxyRequest(req, res);
       }
