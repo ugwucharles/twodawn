@@ -82,6 +82,16 @@ async function ensureOrdersSchema() {
   schemaPromise = (async () => {
     try {
       await query(ORDERS_TABLE_SQL);
+      await query(`
+        CREATE TABLE IF NOT EXISTS order_checkins (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          order_id INTEGER NOT NULL,
+          host_token_id INTEGER,
+          count INTEGER DEFAULT 1,
+          source TEXT DEFAULT 'camera',
+          created_at TEXT
+        )
+      `);
 
       const existingColumns = await listOrderColumns();
 

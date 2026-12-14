@@ -41,10 +41,10 @@ async function getHostStats(eventId) {
 
   const rows = await query(`
     SELECT 
-      (SELECT COALESCE(SUM(quantity), 0) FROM orders WHERE event_id = ? AND status = 'paid') as sold,
+      (SELECT COALESCE(SUM(quantity), 0) FROM orders WHERE event_id = ? AND status IN ('paid', 'confirmed', 'used')) as sold,
       (SELECT COALESCE(SUM(count), 0) FROM order_checkins oc 
        JOIN orders o ON oc.order_id = o.id 
-       WHERE o.event_id = ? AND o.status = 'paid') as checked
+       WHERE o.event_id = ? AND o.status IN ('paid', 'confirmed', 'used')) as checked
   `, [id, id]);
 
   const sold = Number(rows[0]?.sold || 0);
@@ -84,13 +84,13 @@ async function verifyTicket(token, reference) {
     SELECT o.*, e.title as event_title
     FROM orders o
     LEFT JOIN events e ON o.event_id = e.id
-    WHERE o.paystack_reference = ?
+    WHERE lower(o.paystack_reference) = lower(?) OR lower(o.ticket_code) = lower(?)
     LIMIT 1
-  `, [ref]);
+  `, [ref, ref]);
 
   const order = rows[0] || null;
 
-  if (!order || order.event_id !== host.event_id || order.status !== 'paid') {
+  if (!order || order.event_id !== host.event_id || !['paid', 'confirmed', 'used'].includes(String(order.status || '').toLowerCase())) {
     return { ok: true, valid: false, message: 'Invalid ticket' };
   }
 

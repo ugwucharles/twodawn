@@ -696,26 +696,105 @@ function createOrganizerRouter() {
     }
   });
 
-  // POST /organizer/scanner/verify - verify ticket
-  router.post('/scanner/verify', async (req, res) => {
+  // GET /organizer/scanner/events - list organizer's events with ticket & check-in counts
+  router.get('/scanner/events', async (req, res) => {
     try {
-      console.log('Scanner verify request received');
       if (!req.auth || !req.auth.isAuthenticated) {
-        console.log('Scanner verify: Unauthenticated request');
-        return res.status(401).json({ ok: false, valid: false, error: 'unauthenticated', message: 'Authentication required.' });
+        return res.status(401).json({ ok: false, error: 'unauthenticated', message: 'Authentication required.' });
+      }
+      const { ensureOrdersSchema } = require('../db/ensureOrdersSchema.cjs');
+      await ensureOrdersSchema();
+
+      const rows = await query(`
+        SELECT
+          e.id, e.title, e.starts_at, e.ends_at, e.venue, e.status,
+          COALESCE((SELECT SUM(o.quantity) FROM orders o WHERE o.event_id = e.id AND o.status IN ('paid', 'confirmed', 'used') AND COALESCE(o.is_test, 0) = 0), 0) as total_tickets,
+          COALESCE((
+            SELECT SUM(CASE
+              WHEN (SELECT COALESCE(SUM(oc.count), 0) FROM order_checkins oc WHERE oc.order_id = o.id) > 0
+                THEN (SELECT COALESCE(SUM(oc.count), 0) FROM order_checkins oc WHERE oc.order_id = o.id)
+              WHEN o.status = 'used' THEN o.quantity
+              ELSE 0
+            END)
+            FROM orders o
+            WHERE o.event_id = e.id AND o.status IN ('paid', 'confirmed', 'used') AND COALESCE(o.is_test, 0) = 0
+          ), 0) as checked_in_count
+        FROM events e
+        WHERE e.user_id = ? AND e.deleted_at IS NULL
+        ORDER BY COALESCE(e.starts_at, e.created_at) DESC
+      `, [req.auth.user.id]);
+
+      return res.json({ ok: true, events: rows || [] });
+    } catch (error) {
+      console.error('Scanner events error:', error);
+      return res.status(500).json({ ok: false, message: 'Failed to load scanner events' });
+    }
+  });
+
+  // GET /organizer/scanner/scans - recent check-in activity for organizer's events (optionally filtered by event_id)
+  router.get('/scanner/scans', async (req, res) => {
+    try {
+      if (!req.auth || !req.auth.isAuthenticated) {
+        return res.status(401).json({ ok: false, error: 'unauthenticated', message: 'Authentication required.' });
+      }
+      const { ensureOrdersSchema } = require('../db/ensureOrdersSchema.cjs');
+      await ensureOrdersSchema();
+
+      const eventId = req.query.event_id ? parseInt(String(req.query.event_id), 10) : null;
+      const params = [req.auth.user.id];
+      let eventFilter = '';
+      if (eventId && Number.isInteger(eventId)) {
+        eventFilter = 'AND e.id = ?';
+        params.push(eventId);
       }
 
-      const { code } = req.body;
+      const rows = await query(`
+        SELECT
+          oc.id,
+          oc.order_id,
+          oc.count,
+          oc.source,
+          oc.created_at as scanned_at,
+          o.buyer_name,
+          o.buyer_email,
+          o.ticket_type,
+          o.ticket_code,
+          o.paystack_reference as reference,
+          o.quantity,
+          e.id as event_id,
+          e.title as event_title
+        FROM order_checkins oc
+        JOIN orders o ON o.id = oc.order_id
+        JOIN events e ON e.id = o.event_id
+        WHERE e.user_id = ? ${eventFilter}
+        ORDER BY oc.created_at DESC
+        LIMIT 40
+      `, params);
+
+      return res.json({ ok: true, scans: rows || [] });
+    } catch (error) {
+      console.error('Scanner scans error:', error);
+      return res.status(500).json({ ok: false, message: 'Failed to load recent scans' });
+    }
+  });
+
+  // POST /organizer/scanner/verify - verify ticket (supports multi-ticket check-ins & optional event lock)
+  router.post('/scanner/verify', async (req, res) => {
+    try {
+      if (!req.auth || !req.auth.isAuthenticated) {
+        return res.status(401).json({ ok: false, valid: false, error: 'unauthenticated', message: 'Authentication required.' });
+      }
+      const { ensureOrdersSchema } = require('../db/ensureOrdersSchema.cjs');
+      await ensureOrdersSchema();
+
+      const { code, event_id: lockedEventId, source } = req.body || {};
       const trimmedCode = (code || '').trim();
-      console.log('Scanner verify: Code received:', trimmedCode);
 
       if (!trimmedCode) {
-        console.log('Scanner verify: No code provided');
         return res.status(400).json({ ok: false, valid: false, message: 'Ticket code is required' });
       }
 
-      // Find order by ticket code or paystack reference (case-insensitive)
-      console.log('Scanner verify: Querying for order with code:', trimmedCode);
+      // Find order by ticket code or reference (case-insensitive)
       const orderRows = await query(`
         SELECT o.*, e.title as event_title, e.user_id as organizer_id
         FROM orders o
@@ -723,37 +802,38 @@ function createOrganizerRouter() {
         WHERE lower(o.paystack_reference) = lower(?) OR lower(o.ticket_code) = lower(?)
         LIMIT 1
       `, [trimmedCode, trimmedCode]);
-      console.log('Scanner verify: Query result:', orderRows);
 
       if (!orderRows[0]) {
-        console.log('Scanner verify: Order not found');
         return res.json({
           ok: false,
           valid: false,
+          code: 'TICKET_NOT_FOUND',
           message: 'Ticket not found. Please check the code and try again.'
         });
       }
 
       const order = orderRows[0];
-      console.log('Scanner verify: Order found, organizer_id:', order.organizer_id, 'user_id:', req.auth.user.id);
 
       // Check if user owns the event
       if (order.organizer_id !== req.auth.user.id) {
-        console.log('Scanner verify: Permission denied');
-        return res.status(403).json({ ok: false, valid: false, message: 'You do not have permission to verify this ticket' });
+        return res.status(403).json({
+          ok: false,
+          valid: false,
+          code: 'UNAUTHORIZED_SCANNER',
+          message: 'You do not have permission to verify this ticket'
+        });
       }
 
-      // Check if order is confirmed/paid (not pending)
+      // Check if order is confirmed/paid (not pending/failed)
       if (order.status !== 'confirmed' && order.status !== 'used' && order.status !== 'paid') {
-        console.log('Scanner verify: Order not confirmed, status:', order.status);
         return res.json({
           ok: false,
           valid: false,
+          code: 'PAYMENT_INCOMPLETE',
           message: `Ticket payment not confirmed (status: ${order.status}). Cannot check in.`
         });
       }
 
-      // Build buyer + event objects for frontend
       const buyer = {
         name: order.buyer_name,
         email: order.buyer_email,
@@ -764,40 +844,100 @@ function createOrganizerRouter() {
         id: order.event_id,
       };
 
-      // Check if already used
-      if (order.status === 'used') {
-        console.log('Scanner verify: Ticket already used');
+      // Optional event lock check
+      if (lockedEventId && Number(lockedEventId) !== Number(order.event_id)) {
+        return res.json({
+          ok: false,
+          valid: false,
+          wrong_event: true,
+          code: 'WRONG_EVENT',
+          message: `Ticket belongs to "${order.event_title || 'another event'}", not the selected event.`,
+          buyer,
+          event,
+          ticket_type: order.ticket_type || null,
+          ticket_code: order.ticket_code || null,
+          reference: order.paystack_reference || null,
+        });
+      }
+
+      // Multi-ticket check-in support via order_checkins
+      const checkinRows = await query(
+        `SELECT COALESCE(SUM(count), 0) as used FROM order_checkins WHERE order_id = ?`,
+        [order.id]
+      );
+      let used = Number(checkinRows[0]?.used || 0);
+      const quantity = Math.max(1, Number(order.quantity || 1));
+
+      // Backwards-compatibility: if an older scan marked status='used' before order_checkins existed
+      if (used === 0 && order.status === 'used') {
+        used = quantity;
+      }
+
+      const remaining = Math.max(0, quantity - used);
+
+      if (remaining <= 0) {
+        const lastRows = await query(
+          `SELECT created_at FROM order_checkins WHERE order_id = ? ORDER BY created_at DESC LIMIT 1`,
+          [order.id]
+        );
+        const lastAt = lastRows[0]?.created_at || order.last_checkin_at || order.updated_at;
         return res.json({
           ok: false,
           valid: false,
           already: true,
-          message: 'Ticket already used',
+          code: 'ALREADY_USED',
+          message: quantity > 1
+            ? `All ${quantity} tickets in this order have already been checked in.`
+            : 'Ticket already used',
           buyer,
           event,
-          quantity: order.quantity,
-          last_checkin_at: order.updated_at
+          quantity,
+          used,
+          remaining: 0,
+          ticket_type: order.ticket_type || null,
+          ticket_code: order.ticket_code || null,
+          reference: order.paystack_reference || null,
+          last_checkin_at: lastAt,
         });
       }
 
-      // Mark as used
       const now = new Date().toISOString();
-      await query(`
-        UPDATE orders
-        SET status = 'used', updated_at = ?, last_checkin_at = ?
-        WHERE id = ?
-      `, [now, now, order.id]);
+      const scanSource = ['camera', 'manual', 'upload'].includes(String(source || '').toLowerCase())
+        ? String(source).toLowerCase()
+        : 'camera';
 
-      console.log('Scanner verify: Ticket marked as used');
+      await query(
+        `INSERT INTO order_checkins (order_id, host_token_id, count, source, created_at) VALUES (?, NULL, 1, ?, ?)`,
+        [order.id, scanSource, now]
+      );
+
+      const newUsed = used + 1;
+      const newRemaining = Math.max(0, quantity - newUsed);
+      const nextStatus = newRemaining === 0 ? 'used' : order.status;
+
+      await query(
+        `UPDATE orders SET status = ?, updated_at = ?, last_checkin_at = ? WHERE id = ?`,
+        [nextStatus, now, now, order.id]
+      );
+
       return res.json({
         ok: true,
         valid: true,
         already: false,
-        message: 'Ticket verified successfully',
+        code: 'VALID',
+        message: newRemaining > 0
+          ? `Guest ${newUsed} of ${quantity} checked in (${newRemaining} remaining)`
+          : 'Ticket verified successfully',
         buyer,
         event,
-        quantity: order.quantity,
+        quantity,
+        used: newUsed,
+        remaining: newRemaining,
+        ticket_type: order.ticket_type || null,
+        ticket_code: order.ticket_code || null,
+        reference: order.paystack_reference || null,
         amount: order.amount,
-        last_checkin_at: now
+        last_checkin_at: now,
       });
     } catch (error) {
       console.error('Scanner verify error:', error);
