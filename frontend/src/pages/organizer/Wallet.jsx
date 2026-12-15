@@ -280,7 +280,7 @@ function OrganizerWallet() {
               </p>
             </div>
             <p className="text-xs text-gray-400 mt-3 font-medium">
-              After 2DAWN fees (7% + ₦100/ticket) — ticket sales settle directly to your bank account via Flutterwave Split; this balance only holds funds on days settlements are pending (such as weekends).
+              After 2DAWN fees (5% + ₦100/ticket) — ticket sales settle directly to your bank account via Flutterwave Split; this balance only holds funds on days settlements are pending (such as weekends).
             </p>
           </div>
           <div className="shrink-0">

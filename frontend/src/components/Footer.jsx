@@ -105,7 +105,7 @@ function Footer() {
                     onClick={(e) => scrollToSection(e, 'pricing')}
                     className="text-zinc-300 hover:text-white transition-colors cursor-pointer"
                   >
-                    Pricing (7% + ₦100)
+                    Pricing (5% + ₦100)
                   </a>
                 </li>
                 <li>

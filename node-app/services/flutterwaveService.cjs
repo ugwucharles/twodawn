@@ -335,7 +335,7 @@ async function syncOrganizerFlutterwaveSubaccount(user, { bank_code, account_num
           business_mobile: businessMobile,
           country: 'NG',
           split_type: 'percentage',
-          split_value: 0.07,
+          split_value: 0.05,
         };
 
         const subRes = await fetch(`${FLUTTERWAVE_BASE_URL}/subaccounts`, {

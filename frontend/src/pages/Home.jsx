@@ -324,9 +324,6 @@ function Home() {
               {/* RA Style Header */}
               <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-zinc-800/80 mb-6">
                 <div>
-                  <div className="font-mono-ra text-[11px] font-bold uppercase tracking-widest text-[#a855f7] mb-1.5">
-                    Top Selling &bull; Verified Tickets
-                  </div>
                   <h2 className="font-ra text-3xl sm:text-4xl lg:text-5xl font-bold uppercase text-white tracking-tight leading-none">
                     Top Selling Events
                   </h2>
@@ -405,9 +402,6 @@ function Home() {
               {/* RA Style Header */}
               <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-zinc-800/80 mb-6">
                 <div>
-                  <div className="font-mono-ra text-[11px] font-bold uppercase tracking-widest text-[#a855f7] mb-1.5">
-                    Popular &bull; Happening Across Nigeria
-                  </div>
                   <h2 className="font-ra text-3xl sm:text-4xl lg:text-5xl font-bold uppercase text-white tracking-tight leading-none">
                     Popular Events
                   </h2>
@@ -484,7 +478,7 @@ function Home() {
               </div>
 
               {/* Popular events list (JMBTickets 4:5 Poster Cards) */}
-              <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5 sm:gap-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                 {loading ? (
                   <div className="py-20 text-center font-mono-ra text-xs text-zinc-500 col-span-full">
                     // LOADING EVENTS DATA...
@@ -533,37 +527,14 @@ function Home() {
 
             {/* Portfolio Section — Parties Powered by 2DAWN */}
             <div id="portfolio" className="mt-12 mb-14 scroll-mt-24">
-              <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-5 border-b border-zinc-800/80 mb-7">
-                <div>
-                  <div className="font-mono-ra text-[11px] font-bold uppercase tracking-widest text-[#a855f7] mb-1.5">
-                    2DAWN Portfolio &bull; Track Record
-                  </div>
-                  <h2 className="font-ra text-3xl sm:text-4xl lg:text-5xl font-bold uppercase text-white tracking-tight leading-none">
-                    Parties Powered by 2DAWN
-                  </h2>
-                  <p className="text-sm text-zinc-400 mt-2.5 max-w-2xl">
-                    Real raves, house parties, and cultural experiences ticketed, split, and checked in on 2DAWN.
-                  </p>
-                </div>
-                <div className="flex items-center gap-4 shrink-0">
-                  <Link
-                    to="/events/recent"
-                    className="font-mono-ra text-xs font-bold uppercase tracking-wider text-zinc-400 hover:text-white transition-colors flex items-center gap-1.5"
-                  >
-                    <span>Full Archive</span>
-                    <span>→</span>
-                  </Link>
-                  <Link
-                    to="/organizer/register"
-                    className="px-4 py-2 rounded-full bg-[#7c3aed] hover:bg-[#6d28d9] text-white font-mono-ra text-xs font-bold uppercase tracking-wider transition-all"
-                  >
-                    Host With Us
-                  </Link>
-                </div>
+              <div className="pb-5 border-b border-zinc-800/80 mb-7">
+                <h2 className="font-ra text-3xl sm:text-4xl lg:text-5xl font-bold uppercase text-white tracking-tight leading-none">
+                  Parties Powered by 2DAWN
+                </h2>
               </div>
 
               {recentEvents.filter((event) => Number(event.id) !== 13).length > 0 ? (
-                <div className="grid grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
                   {recentEvents
                     .filter((event) => Number(event.id) !== 13)
                     .map((event) => {
@@ -687,7 +658,7 @@ function Home() {
                 {/* Price Header */}
                 <div className="px-8 pt-10 pb-8 text-center bg-gray-50/80 border-b border-gray-200">
                   <div className="flex items-baseline justify-center gap-1.5 mb-2">
-                    <span className="text-5xl sm:text-6xl font-bold text-gray-900 tracking-tight">7%</span>
+                    <span className="text-5xl sm:text-6xl font-bold text-gray-900 tracking-tight">5%</span>
                     <span className="text-2xl sm:text-3xl font-bold text-gray-400 mx-2">+</span>
                     <span className="text-5xl sm:text-6xl font-bold text-gray-900 tracking-tight">₦100</span>
                   </div>
@@ -704,19 +675,19 @@ function Home() {
                     </div>
                     <div className="flex justify-between items-center py-3.5 border-b border-gray-100">
                       <span className="text-gray-800 text-sm font-medium">₦1,000</span>
-                      <span className="text-gray-900 text-sm font-bold">₦830</span>
+                      <span className="text-gray-900 text-sm font-bold">₦850</span>
                     </div>
                     <div className="flex justify-between items-center py-3.5 border-b border-gray-100">
                       <span className="text-gray-800 text-sm font-medium">₦5,000</span>
-                      <span className="text-gray-900 text-sm font-bold">₦4,550</span>
+                      <span className="text-gray-900 text-sm font-bold">₦4,650</span>
                     </div>
                     <div className="flex justify-between items-center py-3.5 border-b border-gray-100">
                       <span className="text-gray-800 text-sm font-medium">₦10,000</span>
-                      <span className="text-gray-900 text-sm font-bold">₦9,200</span>
+                      <span className="text-gray-900 text-sm font-bold">₦9,400</span>
                     </div>
                     <div className="flex justify-between items-center py-3.5">
                       <span className="text-gray-800 text-sm font-medium">₦50,000</span>
-                      <span className="text-gray-900 text-sm font-bold">₦46,400</span>
+                      <span className="text-gray-900 text-sm font-bold">₦47,400</span>
                     </div>
                   </div>
                 </div>
