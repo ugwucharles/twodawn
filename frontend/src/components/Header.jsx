@@ -184,7 +184,7 @@ function Header() {
           <Link
             to={isAuthenticated ? '/organizer/events/create' : '/organizer/login'}
             onClick={() => { setIsOpen(false); setProfileDropdownOpen(false) }}
-            className="flex-1 flex items-center justify-center bg-[#1a1a1a] hover:bg-[#222] border border-[#2d2d2d] rounded-xl text-white text-xs sm:text-sm font-medium px-3 min-w-0 transition-colors whitespace-nowrap"
+            className="flex-1 flex items-center justify-center bg-[#1a1a1a] hover:bg-[#222] border border-[#2d2d2d] rounded-none text-white text-xs sm:text-sm font-medium px-3 min-w-0 transition-colors whitespace-nowrap"
           >
             Create your event
           </Link>
