@@ -63,23 +63,23 @@ export default function EventCard({ event, badgeLabel = null, className = '' }) 
       />
 
       {/* Top Labels */}
-      <div className="absolute top-3.5 inset-x-3.5 flex items-center justify-between gap-2 z-10 pointer-events-none">
-        <span className="text-xs font-bold uppercase tracking-wider text-white drop-shadow-md">
+      <div className="absolute top-2.5 sm:top-3.5 inset-x-2.5 sm:inset-x-3.5 flex items-center justify-between gap-2 z-10 pointer-events-none">
+        <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-white drop-shadow-md truncate">
           {topLeftLabel}
         </span>
 
         {isSoldOut && (
-          <span className="text-xs font-bold uppercase tracking-wider text-rose-400 drop-shadow-md">
+          <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-rose-400 drop-shadow-md shrink-0">
             Sold Out
           </span>
         )}
       </div>
 
       {/* Text Sitting Over Flyer & Dark Overlay */}
-      <div className="relative z-10 p-4 space-y-1.5 text-white">
+      <div className="relative z-10 p-3 sm:p-4 space-y-1 sm:space-y-1.5 text-white">
         {/* Date & Time */}
-        <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#c084fc]">
-          <svg className="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <div className="inline-flex items-center gap-1 sm:gap-1.5 text-[10px] sm:text-xs font-semibold text-[#c084fc]">
+          <svg className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -87,23 +87,23 @@ export default function EventCard({ event, badgeLabel = null, className = '' }) 
               d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
             />
           </svg>
-          <span>{dateText}</span>
+          <span className="truncate">{dateText}</span>
           {timeText && (
             <>
-              <span>•</span>
-              <span>{timeText}</span>
+              <span className="hidden sm:inline">•</span>
+              <span className="hidden sm:inline">{timeText}</span>
             </>
           )}
         </div>
 
         {/* Title */}
-        <h3 className="font-bold text-white text-base group-hover:text-[#c084fc] transition-colors line-clamp-2 leading-snug drop-shadow-sm">
+        <h3 className="font-bold text-white text-xs sm:text-base group-hover:text-[#c084fc] transition-colors line-clamp-2 leading-snug drop-shadow-sm">
           {event.title}
         </h3>
 
         {/* Location / Venue */}
-        <p className="text-xs text-white/75 flex items-center gap-1.5 truncate">
-          <svg className="w-3.5 h-3.5 shrink-0 text-white/50" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <p className="text-[10px] sm:text-xs text-white/75 flex items-center gap-1 sm:gap-1.5 truncate">
+          <svg className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0 text-white/50" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -116,16 +116,16 @@ export default function EventCard({ event, badgeLabel = null, className = '' }) 
         </p>
 
         {/* Footer / Price & Button */}
-        <div className="pt-2.5 border-t border-white/15 flex items-center justify-between text-xs">
-          <div>
-            <span className="text-white/60 block text-[11px]">From</span>
-            <strong className="text-sm font-extrabold text-[#c084fc]">
-              {isFree ? 'Free Admission' : formatPrice(event)}
+        <div className="pt-2 border-t border-white/15 flex items-center justify-between gap-1 text-[10px] sm:text-xs">
+          <div className="min-w-0">
+            <span className="text-white/60 block text-[9px] sm:text-[11px]">From</span>
+            <strong className="text-xs sm:text-sm font-extrabold text-[#c084fc] truncate block">
+              {isFree ? 'Free' : formatPrice(event)}
             </strong>
           </div>
 
-          <span className="px-3.5 py-1.5 rounded-full bg-[#7c3aed] text-white font-bold text-xs group-hover:bg-[#6d28d9] transition-colors shadow-sm">
-            Get Tickets →
+          <span className="px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full bg-[#7c3aed] text-white font-bold text-[10px] sm:text-xs group-hover:bg-[#6d28d9] transition-colors shadow-sm shrink-0">
+            Tickets →
           </span>
         </div>
       </div>

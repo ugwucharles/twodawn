@@ -484,7 +484,7 @@ function Home() {
               </div>
 
               {/* Popular events list (JMBTickets 4:5 Poster Cards) */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+              <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5 sm:gap-6">
                 {loading ? (
                   <div className="py-20 text-center font-mono-ra text-xs text-zinc-500 col-span-full">
                     // LOADING EVENTS DATA...
@@ -563,7 +563,7 @@ function Home() {
               </div>
 
               {recentEvents.filter((event) => Number(event.id) !== 13).length > 0 ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                <div className="grid grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-5">
                   {recentEvents
                     .filter((event) => Number(event.id) !== 13)
                     .map((event) => {
