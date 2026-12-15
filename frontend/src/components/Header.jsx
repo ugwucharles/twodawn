@@ -180,25 +180,14 @@ function Header() {
             <img src="/logo-white2.svg" alt="2DAWN" className="h-6 w-auto" />
           </Link>
 
-          {/* Center: Dark nav segment with quick link + menu toggle */}
-          <div className="flex items-stretch justify-center bg-[#1a1a1a] border border-[#2d2d2d] rounded-xl text-white text-xs sm:text-sm font-light flex-1 px-1.5 min-w-0">
-            <Link
-              to="/events"
-              onClick={() => { setIsOpen(false); setProfileDropdownOpen(false) }}
-              className="flex-1 px-2 flex items-center justify-center text-white hover:text-white/80 transition-colors whitespace-nowrap"
-            >
-              Events
-            </Link>
-            <div className="w-px bg-[#2d2d2d] my-2.5 self-stretch shrink-0" />
-            <button
-              type="button"
-              onClick={() => { setIsOpen(!isOpen); setProfileDropdownOpen(false) }}
-              className="flex-1 px-2 flex items-center justify-center gap-1.5 text-white hover:text-white/80 transition-colors whitespace-nowrap"
-            >
-              {isOpen ? <X className="w-3.5 h-3.5 shrink-0" /> : <Menu className="w-3.5 h-3.5 shrink-0" />}
-              <span>Menu</span>
-            </button>
-          </div>
+          {/* Center: Create your event segment */}
+          <Link
+            to={isAuthenticated ? '/organizer/events/create' : '/organizer/login'}
+            onClick={() => { setIsOpen(false); setProfileDropdownOpen(false) }}
+            className="flex-1 flex items-center justify-center bg-[#1a1a1a] hover:bg-[#222] border border-[#2d2d2d] rounded-xl text-white text-xs sm:text-sm font-medium px-3 min-w-0 transition-colors whitespace-nowrap"
+          >
+            Create your event
+          </Link>
 
           {/* Right: Sign in / Account segment — rounded right */}
           <div className="flex items-stretch shrink-0">
