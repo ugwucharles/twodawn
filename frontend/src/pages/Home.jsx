@@ -670,29 +670,11 @@ function Home() {
                 </div>
               </div>
 
-              {/* Trust / Capability Strip */}
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-7">
-                <div className="rounded-xl border border-zinc-800/90 bg-[#0d0d10] px-4 py-3">
-                  <p className="font-mono-ra text-[10px] uppercase tracking-widest text-zinc-500">Live &amp; Past</p>
-                  <p className="font-ra text-xl font-bold text-white mt-0.5">{recentEvents.length + events.length}+ Events</p>
-                </div>
-                <div className="rounded-xl border border-zinc-800/90 bg-[#0d0d10] px-4 py-3">
-                  <p className="font-mono-ra text-[10px] uppercase tracking-widest text-zinc-500">Payouts</p>
-                  <p className="font-ra text-xl font-bold text-emerald-400 mt-0.5">Auto-Split</p>
-                </div>
-                <div className="rounded-xl border border-zinc-800/90 bg-[#0d0d10] px-4 py-3">
-                  <p className="font-mono-ra text-[10px] uppercase tracking-widest text-zinc-500">Door Entry</p>
-                  <p className="font-ra text-xl font-bold text-white mt-0.5">Instant QR</p>
-                </div>
-                <div className="rounded-xl border border-zinc-800/90 bg-[#0d0d10] px-4 py-3">
-                  <p className="font-mono-ra text-[10px] uppercase tracking-widest text-zinc-500">Upfront Cost</p>
-                  <p className="font-ra text-xl font-bold text-purple-400 mt-0.5">₦0 Setup</p>
-                </div>
-              </div>
-
-              {recentEvents.length > 0 ? (
+              {recentEvents.filter((event) => Number(event.id) !== 13).length > 0 ? (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-                  {recentEvents.map((event) => (
+                  {recentEvents
+                    .filter((event) => Number(event.id) !== 13)
+                    .map((event) => (
                     <Link
                       key={event.id}
                       to={getEventPath(event)}
