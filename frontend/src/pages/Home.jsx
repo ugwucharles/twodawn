@@ -643,127 +643,73 @@ function Home() {
         <section id="pricing" className="py-24 bg-white text-gray-900 border-t border-gray-100">
           <div className="max-w-6xl mx-auto px-4 md:px-6">
 
-            {/* Header */}
-            <div className="text-center mb-14">
-              <p className="text-sm font-semibold uppercase tracking-widest text-[#7c3aed] mb-3">
-                Simple &amp; Transparent Pricing
-              </p>
-              <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-gray-900 mb-4 tracking-tight font-heading">
-                One flat fee. Zero surprises.
-              </h2>
-              <p className="text-base sm:text-lg text-gray-600 max-w-xl mx-auto">
-                We only make money when you sell tickets. No monthly subscriptions, no setup costs, no hidden fees.
-              </p>
-            </div>
+            {/* Minimal Pricing */}
+            <div className="max-w-4xl mx-auto">
+              <div className="text-center mb-12">
+                <p className="text-xs font-mono font-bold uppercase tracking-widest text-[#7c3aed] mb-2">
+                  Pricing
+                </p>
+                <h2 className="text-3xl sm:text-5xl font-extrabold text-gray-900 tracking-tight font-heading">
+                  Simple, transparent fees.
+                </h2>
+                <p className="text-sm sm:text-base text-gray-500 mt-3 max-w-lg mx-auto">
+                  No monthly subscriptions or setup costs. You only pay when you sell paid tickets.
+                </p>
+              </div>
 
-            {/* Main Pricing Card */}
-            <div className="max-w-2xl mx-auto mb-14">
-              <div className="bg-white border-2 border-gray-900 rounded-3xl overflow-hidden shadow-xl shadow-gray-100">
-                {/* Price Header */}
-                <div className="px-8 pt-10 pb-8 text-center bg-gray-50/80 border-b border-gray-200">
-                  <div className="flex items-baseline justify-center gap-1.5 mb-2">
-                    <span className="text-5xl sm:text-6xl font-bold text-gray-900 tracking-tight">5%</span>
-                    <span className="text-2xl sm:text-3xl font-bold text-gray-400 mx-2">+</span>
-                    <span className="text-5xl sm:text-6xl font-bold text-gray-900 tracking-tight">₦100</span>
-                  </div>
-                  <p className="text-gray-500 text-sm font-medium">per paid ticket sold</p>
-                </div>
-
-                {/* Breakdown Table */}
-                <div className="px-8 py-6">
-                  <p className="text-xs font-bold uppercase tracking-widest text-gray-400 mb-4">Example Earnings</p>
-                  <div className="space-y-0">
-                    <div className="flex justify-between items-center py-3 border-b border-gray-100 text-xs font-semibold uppercase tracking-wider text-gray-400">
-                       <span>Ticket Price</span>
-                       <span>You Receive</span>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-10">
+                {/* Free Events */}
+                <div className="rounded-2xl border border-gray-200 bg-gray-50/50 p-7 sm:p-8 flex flex-col justify-between">
+                  <div>
+                    <p className="text-xs font-mono font-bold uppercase tracking-widest text-gray-500">
+                      Free Events
+                    </p>
+                    <div className="mt-3 flex items-baseline gap-1.5">
+                      <span className="text-4xl sm:text-5xl font-extrabold text-gray-900 tracking-tight">₦0</span>
+                      <span className="text-sm text-gray-500 font-medium">/ ticket</span>
                     </div>
-                    <div className="flex justify-between items-center py-3.5 border-b border-gray-100">
-                      <span className="text-gray-800 text-sm font-medium">₦1,000</span>
-                      <span className="text-gray-900 text-sm font-bold">₦850</span>
-                    </div>
-                    <div className="flex justify-between items-center py-3.5 border-b border-gray-100">
-                      <span className="text-gray-800 text-sm font-medium">₦5,000</span>
-                      <span className="text-gray-900 text-sm font-bold">₦4,650</span>
-                    </div>
-                    <div className="flex justify-between items-center py-3.5 border-b border-gray-100">
-                      <span className="text-gray-800 text-sm font-medium">₦10,000</span>
-                      <span className="text-gray-900 text-sm font-bold">₦9,400</span>
-                    </div>
-                    <div className="flex justify-between items-center py-3.5">
-                      <span className="text-gray-800 text-sm font-medium">₦50,000</span>
-                      <span className="text-gray-900 text-sm font-bold">₦47,400</span>
-                    </div>
+                    <p className="text-sm text-gray-600 mt-3">
+                      Host RSVPs and free-entry guestlists at zero cost.
+                    </p>
+                    <ul className="mt-6 space-y-2.5 text-sm text-gray-700 border-t border-gray-200/80 pt-5">
+                      <li>• Unlimited free tickets &amp; RSVPs</li>
+                      <li>• Instant QR code pass delivery</li>
+                      <li>• Fast QR door check-in scanner</li>
+                    </ul>
                   </div>
                 </div>
 
-                {/* Free Events Callout */}
-                <div className="mx-6 mb-6 px-5 py-4 bg-purple-50 border border-purple-100 rounded-2xl">
-                  <div className="flex items-center gap-3">
-                    <Ticket className="w-5 h-5 text-[#7c3aed] shrink-0" />
-                    <div>
-                      <p className="text-gray-900 text-sm font-bold">Free events are 100% free</p>
-                      <p className="text-gray-600 text-xs">Host RSVPs and free entry guestlists without paying a single kobo.</p>
+                {/* Paid Events */}
+                <div className="rounded-2xl border border-gray-900 bg-white p-7 sm:p-8 flex flex-col justify-between shadow-sm">
+                  <div>
+                    <p className="text-xs font-mono font-bold uppercase tracking-widest text-[#7c3aed]">
+                      Paid Events
+                    </p>
+                    <div className="mt-3 flex items-baseline gap-1.5">
+                      <span className="text-4xl sm:text-5xl font-extrabold text-gray-900 tracking-tight">5%</span>
+                      <span className="text-xl font-bold text-gray-400">+</span>
+                      <span className="text-4xl sm:text-5xl font-extrabold text-gray-900 tracking-tight">₦100</span>
+                      <span className="text-sm text-gray-500 font-medium">/ ticket</span>
                     </div>
+                    <p className="text-sm text-gray-600 mt-3">
+                      Pass the fee to buyers or deduct it from your payout.
+                    </p>
+                    <ul className="mt-6 space-y-2.5 text-sm text-gray-700 border-t border-gray-100 pt-5">
+                      <li>• Automatic payouts to your Nigerian bank</li>
+                      <li>• Multi-tier tickets &amp; VIP tables</li>
+                      <li>• Real-time sales &amp; door check-in analytics</li>
+                    </ul>
                   </div>
                 </div>
               </div>
-            </div>
 
-            {/* Features Grid */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-14">
-              <div className="bg-gray-50 border border-gray-200/80 rounded-2xl p-5 text-center hover:border-purple-300 transition-colors">
-                <Zap className="w-6 h-6 text-[#7c3aed] mx-auto mb-3" />
-                <h4 className="font-semibold text-gray-900 text-sm mb-1">Instant Setup</h4>
-                <p className="text-xs text-gray-500">Go live in under 2 minutes</p>
-              </div>
-              <div className="bg-gray-50 border border-gray-200/80 rounded-2xl p-5 text-center hover:border-purple-300 transition-colors">
-                <Shield className="w-6 h-6 text-[#7c3aed] mx-auto mb-3" />
-                <h4 className="font-semibold text-gray-900 text-sm mb-1">Secure Checkout</h4>
-                <p className="text-xs text-gray-500">Fast cards, transfer &amp; USSD</p>
-              </div>
-              <div className="bg-gray-50 border border-gray-200/80 rounded-2xl p-5 text-center hover:border-purple-300 transition-colors">
-                <RefreshCw className="w-6 h-6 text-[#7c3aed] mx-auto mb-3" />
-                <h4 className="font-semibold text-gray-900 text-sm mb-1">Direct Payouts</h4>
-                <p className="text-xs text-gray-500">Straight to your Nigerian bank</p>
-              </div>
-              <div className="bg-gray-50 border border-gray-200/80 rounded-2xl p-5 text-center hover:border-purple-300 transition-colors">
-                <Headphones className="w-6 h-6 text-[#7c3aed] mx-auto mb-3" />
-                <h4 className="font-semibold text-gray-900 text-sm mb-1">Organizer Support</h4>
-                <p className="text-xs text-gray-500">Live assistance when you need it</p>
-              </div>
-            </div>
-
-            {/* CTA */}
-            <div className="text-center mb-16">
-              <Link
-                to="/organizer/login"
-                className="inline-flex items-center gap-2 bg-[#7c3aed] text-white px-8 py-3.5 rounded-full text-sm sm:text-base font-semibold hover:bg-[#6d28d9] transition-colors shadow-md hover:shadow-lg shadow-purple-500/20"
-              >
-                Start Selling Tickets
-              </Link>
-              <p className="text-gray-500 text-xs mt-3">No setup fees &bull; No monthly subscription &bull; Start in minutes</p>
-            </div>
-
-            {/* FAQ */}
-            <div className="max-w-3xl mx-auto mb-24">
-              <h3 className="text-2xl sm:text-3xl font-extrabold text-gray-900 mb-6 text-center font-heading tracking-tight">Frequently Asked Questions</h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="bg-gray-50 border border-gray-200/80 rounded-2xl p-5">
-                  <h4 className="font-semibold text-gray-900 text-sm mb-1.5">Is there a monthly subscription fee?</h4>
-                  <p className="text-gray-600 text-xs sm:text-sm leading-relaxed">No. You only pay the per-ticket fee when you sell paid tickets. Zero upfront or recurring costs.</p>
-                </div>
-                <div className="bg-gray-50 border border-gray-200/80 rounded-2xl p-5">
-                  <h4 className="font-semibold text-gray-900 text-sm mb-1.5">When do I receive my payouts?</h4>
-                  <p className="text-gray-600 text-xs sm:text-sm leading-relaxed">Payouts are processed after your event ends and deposited directly into your linked Nigerian bank account.</p>
-                </div>
-                <div className="bg-gray-50 border border-gray-200/80 rounded-2xl p-5">
-                  <h4 className="font-semibold text-gray-900 text-sm mb-1.5">Can I create free events?</h4>
-                  <p className="text-gray-600 text-xs sm:text-sm leading-relaxed">Yes! Free ticket events have zero platform fee. You can manage guestlists and RSVPs for free.</p>
-                </div>
-                <div className="bg-gray-50 border border-gray-200/80 rounded-2xl p-5">
-                  <h4 className="font-semibold text-gray-900 text-sm mb-1.5">Who covers the fee?</h4>
-                  <p className="text-gray-600 text-xs sm:text-sm leading-relaxed">The fee is deducted from the ticket price automatically, ensuring your ticket buyers never see unexpected charges at checkout.</p>
-                </div>
+              <div className="text-center">
+                <Link
+                  to="/organizer/login"
+                  className="inline-flex items-center gap-2 bg-[#7c3aed] hover:bg-[#6d28d9] text-white px-7 py-3.5 rounded-full text-sm font-semibold transition-colors"
+                >
+                  Start Selling Tickets →
+                </Link>
               </div>
             </div>
 
