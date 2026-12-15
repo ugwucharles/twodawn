@@ -6,6 +6,7 @@ import Header from '../components/Header'
 import DancingGirl from '../components/DancingGirl'
 import SteppedContourBackground from '../components/SteppedContourBackground'
 import Footer from '../components/Footer'
+import EventCard from '../components/EventCard'
 import { formatPrice, isFreeEvent, getEventPath } from '../utils/price'
 import { getEventImage } from '../utils/image'
 
@@ -365,70 +366,14 @@ function Home() {
               </div>
 
               {topSellingEvents.length > 0 ? (
-                <div className="flex gap-5 overflow-x-auto no-scrollbar pb-2">
+                <div className="flex gap-6 overflow-x-auto no-scrollbar pb-4 pt-1 snap-x snap-mandatory">
                   {topSellingEvents.map((event) => (
-                    <Link
+                    <EventCard
                       key={event.id}
-                      to={getEventPath(event)}
-                      className="group shrink-0 w-[18rem] bg-[#0d0d10] hover:bg-[#141419] border border-zinc-800 hover:border-[#7c3aed]/60 rounded-xl overflow-hidden transition-all duration-300 shadow-sm hover:shadow-xl hover:shadow-purple-950/20 flex flex-col"
-                    >
-                      {/* 1:1 Poster Artwork with Date Badge Overlay */}
-                      <div className="aspect-[4/3] w-full relative bg-zinc-950 overflow-hidden shrink-0">
-                        {getEventImage(event) ? (
-                          <img
-                            src={getEventImage(event)}
-                            alt={event.title}
-                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                          />
-                        ) : (
-                          <div className="w-full h-full bg-gradient-to-br from-purple-950/80 to-zinc-900 flex items-center justify-center text-4xl">
-                            🎟️
-                          </div>
-                        )}
-                        {/* Top Selling Badge */}
-                        <div className="absolute top-3 left-3 bg-black/80 backdrop-blur-sm border border-white/10 px-2.5 py-1 rounded font-mono-ra text-[10px] font-bold uppercase tracking-wider text-white">
-                          🔥 Top Pick
-                        </div>
-                        {event.capacity !== null && event.capacity <= 0 && (
-                          <div className="absolute inset-0 bg-black/80 flex items-center justify-center z-10 backdrop-blur-[2px]">
-                            <span className="font-mono-ra text-white font-bold text-[11px] uppercase tracking-widest px-2.5 py-1 bg-red-600 rounded">
-                              Sold Out
-                            </span>
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Event Meta & Title */}
-                      <div className="p-4 flex-1 flex flex-col justify-between">
-                        <div>
-                          <div className="flex items-center justify-between gap-2 font-mono-ra text-[11px] text-zinc-400 mb-1.5">
-                            <span className="text-[#c084fc] font-bold">
-                              {event.starts_at ? new Date(event.starts_at).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }).toUpperCase() : 'TBA'}
-                            </span>
-                            {event.state && (
-                              <span className="text-zinc-500 uppercase text-[10px] tracking-wider truncate">
-                                {event.state}
-                              </span>
-                            )}
-                          </div>
-
-                          <h3 className="font-ra text-xl font-bold uppercase text-white tracking-tight group-hover:text-[#c084fc] transition-colors line-clamp-2 leading-[1.08] mb-1.5">
-                            {event.title}
-                          </h3>
-
-                          <p className="text-xs text-zinc-400 font-medium truncate mb-2">
-                            {event.venue_name || event.location || 'Lagos, Nigeria'}
-                          </p>
-                        </div>
-
-                        <div className="pt-3 border-t border-zinc-800/80 flex items-center justify-between font-mono-ra">
-                          <span className="text-sm font-bold text-white">{formatPrice(event)}</span>
-                          <span className="text-xs font-bold text-[#a855f7] group-hover:translate-x-1 transition-transform">
-                            {isFreeEvent(event) ? 'Get Ticket for Free →' : 'Buy Ticket →'}
-                          </span>
-                        </div>
-                      </div>
-                    </Link>
+                      event={event}
+                      badgeLabel="🔥 Top Pick"
+                      className="w-[270px] sm:w-[300px] md:w-[320px] shrink-0 snap-start"
+                    />
                   ))}
                 </div>
               ) : (
@@ -540,8 +485,8 @@ function Home() {
                 </div>
               </div>
 
-              {/* Popular events list (RA Brutalist Editorial Cards) */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              {/* Popular events list (JMBTickets 4:5 Poster Cards) */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                 {loading ? (
                   <div className="py-20 text-center font-mono-ra text-xs text-zinc-500 col-span-full">
                     // LOADING EVENTS DATA...
@@ -582,98 +527,7 @@ function Home() {
                   </Link>
                 ) : (
                   filteredEvents.map((event) => (
-                    <Link
-                      key={event.id}
-                      to={getEventPath(event)}
-                      className="group flex flex-col sm:flex-row bg-[#0d0d10] hover:bg-[#141419] border border-zinc-800 hover:border-[#7c3aed]/60 rounded-xl overflow-hidden transition-all duration-300 shadow-sm hover:shadow-xl hover:shadow-purple-950/20"
-                    >
-                      {/* Left: Square Poster Artwork */}
-                      <div className="w-full sm:w-48 md:w-44 lg:w-48 aspect-square relative bg-zinc-950 shrink-0 overflow-hidden">
-                        {getEventImage(event) ? (
-                          <img 
-                            src={getEventImage(event)} 
-                            alt={event.title}
-                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                          />
-                        ) : (
-                          <div className="w-full h-full bg-gradient-to-br from-purple-950/80 to-zinc-900 flex items-center justify-center text-3xl">
-                            🎟️
-                          </div>
-                        )}
-                        
-                        {event.capacity !== null && event.capacity <= 0 && (
-                          <div className="absolute inset-0 bg-black/80 flex items-center justify-center z-10 backdrop-blur-[2px]">
-                            <span className="font-mono-ra text-white font-bold text-[11px] uppercase tracking-widest px-2.5 py-1 bg-red-600 rounded">
-                              Sold Out
-                            </span>
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Right: RA Editorial Event Details */}
-                      <div className="flex-1 p-4 sm:p-5 flex flex-col justify-between min-w-0">
-                        <div>
-                          {/* Date & Location Header */}
-                          <div className="flex items-center justify-between gap-2 font-mono-ra text-[11px] text-zinc-400 mb-2">
-                            <div className="flex items-center gap-1.5 text-[#c084fc] font-bold">
-                              <span>
-                                {event.starts_at ? new Date(event.starts_at).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }).toUpperCase() : 'TBA'}
-                              </span>
-                              {event.starts_at && (
-                                <>
-                                  <span className="text-zinc-600">&bull;</span>
-                                  <span className="text-zinc-400 font-normal">
-                                    {new Date(event.starts_at).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false })}
-                                  </span>
-                                </>
-                              )}
-                            </div>
-                            {event.state && (
-                              <span className="text-zinc-500 uppercase text-[10px] tracking-wider truncate">
-                                {event.state}
-                              </span>
-                            )}
-                          </div>
-
-                          {/* Event Title (Heavy RA Headline Typography) */}
-                          <h3 className="font-ra text-xl sm:text-2xl font-bold uppercase text-white tracking-tight group-hover:text-[#c084fc] transition-colors line-clamp-2 leading-[1.08] mb-2">
-                            {event.title}
-                          </h3>
-
-                          {/* Venue & Organizer */}
-                          <div className="text-xs text-zinc-400 font-medium mb-2.5 flex items-center gap-1.5 truncate">
-                            <span className="text-zinc-300 font-semibold">{event.venue_name || event.location || 'Lagos, Nigeria'}</span>
-                            {event.organizer_name && (
-                              <>
-                                <span className="text-zinc-600">&bull;</span>
-                                <span className="text-zinc-500 truncate">{event.organizer_name}</span>
-                              </>
-                            )}
-                          </div>
-
-                          {/* Description snippet */}
-                          {event.description && (
-                            <p className="text-xs text-zinc-400 line-clamp-2 leading-relaxed">
-                              {event.description.replace(/<[^>]*>/g, '')}
-                            </p>
-                          )}
-                        </div>
-
-                        {/* Bottom Status & Price Bar */}
-                        <div className="mt-4 pt-3 border-t border-zinc-800/80 flex items-center justify-between">
-                          <div className="flex items-center gap-2 font-mono-ra text-[11px]">
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                            <span className="text-zinc-400">Tickets Available</span>
-                          </div>
-                          <div className="font-mono-ra text-sm font-bold text-white flex items-center gap-1.5">
-                            <span className="text-white font-extrabold">
-                              {isFreeEvent(event) ? 'Get Ticket for Free' : formatPrice(event)}
-                            </span>
-                            <span className="text-[#a855f7] group-hover:translate-x-1 transition-transform">→</span>
-                          </div>
-                        </div>
-                      </div>
-                    </Link>
+                    <EventCard key={event.id} event={event} />
                   ))
                 )}
               </div>
