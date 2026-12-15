@@ -10,9 +10,21 @@ import EventCard from '../components/EventCard'
 import { formatPrice, isFreeEvent, getEventPath } from '../utils/price'
 import { getEventImage } from '../utils/image'
 
-// Optional extra recap photos per hosted event ID (in addition to the event flyer / API gallery)
+// Extra recap photos & videos per hosted event ID (in addition to the event flyer / API gallery)
 const PORTFOLIO_GALLERIES = {
-  // Example: 22: ['https://...', 'https://...'],
+  14: [
+    '/events/chrome-sessions/photo-1.jpeg',
+    '/events/chrome-sessions/photo-2.jpeg',
+    '/events/chrome-sessions/photo-3.jpeg',
+    '/events/chrome-sessions/photo-4.jpeg',
+    '/events/chrome-sessions/photo-5.jpeg',
+    '/events/chrome-sessions/video-1.mp4',
+    '/events/chrome-sessions/video-2.mp4',
+  ],
+}
+
+function isVideoMedia(url) {
+  return /\.(mp4|webm|mov)(\?|$)/i.test(String(url || ''))
 }
 
 function getPortfolioPhotos(event) {
@@ -718,161 +730,103 @@ function Home() {
       </main>
       <Footer />
 
-      {/* Hosted Event Slideshow Modal */}
+      {/* Full-View Minimal Hosted Event Media Carousel Modal */}
       {portfolioModalEvent && (() => {
-        const photos = getPortfolioPhotos(portfolioModalEvent)
-        const currentPhoto = photos[slideIndex] || photos[0] || null
-        const hasMultiple = photos.length > 1
+        const media = getPortfolioPhotos(portfolioModalEvent)
+        const currentItem = media[slideIndex] || media[0] || null
+        const hasMultiple = media.length > 1
 
         return (
           <div
             role="dialog"
             aria-modal="true"
             onClick={() => setPortfolioModalEvent(null)}
-            className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-black/85 backdrop-blur-md"
+            className="fixed inset-0 z-[120] flex items-center justify-center p-2 sm:p-5 bg-black/90 backdrop-blur-md"
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="relative w-full max-w-3xl bg-[#0b0b0f] border border-zinc-800 rounded-3xl overflow-hidden shadow-2xl text-white"
+              onTouchStart={(e) => {
+                touchStartXRef.current = e.touches?.[0]?.clientX ?? null
+              }}
+              onTouchEnd={(e) => {
+                if (!hasMultiple || touchStartXRef.current === null) return
+                const endX = e.changedTouches?.[0]?.clientX ?? touchStartXRef.current
+                const diff = touchStartXRef.current - endX
+                if (Math.abs(diff) > 40) {
+                  setSlideIndex((i) =>
+                    diff > 0 ? (i + 1) % media.length : (i - 1 + media.length) % media.length
+                  )
+                }
+                touchStartXRef.current = null
+              }}
+              className="relative w-full max-w-5xl h-[86vh] sm:h-[90vh] bg-black rounded-2xl overflow-hidden flex items-center justify-center select-none border border-white/10 shadow-2xl"
             >
-              {/* Top Bar */}
-              <div className="flex items-center justify-between px-5 py-4 border-b border-zinc-800/80">
-                <div className="min-w-0 pr-4">
-                  <div className="flex items-center gap-2 text-[11px] font-mono uppercase tracking-wider text-purple-400 font-bold">
-                    <span>Powered by 2DAWN</span>
-                    {portfolioModalEvent.organizer_name && (
-                      <>
-                        <span className="text-zinc-600">&bull;</span>
-                        <span className="text-zinc-300 truncate">{portfolioModalEvent.organizer_name}</span>
-                      </>
-                    )}
-                  </div>
-                  <h3 className="font-ra text-xl sm:text-2xl font-bold uppercase text-white truncate mt-0.5">
-                    {portfolioModalEvent.title}
-                  </h3>
-                </div>
+              {/* Minimal Top Overlay: Title + Close */}
+              <div className="pointer-events-none absolute top-0 inset-x-0 z-20 flex items-center justify-between px-4 py-3 bg-gradient-to-b from-black/70 to-transparent">
+                <span className="text-xs sm:text-sm font-semibold text-white/90 truncate pr-4 drop-shadow">
+                  {portfolioModalEvent.title}
+                </span>
                 <button
                   type="button"
                   onClick={() => setPortfolioModalEvent(null)}
-                  className="p-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-white transition-colors shrink-0"
+                  className="pointer-events-auto p-2 rounded-full bg-black/60 hover:bg-black text-white transition-colors shrink-0"
                   aria-label="Close gallery"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
-              {/* Slideshow Viewport */}
-              <div
-                className="relative bg-black aspect-[16/10] w-full flex items-center justify-center overflow-hidden select-none"
-                onTouchStart={(e) => {
-                  touchStartXRef.current = e.touches?.[0]?.clientX ?? null
-                }}
-                onTouchEnd={(e) => {
-                  if (!hasMultiple || touchStartXRef.current === null) return
-                  const endX = e.changedTouches?.[0]?.clientX ?? touchStartXRef.current
-                  const diff = touchStartXRef.current - endX
-                  if (Math.abs(diff) > 40) {
-                    setSlideIndex((i) =>
-                      diff > 0 ? (i + 1) % photos.length : (i - 1 + photos.length) % photos.length
-                    )
-                  }
-                  touchStartXRef.current = null
-                }}
-              >
-                {currentPhoto ? (
-                  <img
-                    src={currentPhoto}
-                    alt={`${portfolioModalEvent.title} photo ${slideIndex + 1}`}
-                    className="w-full h-full object-contain"
+              {/* Full-View Media */}
+              {currentItem ? (
+                isVideoMedia(currentItem) ? (
+                  <video
+                    key={currentItem}
+                    src={currentItem}
+                    controls
+                    autoPlay
+                    playsInline
+                    loop
+                    className="w-full h-full object-contain bg-black"
                   />
                 ) : (
-                  <div className="text-5xl">🎟️</div>
-                )}
-
-                {hasMultiple && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => setSlideIndex((i) => (i - 1 + photos.length) % photos.length)}
-                      className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/70 hover:bg-black border border-white/15 flex items-center justify-center text-white transition-colors"
-                      aria-label="Previous photo"
-                    >
-                      <ChevronLeft className="w-5 h-5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setSlideIndex((i) => (i + 1) % photos.length)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/70 hover:bg-black border border-white/15 flex items-center justify-center text-white transition-colors"
-                      aria-label="Next photo"
-                    >
-                      <ChevronRight className="w-5 h-5" />
-                    </button>
-                  </>
-                )}
-
-                {photos.length > 0 && (
-                  <div className="absolute bottom-3 right-3 px-2.5 py-1 rounded-full bg-black/75 border border-white/15 text-[11px] font-mono text-zinc-200">
-                    {slideIndex + 1} / {photos.length}
-                  </div>
-                )}
-              </div>
-
-              {/* Thumbnail Strip (when multiple photos) */}
-              {hasMultiple && (
-                <div className="px-5 pt-3 pb-1 flex items-center gap-2 overflow-x-auto no-scrollbar">
-                  {photos.map((url, idx) => (
-                    <button
-                      key={`${url}-${idx}`}
-                      type="button"
-                      onClick={() => setSlideIndex(idx)}
-                      className={`w-16 h-12 rounded-lg overflow-hidden border-2 shrink-0 transition-all ${
-                        idx === slideIndex
-                          ? 'border-[#7c3aed] opacity-100 scale-105'
-                          : 'border-transparent opacity-50 hover:opacity-80'
-                      }`}
-                    >
-                      <img src={url} alt="" className="w-full h-full object-cover" />
-                    </button>
-                  ))}
-                </div>
+                  <img
+                    src={currentItem}
+                    alt={portfolioModalEvent.title}
+                    className="w-full h-full object-contain"
+                  />
+                )
+              ) : (
+                <div className="text-5xl">🎟️</div>
               )}
 
-              {/* Footer Details & Actions */}
-              <div className="px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-zinc-800/80 bg-[#08080b]">
-                <div className="flex flex-wrap items-center gap-4 text-xs text-zinc-400 font-mono">
-                  {portfolioModalEvent.starts_at && (
-                    <span className="inline-flex items-center gap-1.5">
-                      <Calendar className="w-3.5 h-3.5 text-purple-400" />
-                      {new Date(portfolioModalEvent.starts_at).toLocaleDateString('en-US', {
-                        month: 'short',
-                        day: 'numeric',
-                        year: 'numeric',
-                      })}
-                    </span>
-                  )}
-                  <span className="inline-flex items-center gap-1.5">
-                    <MapPin className="w-3.5 h-3.5 text-purple-400" />
-                    {portfolioModalEvent.venue || portfolioModalEvent.venue_name || portfolioModalEvent.location || 'Lagos, Nigeria'}
-                  </span>
-                </div>
+              {/* Prev / Next Arrows */}
+              {hasMultiple && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setSlideIndex((i) => (i - 1 + media.length) % media.length)}
+                    className="absolute left-3 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-black/55 hover:bg-black/85 text-white flex items-center justify-center transition-colors"
+                    aria-label="Previous"
+                  >
+                    <ChevronLeft className="w-5 h-5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSlideIndex((i) => (i + 1) % media.length)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-black/55 hover:bg-black/85 text-white flex items-center justify-center transition-colors"
+                    aria-label="Next"
+                  >
+                    <ChevronRight className="w-5 h-5" />
+                  </button>
+                </>
+              )}
 
-                <div className="flex items-center gap-2.5 shrink-0">
-                  <Link
-                    to={getEventPath(portfolioModalEvent)}
-                    onClick={() => setPortfolioModalEvent(null)}
-                    className="px-4 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-mono font-bold text-zinc-200 transition-colors"
-                  >
-                    Event Page →
-                  </Link>
-                  <Link
-                    to="/organizer/register"
-                    onClick={() => setPortfolioModalEvent(null)}
-                    className="px-4 py-2 rounded-xl bg-[#7c3aed] hover:bg-[#6d28d9] text-xs font-mono font-bold text-white transition-colors"
-                  >
-                    Host With Us
-                  </Link>
+              {/* Minimal Counter */}
+              {hasMultiple && (
+                <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 z-20 text-xs font-mono text-white/80 bg-black/50 px-2.5 py-0.5 rounded">
+                  {slideIndex + 1} / {media.length}
                 </div>
-              </div>
+              )}
             </div>
           </div>
         )
