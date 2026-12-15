@@ -64,17 +64,13 @@ export default function EventCard({ event, badgeLabel = null, className = '' }) 
 
       {/* Top Labels */}
       <div className="absolute top-3.5 inset-x-3.5 flex items-center justify-between gap-2 z-10 pointer-events-none">
-        <span className="text-[11px] font-bold uppercase tracking-wider text-white drop-shadow-md bg-black/45 backdrop-blur-sm px-2.5 py-1 rounded-full border border-white/10">
+        <span className="text-xs font-bold uppercase tracking-wider text-white drop-shadow-md">
           {topLeftLabel}
         </span>
 
-        {isSoldOut ? (
-          <span className="text-[11px] font-bold uppercase tracking-wider text-rose-400 drop-shadow-md bg-black/70 px-2.5 py-1 rounded-full border border-rose-500/30">
+        {isSoldOut && (
+          <span className="text-xs font-bold uppercase tracking-wider text-rose-400 drop-shadow-md">
             Sold Out
-          </span>
-        ) : (
-          <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-300 drop-shadow-md bg-black/55 backdrop-blur-sm px-2.5 py-1 rounded-full border border-emerald-500/30">
-            On Sale
           </span>
         )}
       </div>

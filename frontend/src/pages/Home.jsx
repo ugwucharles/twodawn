@@ -324,9 +324,8 @@ function Home() {
               {/* RA Style Header */}
               <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-zinc-800/80 mb-6">
                 <div>
-                  <div className="font-mono-ra text-[11px] font-bold uppercase tracking-widest text-[#a855f7] mb-1.5 flex items-center gap-2">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#a855f7] animate-pulse" />
-                    <span>Top Selling &bull; Verified Tickets</span>
+                  <div className="font-mono-ra text-[11px] font-bold uppercase tracking-widest text-[#a855f7] mb-1.5">
+                    Top Selling &bull; Verified Tickets
                   </div>
                   <h2 className="font-ra text-3xl sm:text-4xl lg:text-5xl font-bold uppercase text-white tracking-tight leading-none">
                     Top Selling Events
@@ -406,9 +405,8 @@ function Home() {
               {/* RA Style Header */}
               <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-zinc-800/80 mb-6">
                 <div>
-                  <div className="font-mono-ra text-[11px] font-bold uppercase tracking-widest text-[#a855f7] mb-1.5 flex items-center gap-2">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#a855f7] animate-ping" />
-                    <span>Popular &bull; Happening Across Nigeria</span>
+                  <div className="font-mono-ra text-[11px] font-bold uppercase tracking-widest text-[#a855f7] mb-1.5">
+                    Popular &bull; Happening Across Nigeria
                   </div>
                   <h2 className="font-ra text-3xl sm:text-4xl lg:text-5xl font-bold uppercase text-white tracking-tight leading-none">
                     Popular Events
@@ -593,11 +591,8 @@ function Home() {
                           </div>
                         )}
                         <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
-                        <div className="absolute top-3 left-3 bg-black/80 backdrop-blur-sm border border-purple-500/40 px-2.5 py-1 rounded-full font-mono-ra text-[10px] font-bold uppercase tracking-wider text-purple-300">
-                          Powered by 2DAWN
-                        </div>
                         {photos.length > 1 && (
-                          <div className="absolute top-3 right-3 bg-black/80 backdrop-blur-sm border border-white/15 px-2 py-1 rounded-full font-mono-ra text-[10px] font-bold text-white flex items-center gap-1">
+                          <div className="absolute top-3 right-3 bg-black/75 backdrop-blur-sm px-2 py-0.5 rounded font-mono-ra text-[10px] font-bold text-white flex items-center gap-1">
                             <Images className="w-3 h-3 text-purple-300" />
                             <span>{photos.length}</span>
                           </div>

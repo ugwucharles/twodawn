@@ -164,8 +164,7 @@ function Checkout() {
           </div>
 
           {typeof window !== 'undefined' && (window.location.hostname.includes('vercel.app') || window.location.hostname.includes('staging') || new URLSearchParams(window.location.search).get('provider') === 'monnify') && (
-            <div className="mb-6 p-4 bg-purple-50 border border-purple-200 rounded-xl flex items-center gap-3 text-sm text-purple-900">
-              <span className="w-2.5 h-2.5 rounded-full bg-purple-600 shrink-0 animate-pulse"></span>
+            <div className="mb-6 p-4 bg-purple-50 border border-purple-200 rounded-xl text-sm text-purple-900">
               <div>
                 <span className="font-semibold">Staging Sandbox Mode: </span>
                 <span>Testing with Flutterwave Sandbox. Payments do not charge real money and do not alter live ticket inventory or live organizer balances.</span>

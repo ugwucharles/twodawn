@@ -43,10 +43,9 @@ function Footer() {
               </p>
             </div>
 
-            <div className="inline-flex items-center gap-2.5 self-start px-3 py-1.5 rounded-full bg-zinc-900/90 border border-zinc-800 text-[11px] font-mono text-zinc-300">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span>Lagos &bull; Abuja &bull; Nationwide</span>
-            </div>
+            <p className="text-xs font-mono uppercase tracking-widest text-zinc-500">
+              Lagos &bull; Abuja &bull; Nationwide
+            </p>
           </div>
 
           {/* Link Columns */}

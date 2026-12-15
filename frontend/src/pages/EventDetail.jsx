@@ -557,16 +557,13 @@ function EventDetail() {
           <div className="bg-[#0f0c18] border border-orange-500/40 rounded-2xl sm:rounded-3xl max-w-3xl w-full h-[92vh] flex flex-col overflow-hidden shadow-2xl shadow-orange-500/20">
             {/* Header */}
             <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 border-b border-white/10 bg-[#161126] shrink-0">
-              <div className="flex items-center gap-2.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-orange-500 animate-pulse" />
-                <div>
-                  <h3 className="text-sm sm:text-base font-black uppercase tracking-wide text-white">
-                    EKO CYPHER: Bars &amp; Bruises
-                  </h3>
-                  <p className="text-[11px] text-orange-400 font-bold uppercase tracking-wider">
-                    Official Rapper Registration Form
-                  </p>
-                </div>
+              <div>
+                <h3 className="text-sm sm:text-base font-black uppercase tracking-wide text-white">
+                  EKO CYPHER: Bars &amp; Bruises
+                </h3>
+                <p className="text-[11px] text-orange-400 font-bold uppercase tracking-wider">
+                  Official Rapper Registration Form
+                </p>
               </div>
               <button
                 type="button"
