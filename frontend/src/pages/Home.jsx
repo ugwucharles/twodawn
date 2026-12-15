@@ -477,8 +477,8 @@ function Home() {
                 </div>
               </div>
 
-              {/* Popular events list (JMBTickets 4:5 Poster Cards) */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+              {/* Popular events list (Vertical Grid) */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                 {loading ? (
                   <div className="py-20 text-center font-mono-ra text-xs text-zinc-500 col-span-full">
                     // LOADING EVENTS DATA...

@@ -44,7 +44,7 @@ function Footer() {
             </div>
 
             <p className="text-xs font-mono uppercase tracking-widest text-zinc-500">
-              Lagos &bull; Abuja &bull; Nationwide
+              LAGOS &nbsp;|&nbsp; NATIONWIDE
             </p>
           </div>
 
@@ -135,10 +135,10 @@ function Footer() {
                 </li>
                 <li>
                   <a
-                    href="mailto:partner@2dawn.co"
+                    href="mailto:info@twodawn.com.ng"
                     className="inline-flex items-center gap-1.5 text-zinc-300 hover:text-white transition-colors"
                   >
-                    <span>partner@2dawn.co</span>
+                    <span>info@twodawn.com.ng</span>
                   </a>
                 </li>
               </ul>
@@ -146,13 +146,10 @@ function Footer() {
           </div>
         </div>
 
-        {/* Oversized Editorial Wordmark + Bottom Bar */}
+        {/* Bottom Bar */}
         <div className="pt-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <p className="text-xs font-mono text-zinc-500">
             &copy; {currentYear} 2DAWN EXPERIENCE VENTURES. All rights reserved.
-          </p>
-          <p className="text-xs font-mono text-zinc-600">
-            Built for Nigerian nightlife &amp; live culture.
           </p>
         </div>
       </div>
