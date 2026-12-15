@@ -1,66 +1,161 @@
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { ArrowUpRight } from 'lucide-react';
 
 function Footer() {
   const currentYear = new Date().getFullYear();
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  const scrollToSection = (e, id) => {
+    e.preventDefault();
+    if (location.pathname === '/') {
+      const el = document.getElementById(id);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else {
+      navigate('/');
+      setTimeout(() => {
+        const el = document.getElementById(id);
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 160);
+    }
+  };
 
   return (
-    <footer className="bg-black border-t border-zinc-900 py-12 w-full mt-auto">
-      <div className="max-w-6xl md:max-w-7xl mx-auto px-4 md:px-6 lg:px-10">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-10 mb-10">
-          
-          {/* Logo & Description */}
-          <div className="flex flex-col items-start text-left">
-            <Link to="/" className="flex items-center mb-4">
-              <img src="/logo-white2.svg" alt="2DAWN" className="h-8 w-auto opacity-80 hover:opacity-100 transition-opacity" />
-            </Link>
-            <p className="text-sm text-zinc-400 leading-relaxed max-w-xs">
-              2DAWN is your go-to platform for discovering and booking unforgettable events across Nigeria.
-            </p>
-          </div>
+    <footer className="relative bg-[#070709] text-zinc-400 border-t border-zinc-800/80 w-full mt-auto overflow-hidden">
+      {/* Subtle top purple glow */}
+      <div className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-[540px] h-[140px] bg-[#7c3aed]/15 blur-3xl rounded-full" />
 
-          {/* Navigation & Social — right aligned */}
-          <div className="flex flex-col items-start md:items-end text-left md:text-right">
-            <h3 className="text-sm font-bold text-white mb-3 uppercase tracking-wider">Quick Links</h3>
-            <nav className="flex flex-col gap-2 text-sm font-semibold text-zinc-400 mb-4 items-start md:items-end">
-              <Link to="/" className="hover:text-[#7c3aed] transition-colors duration-200">
-                Home
+      <div className="relative max-w-6xl md:max-w-7xl mx-auto px-4 md:px-6 lg:px-10 pt-16 pb-10">
+        {/* Top Row: Brand + 3 Navigation Columns */}
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-10 pb-14 border-b border-zinc-800/80">
+          {/* Brand Column */}
+          <div className="md:col-span-5 flex flex-col justify-between space-y-6">
+            <div>
+              <Link to="/" className="inline-flex items-center mb-4">
+                <img
+                  src="/logo-white2.svg"
+                  alt="2DAWN"
+                  className="h-8 w-auto opacity-95 hover:opacity-100 transition-opacity"
+                />
               </Link>
-              <Link to="/events" className="hover:text-[#7c3aed] transition-colors duration-200">
-                Discover events
-              </Link>
-              <Link to="/find-tickets" className="hover:text-[#7c3aed] transition-colors duration-200">
-                Find my tickets
-              </Link>
-              <Link to="/organizer/login" className="hover:text-[#7c3aed] transition-colors duration-200">
-                Create event
-              </Link>
-            </nav>
-            
-            {/* Social Media */}
-            <div className="flex items-center gap-4 justify-start md:justify-end">
-              <a
-                href="https://instagram.com/2dawn.tix"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-2 text-zinc-400 hover:text-[#E1306C] transition-colors duration-200"
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
-                  <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/>
-                </svg>
-                <span className="text-sm font-semibold">@2dawn.tix</span>
-              </a>
+              <p className="text-sm text-zinc-400 leading-relaxed max-w-sm">
+                Nigeria&apos;s direct ticketing plug for concerts, raves, and cultural nights — built for seamless entry and instant organizer payouts.
+              </p>
+            </div>
+
+            <div className="inline-flex items-center gap-2.5 self-start px-3 py-1.5 rounded-full bg-zinc-900/90 border border-zinc-800 text-[11px] font-mono text-zinc-300">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+              <span>Lagos &bull; Abuja &bull; Nationwide</span>
             </div>
           </div>
 
-        </div>
+          {/* Link Columns */}
+          <div className="md:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-8">
+            {/* Explore */}
+            <div>
+              <h3 className="text-[11px] font-mono font-bold uppercase tracking-widest text-zinc-500 mb-4">
+                Explore
+              </h3>
+              <ul className="space-y-2.5 text-sm font-medium">
+                <li>
+                  <Link to="/events" className="text-zinc-300 hover:text-white transition-colors">
+                    Discover Events
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/find-tickets" className="text-zinc-300 hover:text-white transition-colors">
+                    Find My Tickets
+                  </Link>
+                </li>
+                <li>
+                  <a
+                    href="#portfolio"
+                    onClick={(e) => scrollToSection(e, 'portfolio')}
+                    className="text-zinc-300 hover:text-white transition-colors cursor-pointer"
+                  >
+                    Hosted Portfolio
+                  </a>
+                </li>
+                <li>
+                  <Link to="/events/recent" className="text-zinc-300 hover:text-white transition-colors">
+                    Past Archive
+                  </Link>
+                </li>
+              </ul>
+            </div>
 
-        {/* Copyright */}
-        <div className="border-t border-zinc-900 pt-8 text-center">
-          <div className="text-xs text-zinc-500 font-medium">
-            &copy; {currentYear} 2DAWN. All rights reserved.
+            {/* Organizers */}
+            <div>
+              <h3 className="text-[11px] font-mono font-bold uppercase tracking-widest text-zinc-500 mb-4">
+                Organizers
+              </h3>
+              <ul className="space-y-2.5 text-sm font-medium">
+                <li>
+                  <Link to="/organizer/register" className="text-zinc-300 hover:text-white transition-colors">
+                    Host an Event
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/organizer/login" className="text-zinc-300 hover:text-white transition-colors">
+                    Organizer Login
+                  </Link>
+                </li>
+                <li>
+                  <a
+                    href="#pricing"
+                    onClick={(e) => scrollToSection(e, 'pricing')}
+                    className="text-zinc-300 hover:text-white transition-colors cursor-pointer"
+                  >
+                    Pricing (7% + ₦100)
+                  </a>
+                </li>
+                <li>
+                  <Link to="/organizer/scanner" className="text-zinc-300 hover:text-white transition-colors">
+                    QR Door Scanner
+                  </Link>
+                </li>
+              </ul>
+            </div>
+
+            {/* Connect */}
+            <div className="col-span-2 sm:col-span-1">
+              <h3 className="text-[11px] font-mono font-bold uppercase tracking-widest text-zinc-500 mb-4">
+                Connect
+              </h3>
+              <ul className="space-y-2.5 text-sm font-medium">
+                <li>
+                  <a
+                    href="https://instagram.com/2dawn.tix"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 text-zinc-300 hover:text-white transition-colors"
+                  >
+                    <span>Instagram</span>
+                    <ArrowUpRight className="w-3.5 h-3.5 text-zinc-500" />
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="mailto:partner@2dawn.co"
+                    className="inline-flex items-center gap-1.5 text-zinc-300 hover:text-white transition-colors"
+                  >
+                    <span>partner@2dawn.co</span>
+                  </a>
+                </li>
+              </ul>
+            </div>
           </div>
         </div>
 
+        {/* Oversized Editorial Wordmark + Bottom Bar */}
+        <div className="pt-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <p className="text-xs font-mono text-zinc-500">
+            &copy; {currentYear} 2DAWN EXPERIENCE VENTURES. All rights reserved.
+          </p>
+          <p className="text-xs font-mono text-zinc-600">
+            Built for Nigerian nightlife &amp; live culture.
+          </p>
+        </div>
       </div>
     </footer>
   );
