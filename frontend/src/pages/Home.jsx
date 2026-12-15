@@ -477,52 +477,56 @@ function Home() {
                 </div>
               </div>
 
-              {/* Popular events list (Vertical Grid) */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                {loading ? (
-                  <div className="py-20 text-center font-mono-ra text-xs text-zinc-500 col-span-full">
-                    // LOADING EVENTS DATA...
-                  </div>
-                ) : error ? (
-                  <div className="py-20 text-center font-mono-ra text-xs text-red-400 col-span-full">
-                    // {error}
-                  </div>
-                ) : filteredEvents.length === 0 ? (
-                  <Link
-                    to="/organizer/login"
-                    className="flex flex-col sm:flex-row bg-[#0e0e11] hover:bg-[#15151b] border border-zinc-800 hover:border-[#7c3aed]/50 rounded-xl overflow-hidden transition-all duration-300 group col-span-full max-w-xl"
-                  >
-                    <div className="w-full sm:w-44 aspect-square relative bg-purple-950/30 flex items-center justify-center shrink-0 border-b sm:border-b-0 sm:border-r border-zinc-800">
-                      <div className="w-12 h-12 rounded-full bg-purple-900/40 flex items-center justify-center text-purple-400 group-hover:scale-110 transition-transform">
-                        <svg xmlns="http://www.w3.org/2000/svg" className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-                        </svg>
-                      </div>
+              {/* Popular events list (Horizontal Scrollable Row) */}
+              {loading ? (
+                <div className="py-20 text-center font-mono-ra text-xs text-zinc-500">
+                  // LOADING EVENTS DATA...
+                </div>
+              ) : error ? (
+                <div className="py-20 text-center font-mono-ra text-xs text-red-400">
+                  // {error}
+                </div>
+              ) : filteredEvents.length === 0 ? (
+                <Link
+                  to="/organizer/login"
+                  className="flex flex-col sm:flex-row bg-[#0e0e11] hover:bg-[#15151b] border border-zinc-800 hover:border-[#7c3aed]/50 rounded-xl overflow-hidden transition-all duration-300 group max-w-xl"
+                >
+                  <div className="w-full sm:w-44 aspect-square relative bg-purple-950/30 flex items-center justify-center shrink-0 border-b sm:border-b-0 sm:border-r border-zinc-800">
+                    <div className="w-12 h-12 rounded-full bg-purple-900/40 flex items-center justify-center text-purple-400 group-hover:scale-110 transition-transform">
+                      <svg xmlns="http://www.w3.org/2000/svg" className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                      </svg>
                     </div>
-                    <div className="p-5 flex-1 flex flex-col justify-between">
-                      <div>
-                        <div className="font-mono-ra text-[11px] font-bold text-[#a855f7] uppercase tracking-wider mb-1">
-                          HOST AN EVENT
-                        </div>
-                        <h3 className="font-ra text-2xl font-bold uppercase text-white group-hover:text-purple-400 transition-colors">
-                          Create Your Event
-                        </h3>
-                        <p className="text-xs text-zinc-400 mt-2 leading-relaxed">
-                          Be the first to list an underground rave, festival, or club night and start selling verified tickets.
-                        </p>
+                  </div>
+                  <div className="p-5 flex-1 flex flex-col justify-between">
+                    <div>
+                      <div className="font-mono-ra text-[11px] font-bold text-[#a855f7] uppercase tracking-wider mb-1">
+                        HOST AN EVENT
                       </div>
-                      <div className="mt-4 font-mono-ra text-xs font-bold text-white flex items-center gap-1.5">
-                        <span>Get Started</span>
-                        <span>→</span>
-                      </div>
+                      <h3 className="font-ra text-2xl font-bold uppercase text-white group-hover:text-purple-400 transition-colors">
+                        Create Your Event
+                      </h3>
+                      <p className="text-xs text-zinc-400 mt-2 leading-relaxed">
+                        Be the first to list an underground rave, festival, or club night and start selling verified tickets.
+                      </p>
                     </div>
-                  </Link>
-                ) : (
-                  filteredEvents.map((event) => (
-                    <EventCard key={event.id} event={event} />
-                  ))
-                )}
-              </div>
+                    <div className="mt-4 font-mono-ra text-xs font-bold text-white flex items-center gap-1.5">
+                      <span>Get Started</span>
+                      <span>→</span>
+                    </div>
+                  </div>
+                </Link>
+              ) : (
+                <div className="flex gap-6 overflow-x-auto no-scrollbar pb-4 pt-1 snap-x snap-mandatory">
+                  {filteredEvents.map((event) => (
+                    <EventCard
+                      key={event.id}
+                      event={event}
+                      className="w-[270px] sm:w-[300px] md:w-[320px] shrink-0 snap-start"
+                    />
+                  ))}
+                </div>
+              )}
             </div>
 
             {/* Portfolio Section — Parties Powered by 2DAWN */}
@@ -534,7 +538,7 @@ function Home() {
               </div>
 
               {recentEvents.filter((event) => Number(event.id) !== 13).length > 0 ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                <div className="flex gap-6 overflow-x-auto no-scrollbar pb-4 pt-1 snap-x snap-mandatory">
                   {recentEvents
                     .filter((event) => Number(event.id) !== 13)
                     .map((event) => {
@@ -547,7 +551,7 @@ function Home() {
                         setSlideIndex(0)
                         setPortfolioModalEvent(event)
                       }}
-                      className="group text-left bg-[#0d0d10] hover:bg-[#141419] border border-zinc-800/80 hover:border-[#7c3aed]/50 rounded-2xl overflow-hidden transition-all duration-300 flex flex-col cursor-pointer"
+                      className="group w-[270px] sm:w-[300px] md:w-[320px] shrink-0 snap-start text-left bg-[#0d0d10] hover:bg-[#141419] border border-zinc-800/80 hover:border-[#7c3aed]/50 rounded-2xl overflow-hidden transition-all duration-300 flex flex-col cursor-pointer"
                     >
                       <div className="aspect-[4/3] w-full relative bg-zinc-950 overflow-hidden shrink-0">
                         {getEventImage(event) ? (
