@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { ChevronDown, Zap, Shield, Headphones, RefreshCw, Ticket } from 'lucide-react'
+import { ChevronDown, ChevronLeft, ChevronRight, X, Zap, Shield, Headphones, RefreshCw, Ticket, Calendar, MapPin, Images } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { getEvents, getTopSellingEvents, getRecentEvents } from '../services/events'
 import Header from '../components/Header'
@@ -9,10 +9,34 @@ import Footer from '../components/Footer'
 import { formatPrice, isFreeEvent, getEventPath } from '../utils/price'
 import { getEventImage } from '../utils/image'
 
+// Optional extra recap photos per hosted event ID (in addition to the event flyer / API gallery)
+const PORTFOLIO_GALLERIES = {
+  // Example: 22: ['https://...', 'https://...'],
+}
+
+function getPortfolioPhotos(event) {
+  if (!event) return []
+  const photos = []
+  const flyer = getEventImage(event)
+  if (flyer) photos.push(flyer)
+  if (Array.isArray(event.gallery)) {
+    for (const url of event.gallery) if (url && !photos.includes(url)) photos.push(url)
+  }
+  if (Array.isArray(event.photos)) {
+    for (const url of event.photos) if (url && !photos.includes(url)) photos.push(url)
+  }
+  const extra = PORTFOLIO_GALLERIES[Number(event.id)] || []
+  for (const url of extra) if (url && !photos.includes(url)) photos.push(url)
+  return photos
+}
+
 function Home() {
   const [events, setEvents] = useState([])
   const [topSellingEvents, setTopSellingEvents] = useState([])
   const [recentEvents, setRecentEvents] = useState([])
+  const [portfolioModalEvent, setPortfolioModalEvent] = useState(null)
+  const [slideIndex, setSlideIndex] = useState(0)
+  const touchStartXRef = useRef(null)
   const [topSellingState, setTopSellingState] = useState('')
   const [stateDropdownOpen, setStateDropdownOpen] = useState(false)
   const [priceFilter, setPriceFilter] = useState('')
@@ -91,6 +115,22 @@ function Home() {
     fetchEvents()
     fetchRecentEvents()
   }, [])
+
+  useEffect(() => {
+    if (!portfolioModalEvent) return
+    const photos = getPortfolioPhotos(portfolioModalEvent)
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setPortfolioModalEvent(null)
+      } else if (e.key === 'ArrowRight' && photos.length > 1) {
+        setSlideIndex((i) => (i + 1) % photos.length)
+      } else if (e.key === 'ArrowLeft' && photos.length > 1) {
+        setSlideIndex((i) => (i - 1 + photos.length) % photos.length)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [portfolioModalEvent])
 
   useEffect(() => {
     function handleClickOutside(event) {
@@ -674,11 +714,17 @@ function Home() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
                   {recentEvents
                     .filter((event) => Number(event.id) !== 13)
-                    .map((event) => (
-                    <Link
+                    .map((event) => {
+                      const photos = getPortfolioPhotos(event)
+                      return (
+                    <button
                       key={event.id}
-                      to={getEventPath(event)}
-                      className="group bg-[#0d0d10] hover:bg-[#141419] border border-zinc-800/80 hover:border-[#7c3aed]/50 rounded-2xl overflow-hidden transition-all duration-300 flex flex-col"
+                      type="button"
+                      onClick={() => {
+                        setSlideIndex(0)
+                        setPortfolioModalEvent(event)
+                      }}
+                      className="group text-left bg-[#0d0d10] hover:bg-[#141419] border border-zinc-800/80 hover:border-[#7c3aed]/50 rounded-2xl overflow-hidden transition-all duration-300 flex flex-col cursor-pointer"
                     >
                       <div className="aspect-[4/3] w-full relative bg-zinc-950 overflow-hidden shrink-0">
                         {getEventImage(event) ? (
@@ -696,9 +742,15 @@ function Home() {
                         <div className="absolute top-3 left-3 bg-black/80 backdrop-blur-sm border border-purple-500/40 px-2.5 py-1 rounded-full font-mono-ra text-[10px] font-bold uppercase tracking-wider text-purple-300">
                           Powered by 2DAWN
                         </div>
+                        {photos.length > 1 && (
+                          <div className="absolute top-3 right-3 bg-black/80 backdrop-blur-sm border border-white/15 px-2 py-1 rounded-full font-mono-ra text-[10px] font-bold text-white flex items-center gap-1">
+                            <Images className="w-3 h-3 text-purple-300" />
+                            <span>{photos.length}</span>
+                          </div>
+                        )}
                       </div>
 
-                      <div className="p-4 flex-1 flex flex-col justify-between">
+                      <div className="p-4 flex-1 flex flex-col justify-between w-full">
                         <div>
                           <div className="flex items-center justify-between gap-2 font-mono-ra text-[11px] text-zinc-400 mb-1.5">
                             <span>
@@ -728,11 +780,12 @@ function Home() {
 
                         <div className="pt-3 border-t border-zinc-800/80 flex items-center justify-between font-mono-ra text-xs text-zinc-400">
                           <span className="text-emerald-400 font-bold">Completed</span>
-                          <span className="text-zinc-300 group-hover:text-white transition-colors">View Event →</span>
+                          <span className="text-zinc-300 group-hover:text-white transition-colors">View Gallery →</span>
                         </div>
                       </div>
-                    </Link>
-                  ))}
+                    </button>
+                      )
+                    })}
                 </div>
               ) : (
                 <Link
@@ -966,6 +1019,166 @@ function Home() {
         </section>
       </main>
       <Footer />
+
+      {/* Hosted Event Slideshow Modal */}
+      {portfolioModalEvent && (() => {
+        const photos = getPortfolioPhotos(portfolioModalEvent)
+        const currentPhoto = photos[slideIndex] || photos[0] || null
+        const hasMultiple = photos.length > 1
+
+        return (
+          <div
+            role="dialog"
+            aria-modal="true"
+            onClick={() => setPortfolioModalEvent(null)}
+            className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-black/85 backdrop-blur-md"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="relative w-full max-w-3xl bg-[#0b0b0f] border border-zinc-800 rounded-3xl overflow-hidden shadow-2xl text-white"
+            >
+              {/* Top Bar */}
+              <div className="flex items-center justify-between px-5 py-4 border-b border-zinc-800/80">
+                <div className="min-w-0 pr-4">
+                  <div className="flex items-center gap-2 text-[11px] font-mono uppercase tracking-wider text-purple-400 font-bold">
+                    <span>Powered by 2DAWN</span>
+                    {portfolioModalEvent.organizer_name && (
+                      <>
+                        <span className="text-zinc-600">&bull;</span>
+                        <span className="text-zinc-300 truncate">{portfolioModalEvent.organizer_name}</span>
+                      </>
+                    )}
+                  </div>
+                  <h3 className="font-ra text-xl sm:text-2xl font-bold uppercase text-white truncate mt-0.5">
+                    {portfolioModalEvent.title}
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPortfolioModalEvent(null)}
+                  className="p-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-white transition-colors shrink-0"
+                  aria-label="Close gallery"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              {/* Slideshow Viewport */}
+              <div
+                className="relative bg-black aspect-[16/10] w-full flex items-center justify-center overflow-hidden select-none"
+                onTouchStart={(e) => {
+                  touchStartXRef.current = e.touches?.[0]?.clientX ?? null
+                }}
+                onTouchEnd={(e) => {
+                  if (!hasMultiple || touchStartXRef.current === null) return
+                  const endX = e.changedTouches?.[0]?.clientX ?? touchStartXRef.current
+                  const diff = touchStartXRef.current - endX
+                  if (Math.abs(diff) > 40) {
+                    setSlideIndex((i) =>
+                      diff > 0 ? (i + 1) % photos.length : (i - 1 + photos.length) % photos.length
+                    )
+                  }
+                  touchStartXRef.current = null
+                }}
+              >
+                {currentPhoto ? (
+                  <img
+                    src={currentPhoto}
+                    alt={`${portfolioModalEvent.title} photo ${slideIndex + 1}`}
+                    className="w-full h-full object-contain"
+                  />
+                ) : (
+                  <div className="text-5xl">🎟️</div>
+                )}
+
+                {hasMultiple && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setSlideIndex((i) => (i - 1 + photos.length) % photos.length)}
+                      className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/70 hover:bg-black border border-white/15 flex items-center justify-center text-white transition-colors"
+                      aria-label="Previous photo"
+                    >
+                      <ChevronLeft className="w-5 h-5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSlideIndex((i) => (i + 1) % photos.length)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/70 hover:bg-black border border-white/15 flex items-center justify-center text-white transition-colors"
+                      aria-label="Next photo"
+                    >
+                      <ChevronRight className="w-5 h-5" />
+                    </button>
+                  </>
+                )}
+
+                {photos.length > 0 && (
+                  <div className="absolute bottom-3 right-3 px-2.5 py-1 rounded-full bg-black/75 border border-white/15 text-[11px] font-mono text-zinc-200">
+                    {slideIndex + 1} / {photos.length}
+                  </div>
+                )}
+              </div>
+
+              {/* Thumbnail Strip (when multiple photos) */}
+              {hasMultiple && (
+                <div className="px-5 pt-3 pb-1 flex items-center gap-2 overflow-x-auto no-scrollbar">
+                  {photos.map((url, idx) => (
+                    <button
+                      key={`${url}-${idx}`}
+                      type="button"
+                      onClick={() => setSlideIndex(idx)}
+                      className={`w-16 h-12 rounded-lg overflow-hidden border-2 shrink-0 transition-all ${
+                        idx === slideIndex
+                          ? 'border-[#7c3aed] opacity-100 scale-105'
+                          : 'border-transparent opacity-50 hover:opacity-80'
+                      }`}
+                    >
+                      <img src={url} alt="" className="w-full h-full object-cover" />
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {/* Footer Details & Actions */}
+              <div className="px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-zinc-800/80 bg-[#08080b]">
+                <div className="flex flex-wrap items-center gap-4 text-xs text-zinc-400 font-mono">
+                  {portfolioModalEvent.starts_at && (
+                    <span className="inline-flex items-center gap-1.5">
+                      <Calendar className="w-3.5 h-3.5 text-purple-400" />
+                      {new Date(portfolioModalEvent.starts_at).toLocaleDateString('en-US', {
+                        month: 'short',
+                        day: 'numeric',
+                        year: 'numeric',
+                      })}
+                    </span>
+                  )}
+                  <span className="inline-flex items-center gap-1.5">
+                    <MapPin className="w-3.5 h-3.5 text-purple-400" />
+                    {portfolioModalEvent.venue || portfolioModalEvent.venue_name || portfolioModalEvent.location || 'Lagos, Nigeria'}
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-2.5 shrink-0">
+                  <Link
+                    to={getEventPath(portfolioModalEvent)}
+                    onClick={() => setPortfolioModalEvent(null)}
+                    className="px-4 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-mono font-bold text-zinc-200 transition-colors"
+                  >
+                    Event Page →
+                  </Link>
+                  <Link
+                    to="/organizer/register"
+                    onClick={() => setPortfolioModalEvent(null)}
+                    className="px-4 py-2 rounded-xl bg-[#7c3aed] hover:bg-[#6d28d9] text-xs font-mono font-bold text-white transition-colors"
+                  >
+                    Host With Us
+                  </Link>
+                </div>
+              </div>
+            </div>
+          </div>
+        )
+      })()}
     </div>
   )
 }
