@@ -168,25 +168,98 @@ function Header() {
         </div>
       </header>
 
-      {/* ===================== MOBILE HEADER ===================== */}
-      <header className="fixed top-3 left-0 right-0 z-[100] flex lg:hidden items-center justify-between px-4">
+      {/* ===================== MOBILE HEADER (Same 3-Segment Style as Desktop) ===================== */}
+      <header className="fixed top-3 left-0 right-0 z-[100] flex lg:hidden items-center justify-center px-3">
+        <div className="flex items-stretch h-[48px] gap-1.5 w-full">
 
-        {/* Logo */}
-        <Link to="/" className="flex items-center px-4 py-2.5 bg-[#1a1a1a] border border-[#2d2d2d] rounded-full">
-          <img src="/logo-white2.svg" alt="2DAWN" className="h-6 w-auto" />
-        </Link>
-
-        {/* Right: Menu */}
-        <div className="flex items-center">
-          <button
-            type="button"
-            onClick={() => setIsOpen(!isOpen)}
-            className="flex items-center gap-2 px-4 py-2.5 bg-[#1a1a1a] border border-[#2d2d2d] text-white text-sm font-semibold rounded-full hover:bg-[#222] transition-colors"
+          {/* Left: Logo segment — rounded left */}
+          <Link
+            to="/"
+            className="px-4 flex items-center bg-[#1a1a1a] border border-[#2d2d2d] rounded-l-full rounded-r-xl hover:bg-[#222] transition-colors shrink-0"
           >
-            {isOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
-            <span>Menu</span>
-          </button>
+            <img src="/logo-white2.svg" alt="2DAWN" className="h-6 w-auto" />
+          </Link>
+
+          {/* Center: Dark nav segment with quick link + menu toggle */}
+          <div className="flex items-stretch justify-center bg-[#1a1a1a] border border-[#2d2d2d] rounded-xl text-white text-xs sm:text-sm font-light flex-1 px-1.5 min-w-0">
+            <Link
+              to="/events"
+              onClick={() => { setIsOpen(false); setProfileDropdownOpen(false) }}
+              className="flex-1 px-2 flex items-center justify-center text-white hover:text-white/80 transition-colors whitespace-nowrap"
+            >
+              Events
+            </Link>
+            <div className="w-px bg-[#2d2d2d] my-2.5 self-stretch shrink-0" />
+            <button
+              type="button"
+              onClick={() => { setIsOpen(!isOpen); setProfileDropdownOpen(false) }}
+              className="flex-1 px-2 flex items-center justify-center gap-1.5 text-white hover:text-white/80 transition-colors whitespace-nowrap"
+            >
+              {isOpen ? <X className="w-3.5 h-3.5 shrink-0" /> : <Menu className="w-3.5 h-3.5 shrink-0" />}
+              <span>Menu</span>
+            </button>
+          </div>
+
+          {/* Right: Sign in / Account segment — rounded right */}
+          <div className="flex items-stretch shrink-0">
+            {!isAuthenticated ? (
+              <Link
+                to="/organizer/login"
+                onClick={() => setIsOpen(false)}
+                className="px-4 flex items-center bg-[#7c3aed] hover:bg-[#6d28d9] text-white font-semibold text-xs sm:text-sm rounded-xl rounded-r-full transition-colors whitespace-nowrap"
+              >
+                Sign in
+              </Link>
+            ) : (
+              <button
+                type="button"
+                onClick={() => { setProfileDropdownOpen(!profileDropdownOpen); setIsOpen(false) }}
+                className="px-4 flex items-center gap-1.5 bg-white hover:bg-gray-100 text-[#1a1a1a] font-semibold text-xs sm:text-sm rounded-xl rounded-r-full border border-[#e4e4e4] transition-colors whitespace-nowrap"
+              >
+                <span>Account</span>
+                <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${profileDropdownOpen ? 'rotate-180' : ''}`} />
+              </button>
+            )}
+          </div>
+
         </div>
+
+        {/* Mobile Account Dropdown */}
+        {isAuthenticated && profileDropdownOpen && (
+          <div className="absolute top-[calc(100%+8px)] right-3 w-56 bg-[#1a1b1c] border border-[#2a2a2a] rounded-2xl p-1 z-50 shadow-2xl">
+            {navItems.map((item) => (
+              <Link
+                key={item.path}
+                to={item.path}
+                onClick={() => setProfileDropdownOpen(false)}
+                className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-[#b0b0b0] hover:text-white hover:bg-white/5 transition-colors"
+              >
+                <item.icon className="w-4 h-4 shrink-0" />
+                {item.label}
+              </Link>
+            ))}
+            <div className="border-t border-[#2a2a2a] my-1" />
+            {otherItems.map((item) => (
+              <Link
+                key={item.path}
+                to={item.path}
+                onClick={() => setProfileDropdownOpen(false)}
+                className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-[#b0b0b0] hover:text-white hover:bg-white/5 transition-colors"
+              >
+                <item.icon className="w-4 h-4 shrink-0" />
+                {item.label}
+              </Link>
+            ))}
+            <div className="border-t border-[#2a2a2a] my-1" />
+            <button
+              onClick={handleLogout}
+              className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-red-400 hover:text-red-300 hover:bg-red-500/10 transition-colors"
+            >
+              <LogOut className="w-4 h-4 shrink-0" />
+              Logout
+            </button>
+          </div>
+        )}
 
         {/* Mobile dropdown panel */}
         {isOpen && (
