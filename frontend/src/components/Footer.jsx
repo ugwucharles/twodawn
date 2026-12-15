@@ -147,7 +147,7 @@ function Footer() {
         </div>
 
         {/* Bottom Bar */}
-        <div className="pt-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="pt-8 text-center">
           <p className="text-xs font-mono text-zinc-500">
             &copy; {currentYear} 2DAWN EXPERIENCE VENTURES. All rights reserved.
           </p>
