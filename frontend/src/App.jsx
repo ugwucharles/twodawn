@@ -34,10 +34,6 @@ import OrganizerSettings from './pages/organizer/Settings'
 import CreateEvent from './pages/organizer/CreateEvent'
 import EventDetails from './pages/organizer/EventDetails'
 import EditEvent from './pages/organizer/EditEvent'
-import Products from './pages/organizer/Products'
-import CreateProduct from './pages/organizer/CreateProduct'
-import Shop from './pages/Shop'
-import ProductDetail from './pages/ProductDetail'
 import EkoCypherRegistration from './pages/EkoCypherRegistration'
 import HostPanel from './pages/HostPanel'
 import Onboarding from './pages/Onboarding'
@@ -81,8 +77,6 @@ function App() {
         <Route path="/event/:slug" element={<EventDetail />} />
         <Route path="/events/11" element={<Navigate to="/event/afterdarkhouseparty" replace />} />
         <Route path="/events/:id" element={<EventDetail />} />
-        <Route path="/shop" element={<Shop />} />
-        <Route path="/shop/:slug" element={<ProductDetail />} />
         <Route path="/events/:id/checkout" element={<Checkout />} />
         <Route path="/orders/:reference" element={<OrderConfirmation />} />
         <Route path="/payment-success" element={<PaymentSuccess />} />
@@ -118,9 +112,6 @@ function App() {
           <Route path="events/:id/edit" element={<EditEvent />} />
           <Route path="events/:id" element={<EventDetails />} />
           <Route path="events" element={<OrganizerEvents />} />
-          <Route path="products" element={<Products />} />
-          <Route path="products/create" element={<CreateProduct />} />
-          <Route path="products/:id/edit" element={<CreateProduct />} />
           <Route path="orders" element={<OrganizerOrders />} />
           <Route path="scanner" element={<OrganizerScanner />} />
           <Route path="scanned" element={<OrganizerScanned />} />

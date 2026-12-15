@@ -100,22 +100,6 @@ function Onboarding() {
           )}
 
           <form onSubmit={handleSubmit} className="space-y-5">
-            <fieldset>
-              <legend className="block text-sm font-bold text-gray-700 mb-3">What would you like to sell on 2DAWN?</legend>
-              <div className="grid gap-3 sm:grid-cols-3">
-                {[
-                  ['tickets', 'Event tickets', 'Create events, sell passes, and scan guests.'],
-                  ['products', 'Products', 'Sell books, merch, art, and digital releases.'],
-                  ['both', 'Both', 'Run events and sell products from one account.'],
-                ].map(([value, title, description]) => (
-                  <button key={value} type="button" onClick={() => setSellerCapabilities(value)}
-                    className={`rounded-xl border p-3 text-left transition ${sellerCapabilities === value ? 'border-[#8b5cf6] bg-purple-50 ring-1 ring-[#8b5cf6]' : 'border-gray-200 hover:border-purple-300'}`}>
-                    <span className="block text-sm font-bold text-gray-900">{title}</span>
-                    <span className="mt-1 block text-xs leading-relaxed text-gray-500">{description}</span>
-                  </button>
-                ))}
-              </div>
-            </fieldset>
             {/* Username field */}
             <div>
               <label htmlFor="username" className="block text-sm font-bold text-gray-700 mb-2">

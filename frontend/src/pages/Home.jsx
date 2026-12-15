@@ -241,14 +241,14 @@ function Home() {
             {/* Left: headline copy */}
             <div className="flex-1 text-center lg:text-left">
               <h1 className="font-briston text-5xl sm:text-6xl lg:text-[68px] xl:text-[76px] text-gray-900 leading-[1.04] tracking-[-0.02em] mb-6">
-                Buy &amp; Resell Tickets.<br />
+                Discover &amp; Book Tickets.<br />
                 <span className="text-[#7c3aed]">
                   Party Till DAWN.
                 </span>
               </h1>
 
               <p className="text-lg sm:text-xl text-gray-900 max-w-xl mx-auto lg:mx-0 mb-8 leading-relaxed font-bold">
-                Your direct ticket plug to discover events, sell out venues, or safely resell passes for any concert, rave, and festival across Nigeria.
+                Your direct ticket plug to discover events, sell out venues, and manage entry for any concert, rave, and festival across Nigeria.
               </p>
 
               <div className="flex flex-row gap-2.5 sm:gap-4 justify-center lg:justify-start items-center w-full max-w-sm sm:max-w-md mx-auto lg:mx-0">
@@ -639,125 +639,6 @@ function Home() {
               </div>
             </div>
 
-            {/* Verified Resale / Fan-To-Fan Ticket Exchange — Resident Advisor (RA) Aesthetic */}
-            <div className="mb-16 pt-6 border-t border-zinc-900">
-              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-zinc-800/80 mb-6">
-                <div>
-                  <div className="font-mono-ra text-[11px] font-bold uppercase tracking-widest text-emerald-400 mb-1.5 flex items-center gap-2">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                    <span>Fan-to-Fan Resale &bull; 100% Admin Verified</span>
-                  </div>
-                  <h2 className="font-ra text-3xl sm:text-4xl lg:text-5xl font-bold uppercase text-white tracking-tight leading-none">
-                    Verified Resale Tickets
-                  </h2>
-                </div>
-                <Link
-                  to="/organizer/login"
-                  className="font-mono-ra text-xs font-bold uppercase tracking-wider text-emerald-400 hover:text-white transition-colors flex items-center gap-1.5 shrink-0 bg-emerald-950/40 hover:bg-emerald-900/60 border border-emerald-500/30 px-3.5 py-1.5 rounded-full"
-                >
-                  <span>+ Resell Your Ticket</span>
-                </Link>
-              </div>
-
-              {/* Resale Cards Grid */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                {events.length > 0 ? (
-                  events.slice(0, 2).map((event) => (
-                    <Link
-                      key={`resale-${event.id}`}
-                      to={getEventPath(event)}
-                      className="group flex flex-col sm:flex-row bg-[#0c0d10] hover:bg-[#12141a] border border-emerald-900/40 hover:border-emerald-500/50 rounded-xl overflow-hidden transition-all duration-300 shadow-sm hover:shadow-xl hover:shadow-emerald-950/20"
-                    >
-                      {/* Left: Square Poster Artwork with Verified Badge */}
-                      <div className="w-full sm:w-48 md:w-44 lg:w-48 aspect-square relative bg-zinc-950 shrink-0 overflow-hidden">
-                        {getEventImage(event) ? (
-                          <img 
-                            src={getEventImage(event)} 
-                            alt={event.title}
-                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                          />
-                        ) : (
-                          <div className="w-full h-full bg-gradient-to-br from-emerald-950/80 to-zinc-900 flex items-center justify-center text-3xl">
-                            🎟️
-                          </div>
-                        )}
-                        <div className="absolute top-3 left-3 bg-emerald-950/90 border border-emerald-500/40 px-2 py-0.5 rounded font-mono-ra text-[9px] font-bold uppercase tracking-wider text-emerald-300 flex items-center gap-1">
-                          <span>✓</span> Verified Pass
-                        </div>
-                      </div>
-
-                      {/* Right: Resale Details */}
-                      <div className="flex-1 p-4 sm:p-5 flex flex-col justify-between min-w-0">
-                        <div>
-                          <div className="flex items-center justify-between gap-2 font-mono-ra text-[11px] text-zinc-400 mb-2">
-                            <div className="flex items-center gap-1.5 text-emerald-400 font-bold">
-                              <span>
-                                {event.starts_at ? new Date(event.starts_at).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }).toUpperCase() : 'UPCOMING'}
-                              </span>
-                            </div>
-                            <span className="bg-zinc-900 text-zinc-400 text-[10px] font-mono-ra px-2 py-0.5 rounded border border-zinc-800">
-                              Fan Listing
-                            </span>
-                          </div>
-
-                          <h3 className="font-ra text-xl sm:text-2xl font-bold uppercase text-white tracking-tight group-hover:text-emerald-300 transition-colors line-clamp-2 leading-[1.08] mb-1.5">
-                            {event.title}
-                          </h3>
-
-                          <p className="text-xs text-zinc-400 font-medium truncate mb-2">
-                            {event.venue_name || event.location || 'Lagos, Nigeria'}
-                          </p>
-
-                          <div className="bg-zinc-950/60 border border-zinc-800/80 rounded-lg p-2 font-mono-ra text-[11px] text-zinc-400 flex items-center gap-2">
-                            <span className="text-emerald-400 font-bold">🛡️ Anti-Fraud:</span>
-                            <span className="truncate">Admin verified barcode &amp; authenticity</span>
-                          </div>
-                        </div>
-
-                        {/* Price & Action */}
-                        <div className="mt-4 pt-3 border-t border-zinc-800/80 flex items-center justify-between font-mono-ra">
-                          <div>
-                            <span className="text-[10px] text-zinc-500 block uppercase">Resale Asking Price</span>
-                            <span className="text-sm font-bold text-white">{formatPrice(event)}</span>
-                          </div>
-                          <span className="text-xs font-bold text-emerald-400 group-hover:translate-x-1 transition-transform">
-                            {isFreeEvent(event) ? 'Get Ticket for Free →' : 'Buy Verified Ticket →'}
-                          </span>
-                        </div>
-                      </div>
-                    </Link>
-                  ))
-                ) : null}
-
-                {/* Resale Callout Billboard Card */}
-                <div className="flex flex-col justify-between bg-gradient-to-br from-zinc-950 via-[#0e1217] to-zinc-950 border border-zinc-800 hover:border-emerald-500/40 rounded-xl p-5 sm:p-6 transition-all">
-                  <div>
-                    <div className="font-mono-ra text-[11px] font-bold text-emerald-400 uppercase tracking-wider mb-2 flex items-center gap-2">
-                      <span>⚡ CAN'T ATTEND AN EVENT?</span>
-                    </div>
-                    <h3 className="font-ra text-2xl sm:text-3xl font-bold uppercase text-white tracking-tight leading-tight mb-2">
-                      Sell Any Ticket From Any Platform
-                    </h3>
-                    <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed mb-4">
-                      Got a ticket from another platform or promoter you can't use? Upload your ticket, set your price, and our admins will inspect &amp; approve it for instant listing.
-                    </p>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-3 pt-4 border-t border-zinc-900">
-                    <Link
-                      to="/organizer/login"
-                      className="font-mono-ra text-xs font-bold uppercase tracking-wider bg-emerald-500 hover:bg-emerald-400 text-black px-5 py-2.5 rounded-lg transition-colors shadow-md"
-                    >
-                      List My Ticket For Sale →
-                    </Link>
-                    <span className="font-mono-ra text-[11px] text-zinc-500">
-                      0% Scam Guarantee &bull; Direct Bank Payout
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
             {/* Portfolio Section — Parties Powered by 2DAWN */}
             <div id="portfolio" className="mt-12 mb-14 scroll-mt-24">
               <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-5 border-b border-zinc-800/80 mb-7">
@@ -1035,38 +916,30 @@ function Home() {
 
               <div className="relative z-10">
                 <div className="font-mono-ra text-xs font-bold uppercase tracking-widest text-[#a855f7] mb-3 flex items-center gap-2">
-                  <span>// FULL-STACK COMMERCE &amp; PROMOTER INFRASTRUCTURE</span>
+                  <span>// FULL-STACK EVENT &amp; TICKETING INFRASTRUCTURE</span>
                 </div>
 
                 <h2 className="font-ra text-3xl sm:text-4xl lg:text-6xl font-bold uppercase tracking-tight leading-[1.02] mb-6 max-w-4xl text-white">
-                  Are you a promoter, creator, or brand looking to sell tickets, books, paintings, or merchandise?
+                  Are you a promoter or organizer looking to sell out your next event?
                 </h2>
 
                 <p className="text-base sm:text-lg text-zinc-400 max-w-3xl leading-relaxed mb-8 font-normal">
-                  We provide end-to-end commerce and event execution across Nigeria. Beyond selling out venues, 2DAWN empowers creators, authors, artists, and organizers to sell tickets, physical books, original paintings, exclusive merch drops, and book verified bouncers, food vendors, and sound engineers.
+                  We provide end-to-end event ticketing and execution across Nigeria. Beyond selling out venues, 2DAWN empowers organizers to manage tiered ticket sales, scan guests at the door, and book verified bouncers, food vendors, and sound engineers.
                 </p>
 
-                {/* 5 Feature Pillars */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 mb-10">
+                {/* 4 Feature Pillars */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-10">
                   <div className="bg-[#111] border border-zinc-800/80 rounded-2xl p-5 flex flex-col justify-between">
                     <div>
                       <div className="font-mono-ra text-lg font-bold text-[#a855f7] mb-2">01 / TICKETS</div>
                       <h4 className="font-ra text-lg font-bold uppercase text-white mb-1.5">Direct Ticket Sales</h4>
-                      <p className="text-xs text-zinc-400 leading-relaxed">Instant payouts, offline QR door scanners, and tiered VIP table bookings.</p>
+                      <p className="text-xs text-zinc-400 leading-relaxed">Auto-split payouts, fast QR door scanners, and tiered VIP table bookings.</p>
                     </div>
                   </div>
 
                   <div className="bg-[#111] border border-zinc-800/80 rounded-2xl p-5 flex flex-col justify-between">
                     <div>
-                      <div className="font-mono-ra text-lg font-bold text-[#a855f7] mb-2">02 / PRODUCTS</div>
-                      <h4 className="font-ra text-lg font-bold uppercase text-white mb-1.5">Books, Art &amp; Merch</h4>
-                      <p className="text-xs text-zinc-400 leading-relaxed">Sell physical books, original paintings, brand merch, and creator goods.</p>
-                    </div>
-                  </div>
-
-                  <div className="bg-[#111] border border-zinc-800/80 rounded-2xl p-5 flex flex-col justify-between">
-                    <div>
-                      <div className="font-mono-ra text-lg font-bold text-[#a855f7] mb-2">03 / SECURITY</div>
+                      <div className="font-mono-ra text-lg font-bold text-[#a855f7] mb-2">02 / SECURITY</div>
                       <h4 className="font-ra text-lg font-bold uppercase text-white mb-1.5">Verified Bouncers</h4>
                       <p className="text-xs text-zinc-400 leading-relaxed">Trained security personnel, crowd control units, and VIP protection details.</p>
                     </div>
@@ -1074,7 +947,7 @@ function Home() {
 
                   <div className="bg-[#111] border border-zinc-800/80 rounded-2xl p-5 flex flex-col justify-between">
                     <div>
-                      <div className="font-mono-ra text-lg font-bold text-[#a855f7] mb-2">04 / CATERING</div>
+                      <div className="font-mono-ra text-lg font-bold text-[#a855f7] mb-2">03 / CATERING</div>
                       <h4 className="font-ra text-lg font-bold uppercase text-white mb-1.5">Food &amp; Bar Vendors</h4>
                       <p className="text-xs text-zinc-400 leading-relaxed">Access to vetted cocktail mixologists, pop-up stalls, and nightlife vendors.</p>
                     </div>
@@ -1082,7 +955,7 @@ function Home() {
 
                   <div className="bg-[#111] border border-zinc-800/80 rounded-2xl p-5 flex flex-col justify-between">
                     <div>
-                      <div className="font-mono-ra text-lg font-bold text-[#a855f7] mb-2">05 / LOGISTICS</div>
+                      <div className="font-mono-ra text-lg font-bold text-[#a855f7] mb-2">04 / LOGISTICS</div>
                       <h4 className="font-ra text-lg font-bold uppercase text-white mb-1.5">Stage &amp; Production</h4>
                       <p className="text-xs text-zinc-400 leading-relaxed">Lighting rigs, festival sound systems, and venue coordination support.</p>
                     </div>
@@ -1095,7 +968,7 @@ function Home() {
                     to="/organizer/login"
                     className="font-mono-ra inline-flex items-center gap-2 bg-[#7c3aed] hover:bg-[#6d28d9] text-white px-8 py-4 rounded-full text-sm sm:text-base font-bold uppercase tracking-wider transition-all shadow-lg shadow-purple-900/40"
                   >
-                    Partner As A Seller &amp; Promoter →
+                    Partner As An Organizer →
                   </Link>
                   <a
                     href="mailto:partner@2dawn.co"
@@ -1107,65 +980,6 @@ function Home() {
               </div>
             </div>
 
-          </div>
-        </section>
-
-        {/* ========================================================================= */}
-        {/* BILLBOARD 2: FULL-WIDTH RESALE MARKETPLACE SECTION                        */}
-        {/* ========================================================================= */}
-        <section className="w-full bg-[#08090c] text-white border-t border-b border-zinc-800 py-20 lg:py-28 relative overflow-hidden">
-          <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-emerald-500/5 rounded-full blur-3xl pointer-events-none" />
-
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 relative z-10">
-            <div className="font-mono-ra text-xs font-bold uppercase tracking-widest text-emerald-400 mb-3 flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span>// VERIFIED FAN-TO-FAN SECONDARY MARKETPLACE</span>
-            </div>
-
-            <h2 className="font-ra text-4xl sm:text-5xl lg:text-7xl font-bold uppercase tracking-tight leading-[1.02] mb-6 text-white max-w-5xl">
-              Looking to resell your tickets? Sell any event pass safely on 2DAWN.
-            </h2>
-
-            <p className="text-base sm:text-lg lg:text-xl text-zinc-400 max-w-4xl leading-relaxed mb-10 font-normal">
-              Bought a ticket for an event you can no longer make? Even if you didn't buy it on 2DAWN, you can upload your ticket file, set your asking price, and our administrators will review &amp; verify the barcode before it goes live to protect both you and the buyer.
-            </p>
-
-            {/* 4 Step Workflow Full-Width Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-12">
-              <div className="bg-[#0f1115] border border-zinc-800 rounded-xl p-6 hover:border-emerald-500/40 transition-colors">
-                <div className="font-mono-ra text-xs font-bold text-emerald-400 uppercase tracking-widest mb-2">STEP 01</div>
-                <h4 className="font-ra text-xl font-bold uppercase text-white mb-2">Upload Your Pass</h4>
-                <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed">Upload any PDF, screenshot, or ticket barcode from any Nigerian event.</p>
-              </div>
-
-              <div className="bg-[#0f1115] border border-zinc-800 rounded-xl p-6 hover:border-emerald-500/40 transition-colors">
-                <div className="font-mono-ra text-xs font-bold text-emerald-400 uppercase tracking-widest mb-2">STEP 02</div>
-                <h4 className="font-ra text-xl font-bold uppercase text-white mb-2">Set Your Price</h4>
-                <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed">You control the asking price. Fair pricing, zero penalty fees for sellers.</p>
-              </div>
-
-              <div className="bg-[#0f1115] border border-zinc-800 rounded-xl p-6 hover:border-emerald-500/40 transition-colors">
-                <div className="font-mono-ra text-xs font-bold text-emerald-400 uppercase tracking-widest mb-2">STEP 03</div>
-                <h4 className="font-ra text-xl font-bold uppercase text-white mb-2">Admin Verification</h4>
-                <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed">Our team inspects &amp; validates authenticity before the ticket is published.</p>
-              </div>
-
-              <div className="bg-[#0f1115] border border-zinc-800 rounded-xl p-6 hover:border-emerald-500/40 transition-colors">
-                <div className="font-mono-ra text-xs font-bold text-emerald-400 uppercase tracking-widest mb-2">STEP 04</div>
-                <h4 className="font-ra text-xl font-bold uppercase text-white mb-2">Instant Bank Payout</h4>
-                <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed">Once purchased, funds transfer directly to your Nigerian bank account.</p>
-              </div>
-            </div>
-
-            {/* Actions */}
-            <div className="flex flex-wrap items-center gap-4">
-              <Link
-                to="/organizer/login"
-                className="font-mono-ra inline-flex items-center gap-2 bg-emerald-500 hover:bg-emerald-400 text-black px-8 py-4 rounded-full text-sm sm:text-base font-bold uppercase tracking-wider transition-all shadow-lg shadow-emerald-950/40"
-              >
-                List Your Ticket For Resale →
-              </Link>
-            </div>
           </div>
         </section>
       </main>
