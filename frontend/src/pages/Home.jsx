@@ -5,7 +5,6 @@ import { getEvents, getTopSellingEvents, getRecentEvents } from '../services/eve
 import Header from '../components/Header'
 import DancingGirl from '../components/DancingGirl'
 import SteppedContourBackground from '../components/SteppedContourBackground'
-import PartyAudioPlayer from '../components/PartyAudioPlayer'
 import Footer from '../components/Footer'
 import { formatPrice, isFreeEvent, getEventPath } from '../utils/price'
 import { getEventImage } from '../utils/image'
@@ -241,10 +240,6 @@ function Home() {
           <div className="relative z-10 flex flex-col lg:flex-row items-center justify-between max-w-6xl md:max-w-7xl mx-auto px-4 md:px-6 lg:px-10 pt-6 md:pt-8 pb-6 gap-6">
             {/* Left: headline copy */}
             <div className="flex-1 text-center lg:text-left">
-              <div className="mb-5 flex justify-center lg:justify-start">
-                <PartyAudioPlayer />
-              </div>
-
               <h1 className="font-briston text-5xl sm:text-6xl lg:text-[68px] xl:text-[76px] text-gray-900 leading-[1.04] tracking-[-0.02em] mb-6">
                 Buy &amp; Resell Tickets.<br />
                 <span className="text-[#7c3aed]">
@@ -763,76 +758,114 @@ function Home() {
               </div>
             </div>
 
-            {/* Recent / Past Events — Resident Advisor (RA) Aesthetic */}
-            <div className="mt-8 mb-12">
-              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-zinc-800/80 mb-6">
+            {/* Portfolio Section — Parties Powered by 2DAWN */}
+            <div id="portfolio" className="mt-12 mb-14 scroll-mt-24">
+              <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-5 border-b border-zinc-800/80 mb-7">
                 <div>
-                  <div className="font-mono-ra text-[11px] font-bold uppercase tracking-widest text-zinc-500 mb-1.5">
-                    Archive &bull; Past Nightlife
+                  <div className="font-mono-ra text-[11px] font-bold uppercase tracking-widest text-[#a855f7] mb-1.5">
+                    2DAWN Portfolio &bull; Track Record
                   </div>
                   <h2 className="font-ra text-3xl sm:text-4xl lg:text-5xl font-bold uppercase text-white tracking-tight leading-none">
-                    Recent Events
+                    Parties Powered by 2DAWN
                   </h2>
+                  <p className="text-sm text-zinc-400 mt-2.5 max-w-2xl">
+                    Real raves, house parties, and cultural experiences ticketed, split, and checked in on 2DAWN.
+                  </p>
                 </div>
-                <Link
-                  to="/events"
-                  className="font-mono-ra text-xs font-bold uppercase tracking-wider text-zinc-400 hover:text-white transition-colors flex items-center gap-1.5 shrink-0"
-                >
-                  <span>See All Events</span>
-                  <span>→</span>
-                </Link>
+                <div className="flex items-center gap-4 shrink-0">
+                  <Link
+                    to="/events/recent"
+                    className="font-mono-ra text-xs font-bold uppercase tracking-wider text-zinc-400 hover:text-white transition-colors flex items-center gap-1.5"
+                  >
+                    <span>Full Archive</span>
+                    <span>→</span>
+                  </Link>
+                  <Link
+                    to="/organizer/register"
+                    className="px-4 py-2 rounded-full bg-[#7c3aed] hover:bg-[#6d28d9] text-white font-mono-ra text-xs font-bold uppercase tracking-wider transition-all"
+                  >
+                    Host With Us
+                  </Link>
+                </div>
+              </div>
+
+              {/* Trust / Capability Strip */}
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-7">
+                <div className="rounded-xl border border-zinc-800/90 bg-[#0d0d10] px-4 py-3">
+                  <p className="font-mono-ra text-[10px] uppercase tracking-widest text-zinc-500">Live &amp; Past</p>
+                  <p className="font-ra text-xl font-bold text-white mt-0.5">{recentEvents.length + events.length}+ Events</p>
+                </div>
+                <div className="rounded-xl border border-zinc-800/90 bg-[#0d0d10] px-4 py-3">
+                  <p className="font-mono-ra text-[10px] uppercase tracking-widest text-zinc-500">Payouts</p>
+                  <p className="font-ra text-xl font-bold text-emerald-400 mt-0.5">Auto-Split</p>
+                </div>
+                <div className="rounded-xl border border-zinc-800/90 bg-[#0d0d10] px-4 py-3">
+                  <p className="font-mono-ra text-[10px] uppercase tracking-widest text-zinc-500">Door Entry</p>
+                  <p className="font-ra text-xl font-bold text-white mt-0.5">Instant QR</p>
+                </div>
+                <div className="rounded-xl border border-zinc-800/90 bg-[#0d0d10] px-4 py-3">
+                  <p className="font-mono-ra text-[10px] uppercase tracking-widest text-zinc-500">Upfront Cost</p>
+                  <p className="font-ra text-xl font-bold text-purple-400 mt-0.5">₦0 Setup</p>
+                </div>
               </div>
 
               {recentEvents.length > 0 ? (
-                <div className="flex gap-5 overflow-x-auto no-scrollbar pb-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
                   {recentEvents.map((event) => (
                     <Link
                       key={event.id}
                       to={getEventPath(event)}
-                      className="group shrink-0 w-[18rem] bg-[#0d0d10] hover:bg-[#141419] border border-zinc-800/80 hover:border-zinc-700 rounded-xl overflow-hidden transition-all duration-300 flex flex-col opacity-90 hover:opacity-100"
+                      className="group bg-[#0d0d10] hover:bg-[#141419] border border-zinc-800/80 hover:border-[#7c3aed]/50 rounded-2xl overflow-hidden transition-all duration-300 flex flex-col"
                     >
                       <div className="aspect-[4/3] w-full relative bg-zinc-950 overflow-hidden shrink-0">
                         {getEventImage(event) ? (
                           <img
                             src={getEventImage(event)}
                             alt={event.title}
-                            className="w-full h-full object-cover grayscale-[35%] group-hover:grayscale-0 group-hover:scale-105 transition-all duration-500"
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                           />
                         ) : (
                           <div className="w-full h-full bg-zinc-900 flex items-center justify-center text-4xl">
                             🎟️
                           </div>
                         )}
-                        <div className="absolute top-3 left-3 bg-zinc-900/90 border border-zinc-700/60 px-2 py-0.5 rounded font-mono-ra text-[10px] font-bold uppercase tracking-wider text-zinc-400">
-                          Archived
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
+                        <div className="absolute top-3 left-3 bg-black/80 backdrop-blur-sm border border-purple-500/40 px-2.5 py-1 rounded-full font-mono-ra text-[10px] font-bold uppercase tracking-wider text-purple-300">
+                          Powered by 2DAWN
                         </div>
                       </div>
 
                       <div className="p-4 flex-1 flex flex-col justify-between">
                         <div>
-                          <div className="flex items-center justify-between gap-2 font-mono-ra text-[11px] text-zinc-500 mb-1.5">
+                          <div className="flex items-center justify-between gap-2 font-mono-ra text-[11px] text-zinc-400 mb-1.5">
                             <span>
-                              {event.starts_at ? new Date(event.starts_at).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }).toUpperCase() : 'PAST'}
+                              {event.starts_at
+                                ? new Date(event.starts_at).toLocaleDateString('en-US', {
+                                    month: 'short',
+                                    day: 'numeric',
+                                    year: 'numeric',
+                                  }).toUpperCase()
+                                : 'HOSTED'}
                             </span>
-                            {event.state && (
-                              <span className="uppercase text-[10px] tracking-wider truncate">
-                                {event.state}
+                            {event.organizer_name && (
+                              <span className="text-purple-400 font-semibold truncate">
+                                {event.organizer_name}
                               </span>
                             )}
                           </div>
 
-                          <h3 className="font-ra text-xl font-bold uppercase text-zinc-200 group-hover:text-white tracking-tight transition-colors line-clamp-2 leading-[1.08] mb-1.5">
+                          <h3 className="font-ra text-xl font-bold uppercase text-white group-hover:text-purple-300 tracking-tight transition-colors line-clamp-2 leading-[1.08] mb-1.5">
                             {event.title}
                           </h3>
 
                           <p className="text-xs text-zinc-400 font-medium truncate mb-2">
-                            {event.venue_name || event.location || 'Lagos, Nigeria'}
+                            {event.venue || event.venue_name || event.location || 'Lagos, Nigeria'}
                           </p>
                         </div>
 
-                        <div className="pt-3 border-t border-zinc-900 flex items-center justify-between font-mono-ra text-xs text-zinc-400">
-                          <span>{formatPrice(event)}</span>
-                          <span className="text-zinc-500 group-hover:text-zinc-300 transition-colors">View Details →</span>
+                        <div className="pt-3 border-t border-zinc-800/80 flex items-center justify-between font-mono-ra text-xs text-zinc-400">
+                          <span className="text-emerald-400 font-bold">Completed</span>
+                          <span className="text-zinc-300 group-hover:text-white transition-colors">View Event →</span>
                         </div>
                       </div>
                     </Link>

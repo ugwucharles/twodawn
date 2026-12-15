@@ -42,9 +42,7 @@ import EkoCypherRegistration from './pages/EkoCypherRegistration'
 import HostPanel from './pages/HostPanel'
 import Onboarding from './pages/Onboarding'
 import Debug from './pages/Debug'
-import { AudioProvider } from './context/AudioContext'
 import VisitorTracker from './components/VisitorTracker'
-import SpeakerPermissionModal from './components/SpeakerPermissionModal'
 
 import { useEffect } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
@@ -69,12 +67,10 @@ function NavigationPersist() {
 
 function App() {
   return (
-    <AudioProvider>
-      <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-        <NavigationPersist />
-        <VisitorTracker />
-        <SpeakerPermissionModal />
-        <Routes>
+    <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <NavigationPersist />
+      <VisitorTracker />
+      <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/events" element={<Events />} />
         <Route path="/events/recent" element={<Events recent={true} />} />
@@ -136,7 +132,6 @@ function App() {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
-  </AudioProvider>
   )
 }
 
