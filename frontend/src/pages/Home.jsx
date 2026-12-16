@@ -21,6 +21,28 @@ const PORTFOLIO_GALLERIES = {
     '/events/chrome-sessions/video-1.mp4',
     '/events/chrome-sessions/video-2.mp4',
   ],
+  22: [
+    '/events/after-dark-3/photo-1.jpg',
+    '/events/after-dark-3/photo-2.jpg',
+    '/events/after-dark-3/photo-3.jpg',
+    '/events/after-dark-3/photo-4.jpg',
+    '/events/after-dark-3/photo-5.jpg',
+    '/events/after-dark-3/photo-6.jpg',
+    '/events/after-dark-3/photo-7.jpg',
+    '/events/after-dark-3/photo-8.jpg',
+    '/events/after-dark-3/photo-9.jpg',
+    '/events/after-dark-3/photo-10.jpg',
+    '/events/after-dark-3/photo-11.jpg',
+    '/events/after-dark-3/photo-12.jpg',
+    '/events/after-dark-3/photo-13.jpg',
+    '/events/after-dark-3/photo-14.jpg',
+    '/events/after-dark-3/photo-15.jpg',
+    '/events/after-dark-3/photo-16.jpg',
+    '/events/after-dark-3/photo-17.jpg',
+    '/events/after-dark-3/photo-18.jpg',
+    '/events/after-dark-3/photo-19.jpg',
+    '/events/after-dark-3/photo-20.jpg',
+  ],
 }
 
 function isVideoMedia(url) {
